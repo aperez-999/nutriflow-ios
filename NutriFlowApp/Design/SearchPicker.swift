@@ -75,7 +75,8 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View
 
     private func runSearch() async {
         let query = text.trimmingCharacters(in: .whitespaces)
-        guard query.count >= 2, query != pickedText else {
+        // Only search what's being typed: text filled in by a pick or a usual food isn't a query.
+        guard isFocused, query.count >= 2, query != pickedText else {
             results = []
             note = nil
             return

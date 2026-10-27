@@ -70,6 +70,7 @@ struct FlowTile: View {
                     .font(.nfCaption)
                     .foregroundStyle(.inkMuted)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             FillBar(fraction: fraction, color: flow.solid, track: .surface)
             if let detail {
@@ -136,7 +137,7 @@ struct LogRow: View {
                 Text(title)
                     .font(.nfHeadline)
                     .foregroundStyle(.ink)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text(detail)
                     .font(.nfCaption)
                     .foregroundStyle(.inkMuted)
@@ -145,7 +146,6 @@ struct LogRow: View {
             Text(figure)
                 .font(.nfLabel)
                 .foregroundStyle(.ink)
-                .monospacedDigit()
             Menu {
                 Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
             } label: {

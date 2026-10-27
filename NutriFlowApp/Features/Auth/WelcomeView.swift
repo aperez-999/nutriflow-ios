@@ -4,12 +4,25 @@ struct WelcomeView: View {
     let onSignUp: () -> Void
     let onLogIn: () -> Void
 
+    /// The verdict card's height when the page scrolls; grows with the text size.
+    @ScaledMetric(relativeTo: .body) private var cardHeight = 300.0
+
     var body: some View {
+        // Everything on one screen when it fits; with large text, the same page scrolls.
+        ViewThatFits(in: .vertical) {
+            page(cardHeight: nil)
+            ScrollView { page(cardHeight: cardHeight) }
+        }
+        .background(.canvas)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func page(cardHeight: CGFloat?) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             Wordmark()
                 .padding(.top, 8)
 
-            VerdictShowcase()
+            VerdictShowcase(height: cardHeight)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Not another calorie counter.")
@@ -30,8 +43,6 @@ struct WelcomeView: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
-        .background(.canvas)
-        .toolbar(.hidden, for: .navigationBar)
     }
 }
 
@@ -57,6 +68,9 @@ struct VerdictShowcase: View {
                 note: "Short sleep, sore legs. Walk, stretch and eat well. Tomorrow counts more."),
     ]
 
+    /// A fixed height when the page scrolls; otherwise the card takes the room there is.
+    var height: CGFloat?
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection = verdicts[0].id
     @State private var isCycling = true
@@ -71,7 +85,8 @@ struct VerdictShowcase: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(minHeight: 280)
+            .frame(minHeight: height ?? 280)
+            .frame(height: height)
             .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in isCycling = false })
 
             HStack(spacing: 6) {

@@ -4,14 +4,15 @@ enum AppConfig {
     /// The deployed website, whose `/api` the app talks to in release builds.
     static let productionURL = URL(string: "https://nutriflowdev.vercel.app")!
 
-    /// Debug builds talk to the backend running on this Mac (`npm --prefix backend run dev`),
-    /// release builds to the deployed site. `NUTRIFLOW_API_URL` overrides both; the UI tests
+    /// Debug builds in the Simulator talk to the backend running on this Mac
+    /// (`npm --prefix backend run dev`); everything on a real iPhone talks to the deployed site,
+    /// since "localhost" there is the phone. `NUTRIFLOW_API_URL` overrides both; the UI tests
     /// use it to point the app at a test backend.
     static let apiBaseURL: URL = {
         if let value = ProcessInfo.processInfo.environment["NUTRIFLOW_API_URL"], let url = URL(string: value) {
             return url
         }
-        #if DEBUG
+        #if DEBUG && targetEnvironment(simulator)
         return URL(string: "http://localhost:3000")!
         #else
         return productionURL

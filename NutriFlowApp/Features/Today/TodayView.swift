@@ -7,12 +7,19 @@ struct TodayView: View {
         var id: String { rawValue }
     }
 
+    private enum HandOff { case scanner, mealForm }
+
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let user: User
 
     @State private var sheet: Sheet?
+    @State private var isScanning = false
+    /// Set when one quick action hands over to another (meal form to scanner, or back), so
+    /// the second opens once the first has closed.
+    @State private var handOff: HandOff?
     @State private var savedCount = 0
     @State private var errorMessage: String?
 
@@ -43,9 +50,20 @@ struct TodayView: View {
             }
             .background(.canvas)
             .refreshable { await store.load() }
-            .toolbar { accountMenu }
-            .sheet(item: $sheet) { sheet in
+            .toolbar {
+                scanButton
+                accountMenu
+            }
+            .sheet(item: $sheet, onDismiss: { if handOff == .scanner { handOff = nil; isScanning = true } }) { sheet in
                 sheetView(sheet, summary: summary)
+            }
+            .fullScreenCover(isPresented: $isScanning, onDismiss: { if handOff == .mealForm { handOff = nil; sheet = .meal } }) {
+                ScanView(
+                    lookUp: { try await session.api.lookUpBarcode($0) },
+                    fit: { FoodFit(adding: $0, to: store.summary(goals: user.goals), goals: user.goals) },
+                    onSave: { try await store.log($0); savedCount += 1 },
+                    onTypeInstead: { handOff = .mealForm; isScanning = false }
+                )
             }
         }
         .task { await store.load() }
@@ -90,12 +108,20 @@ struct TodayView: View {
         .animation(.nfBase, value: level)
     }
 
+    /// One row, stacked from the larger text sizes up.
     private func actions(_ summary: DaySummary) -> some View {
-        HStack(spacing: 8) {
+        let buttons = Group {
             ActionButton(title: summary.checkIn == nil ? "Check in" : "Edit check-in", flow: .recover,
                          isPrimary: summary.nextStep == .checkIn) { sheet = .checkIn }
             ActionButton(title: "Log meal", flow: .fuel, isPrimary: summary.nextStep == .meal) { sheet = .meal }
             ActionButton(title: "Log workout", flow: .train, isPrimary: summary.nextStep == .workout) { sheet = .workout }
+        }
+        return Group {
+            if dynamicTypeSize >= .xxLarge {
+                VStack(spacing: 8) { buttons }
+            } else {
+                HStack(spacing: 8) { buttons }
+            }
         }
     }
 
@@ -126,7 +152,8 @@ struct TodayView: View {
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Readiness \(summary.readiness.score) of 100, \(summary.readiness.level.verdict). Open check-in.")
 
-            HStack(alignment: .top, spacing: 12) {
+            // Side by side, stacked from the larger text sizes up.
+            let tiles = Group {
                 FlowTile(
                     flow: .fuel,
                     label: "Fuel today",
@@ -143,6 +170,11 @@ struct TodayView: View {
                     fraction: goals.weeklyWorkouts > 0 ? Double(summary.weeklyWorkouts) / Double(goals.weeklyWorkouts) : 0,
                     detail: "\(summary.plan.workoutIntensity) intensity today"
                 )
+            }
+            if dynamicTypeSize >= .xxLarge {
+                VStack(spacing: 12) { tiles }
+            } else {
+                HStack(alignment: .top, spacing: 12) { tiles }
             }
         }
     }
@@ -228,6 +260,15 @@ struct TodayView: View {
     }
 
     @ToolbarContentBuilder
+    private var scanButton: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button("Scan a barcode", systemImage: "barcode.viewfinder") { isScanning = true }
+                .tint(.ink)
+                .disabled(store.phase == .loading)
+        }
+    }
+
+    @ToolbarContentBuilder
     private var accountMenu: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu("Account", systemImage: "person.crop.circle") {
@@ -255,7 +296,9 @@ struct TodayView: View {
             )
         case .meal:
             LogMealSheet(
+                usualFoods: UsualFoods.from(store.meals),
                 search: { try await session.api.searchFoods($0) },
+                onScan: { handOff = .scanner; self.sheet = nil },
                 onSave: { try await store.log($0); savedCount += 1 }
             )
         case .workout:
@@ -307,6 +350,7 @@ private struct ActionButton: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
+            .padding(.horizontal, 6)
             .foregroundStyle(isPrimary ? Color.onInk : Color.ink)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(isPrimary ? Color.ink : Color.surface, in: .rect(cornerRadius: Radius.control))

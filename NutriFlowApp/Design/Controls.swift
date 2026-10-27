@@ -11,6 +11,8 @@ struct ChoiceBar<Value: Hashable>: View {
     var lowLabel: String?
     var highLabel: String?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -24,37 +26,53 @@ struct ChoiceBar<Value: Hashable>: View {
                         .foregroundStyle(.inkMuted)
                 }
             }
-            HStack(spacing: 0) {
-                ForEach(Array(options.enumerated()), id: \.element) { index, option in
-                    let isSelected = option == selection
-                    Button {
-                        selection = option
-                    } label: {
-                        Text(title(option))
-                            .font(isSelected ? .nfHeadline : .nfLabel)
-                            .foregroundStyle(isSelected ? selectedText : Color.inkMuted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(isSelected ? selectedFill : Color.clear)
-                            .contentShape(.rect)
+            // Choices share the width. From the larger text sizes up, choices that don't fit
+            // scroll sideways at full size instead of shrinking or cutting words off.
+            Group {
+                if dynamicTypeSize >= .xxLarge {
+                    ViewThatFits(in: .horizontal) {
+                        bar
+                        ScrollView(.horizontal, showsIndicators: false) { bar.fixedSize() }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(title(option))
-                    .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
-                    if index < options.count - 1 {
-                        Rectangle().fill(.border).frame(width: 1)
-                    }
+                } else {
+                    bar
                 }
             }
-            .background(.surface)
-            .clipShape(.rect(cornerRadius: Radius.control))
-            .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
             .animation(.nfFast, value: selection)
             .sensoryFeedback(.selection, trigger: selection)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(label)
         }
+    }
+
+    private var bar: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(options.enumerated()), id: \.element) { index, option in
+                let isSelected = option == selection
+                Button {
+                    selection = option
+                } label: {
+                    Text(title(option))
+                        .font(isSelected ? .nfHeadline : .nfLabel)
+                        .foregroundStyle(isSelected ? selectedText : Color.inkMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(isSelected ? selectedFill : Color.clear)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title(option))
+                .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+                if index < options.count - 1 {
+                    Rectangle().fill(.border).frame(width: 1)
+                }
+            }
+        }
+        .background(.surface)
+        .clipShape(.rect(cornerRadius: Radius.control))
+        .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
     }
 
     private var selectedFill: Color { flow?.subtle ?? .ink }
@@ -91,7 +109,6 @@ struct NumberField: View {
                 TextField(label, text: $text, prompt: .placeholder("0"))
                     .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
                     .focused($isFocused)
-                    .monospacedDigit()
                     .accessibilityIdentifier(identifier ?? label)
                 Text(unit)
                     .font(.nfLabel)
@@ -146,12 +163,5 @@ extension String {
     var number: Double? {
         let trimmed = trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         return trimmed.isEmpty ? nil : Double(trimmed)
-    }
-}
-
-extension Double {
-    /// A field's text for a number: no trailing ".0".
-    var fieldText: String {
-        rounded() == self ? String(Int(self)) : String(format: "%g", self)
     }
 }

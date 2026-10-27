@@ -39,7 +39,6 @@ struct CheckInSheet: View {
                         Text("\(draft.sleepHours.fieldText) h")
                             .font(.nfHeadline)
                             .foregroundStyle(Flow.recover.text)
-                            .monospacedDigit()
                             .contentTransition(.numericText(value: draft.sleepHours))
                     }
                     Slider(value: $draft.sleepHours, in: 3...12, step: 0.5)
@@ -63,7 +62,6 @@ struct CheckInSheet: View {
                     Text("\(draft.waterCups) cups")
                         .font(.nfHeadline)
                         .foregroundStyle(.ink)
-                        .monospacedDigit()
                         .contentTransition(.numericText(value: Double(draft.waterCups)))
                         .frame(minWidth: 76)
                     StepButton(systemImage: "plus", label: "One more cup of water", isEnabled: draft.waterCups < 20) {

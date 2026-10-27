@@ -16,9 +16,12 @@ run in the Simulator or on your own iPhone.
    (API on `http://localhost:3000`).
 2. Open `NutriFlowApp.xcodeproj`, pick an iPhone simulator and press Run (⌘R).
 
-Debug builds talk to `http://localhost:3000`, so use the Simulator for them (on a phone,
-"localhost" is the phone). Release builds talk to the deployed site,
-`https://nutriflowdev.vercel.app` (`AppConfig.productionURL` in `Core/AppConfig.swift`).
+Barcode scanning needs a real iPhone (the Simulator has no camera); there, the app offers to
+type the number instead, which runs the same lookup.
+
+In the Simulator, Debug builds talk to your Mac's backend at `http://localhost:3000`. On a real
+iPhone (and in Release builds) the app talks to the deployed site, `https://nutriflowdev.vercel.app`
+(`AppConfig` in `Core/AppConfig.swift`), so the website's latest backend must be deployed.
 
 ## Test it
 
@@ -50,13 +53,13 @@ NutriFlowApp/
 ├── Core/
 │   ├── API/       # APIClient, errors, and the endpoints: auth, logs, search
 │   ├── Auth/      # Session (Keychain), the session store, the remembered account
-│   ├── Logs/      # Meals, workouts, check-ins, and day keys
-│   └── Readiness/ # The readiness score and the day summary (ported from the website)
+│   ├── Logs/      # Meals, workouts, check-ins, day keys, nutrition and portions, usual foods
+│   └── Readiness/ # The readiness score, the day summary, and how a food fits the day
 ├── Design/        # Colors (Assets.xcassets), type, motion, components, controls, sheets
-├── Features/      # One folder per area: Auth, Today, ...
+├── Features/      # One folder per area: Auth, Today, Scan, ...
 └── Resources/     # Fonts (Big Shoulders, Schibsted Grotesk; SIL Open Font License)
 NutriFlowAppTests/     # Swift Testing: API, session, readiness parity, Today (Support/: stub server)
-NutriFlowAppUITests/   # XCTest UI tests: sign-in flows, and a first day on Today
+NutriFlowAppUITests/   # XCTest UI tests: sign-in, a first day on Today, barcode to log
 scripts/               # readiness-fixtures.mjs
 ```
 

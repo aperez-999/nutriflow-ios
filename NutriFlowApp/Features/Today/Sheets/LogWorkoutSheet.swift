@@ -60,7 +60,6 @@ struct LogWorkoutSheet: View {
                         Text("\(duration) min")
                             .font(.nfHeadline)
                             .foregroundStyle(.ink)
-                            .monospacedDigit()
                             .contentTransition(.numericText(value: Double(duration)))
                             .frame(minWidth: 72)
                         StepButton(systemImage: "plus", label: "Five minutes more", isEnabled: duration < 600) {
