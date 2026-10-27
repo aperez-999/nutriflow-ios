@@ -1,0 +1,71 @@
+import Foundation
+import Testing
+@testable import NutriFlowApp
+
+/// A fake API for one test: answers with `respond` and keeps the last request it got.
+/// Each server has its own host, so tests running in parallel never share one.
+nonisolated final class StubServer: @unchecked Sendable {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var servers: [String: StubServer] = [:]
+
+    let host = "\(UUID().uuidString).test"
+    private let respond: @Sendable (URLRequest) -> (Int, Data)
+    private var received: URLRequest?
+
+    init(_ respond: @escaping @Sendable (URLRequest) -> (Int, Data)) {
+        self.respond = respond
+        Self.lock.withLock { Self.servers[host] = self }
+    }
+
+    convenience init(status: Int, json: String) {
+        self.init { _ in (status, Data(json.utf8)) }
+    }
+
+    @MainActor var client: APIClient {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        return APIClient(baseURL: URL(string: "https://\(host)")!, session: URLSession(configuration: configuration))
+    }
+
+    var lastRequest: URLRequest? { Self.lock.withLock { received } }
+
+    /// The last request's JSON body as a string dictionary.
+    func lastBody() throws -> [String: String] {
+        try JSONDecoder().decode([String: String].self, from: try #require(lastRequest?.httpBody))
+    }
+
+    fileprivate static func handle(_ request: URLRequest) -> (Int, Data) {
+        guard let server = lock.withLock({ servers[request.url?.host ?? ""] }) else { return (500, Data()) }
+        lock.withLock { server.received = request }
+        return server.respond(request)
+    }
+}
+
+nonisolated final class StubURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        // URLProtocol moves the body to a stream; read it back so tests can inspect it.
+        var request = request
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var body = Data()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let count = stream.read(&buffer, maxLength: buffer.count)
+                guard count > 0 else { break }
+                body.append(buffer, count: count)
+            }
+            stream.close()
+            request.httpBody = body
+        }
+
+        let (status, data) = StubServer.handle(request)
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
