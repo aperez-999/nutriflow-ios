@@ -59,14 +59,18 @@ final class TodayStore {
         checkIns.sort { $0.dayKey > $1.dayKey }
     }
 
-    func log(_ meal: NewMeal) async throws {
+    @discardableResult
+    func log(_ meal: NewMeal) async throws -> Meal {
         let saved = try await session.authorized { try await $0.logMeal(meal, token: $1) }
         meals.append(saved)
+        return saved
     }
 
-    func log(_ workout: NewWorkout) async throws {
+    @discardableResult
+    func log(_ workout: NewWorkout) async throws -> Workout {
         let saved = try await session.authorized { try await $0.logWorkout(workout, token: $1) }
         workouts.append(saved)
+        return saved
     }
 
     /// Removed at once, and put back if the server refuses.

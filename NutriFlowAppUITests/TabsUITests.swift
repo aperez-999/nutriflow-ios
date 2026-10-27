@@ -1,0 +1,71 @@
+import XCTest
+
+/// Fuel, Coach and Library against a test backend. The coach test asks a real model for a
+/// plan, so it needs the internet and can take a minute.
+final class TabsUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor func testFuelTargetsFollowTheVerdict() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Fuel")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+
+        app.tabBars.buttons["Fuel"].tap()
+        XCTAssertTrue(app.text(containing: "kcal left.").waitForExistence(timeout: 10))
+
+        // A high-protein split of 2,000 kcal is 200 g protein. Nothing is logged, so it is a
+        // recovery day, and the carbs come down.
+        app.buttons["Edit targets"].tap()
+        app.buttons["High protein"].tap()
+        app.buttons["saveTargets"].tap()
+        XCTAssertTrue(app.text(containing: "0 of 200 g").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "Recovery day: 22 g fewer carbs").exists)
+
+        // Lunch's + opens the form on lunch.
+        app.buttons["Add to lunch"].tap()
+        XCTAssertTrue(app.staticTexts["Log a meal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Lunch"].isSelected)
+        app.type("Rice bowl\n", into: app.textFields["search"])
+        app.type("600", into: app.textFields["calories"])
+        app.type("30", into: app.textFields["protein"])
+        app.buttons["saveMeal"].tap()
+        XCTAssertTrue(app.staticTexts["Rice bowl"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "30 of 200 g").exists)
+    }
+
+    @MainActor func testCoachPlanLandsInLibraryAndLogs() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Coach")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+
+        app.tabBars.buttons["Coach"].tap()
+        XCTAssertTrue(app.text(containing: "Hi, \(name).").waitForExistence(timeout: 10))
+        app.buttons["Plan my training week"].tap()
+        XCTAssertTrue(app.staticTexts["Coach is thinking"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "Your week is ready").waitForExistence(timeout: 120))
+
+        app.tabBars.buttons["Library"].tap()
+        let plan = app.buttons.matching(NSPredicate(format: "label CONTAINS '0 of'")).firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 10))
+        plan.tap()
+        let logButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log '")).firstMatch
+        XCTAssertTrue(logButton.waitForExistence(timeout: 5))
+        let session = String(logButton.label.dropFirst("Log ".count))
+        logButton.tap()
+        XCTAssertTrue(app.staticTexts["Logged"].waitForExistence(timeout: 15))
+
+        // The session is in Today's log.
+        app.tabBars.buttons["Today"].tap()
+        XCTAssertTrue(app.staticTexts[session].waitForExistence(timeout: 10))
+    }
+}

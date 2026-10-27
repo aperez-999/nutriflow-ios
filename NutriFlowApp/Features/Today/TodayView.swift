@@ -3,11 +3,9 @@ import SwiftUI
 /// Today: the verdict, the next step, and the three flows, as on the website's dashboard.
 struct TodayView: View {
     enum Sheet: String, Identifiable {
-        case checkIn, meal, workout, goals
+        case checkIn, workout, goals
         var id: String { rawValue }
     }
-
-    private enum HandOff { case scanner, mealForm }
 
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var store
@@ -16,10 +14,7 @@ struct TodayView: View {
     let user: User
 
     @State private var sheet: Sheet?
-    @State private var isScanning = false
-    /// Set when one quick action hands over to another (meal form to scanner, or back), so
-    /// the second opens once the first has closed.
-    @State private var handOff: HandOff?
+    @State private var foodEntry: FoodEntry?
     @State private var savedCount = 0
     @State private var errorMessage: String?
 
@@ -51,20 +46,17 @@ struct TodayView: View {
             .background(.canvas)
             .refreshable { await store.load() }
             .toolbar {
-                scanButton
-                accountMenu
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Scan a barcode", systemImage: "barcode.viewfinder") { foodEntry = .scanner }
+                        .tint(.ink)
+                        .disabled(store.phase == .loading)
+                }
+                AccountMenu(user: user, extraItems: [("Training goal", "target", { sheet = .goals })])
             }
-            .sheet(item: $sheet, onDismiss: { if handOff == .scanner { handOff = nil; isScanning = true } }) { sheet in
+            .sheet(item: $sheet) { sheet in
                 sheetView(sheet, summary: summary)
             }
-            .fullScreenCover(isPresented: $isScanning, onDismiss: { if handOff == .mealForm { handOff = nil; sheet = .meal } }) {
-                ScanView(
-                    lookUp: { try await session.api.lookUpBarcode($0) },
-                    fit: { FoodFit(adding: $0, to: store.summary(goals: user.goals), goals: user.goals) },
-                    onSave: { try await store.log($0); savedCount += 1 },
-                    onTypeInstead: { handOff = .mealForm; isScanning = false }
-                )
-            }
+            .foodLogging($foodEntry, user: user) { savedCount += 1 }
         }
         .task { await store.load() }
         .onChange(of: scenePhase) { _, phase in
@@ -113,7 +105,7 @@ struct TodayView: View {
         let buttons = Group {
             ActionButton(title: summary.checkIn == nil ? "Check in" : "Edit check-in", flow: .recover,
                          isPrimary: summary.nextStep == .checkIn) { sheet = .checkIn }
-            ActionButton(title: "Log meal", flow: .fuel, isPrimary: summary.nextStep == .meal) { sheet = .meal }
+            ActionButton(title: "Log meal", flow: .fuel, isPrimary: summary.nextStep == .meal) { foodEntry = .form(nil) }
             ActionButton(title: "Log workout", flow: .train, isPrimary: summary.nextStep == .workout) { sheet = .workout }
         }
         return Group {
@@ -152,15 +144,17 @@ struct TodayView: View {
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Readiness \(summary.readiness.score) of 100, \(summary.readiness.level.verdict). Open check-in.")
 
+            // Today's targets: the verdict may have moved them (see FuelTargets).
+            let targets = FuelTargets.today(goals: goals, level: summary.readiness.level)
             // Side by side, stacked from the larger text sizes up.
             let tiles = Group {
                 FlowTile(
                     flow: .fuel,
                     label: "Fuel today",
                     value: Int(summary.calories.rounded()),
-                    unit: "/ \(goals.dailyCalories.formatted()) kcal",
-                    fraction: goals.dailyCalories > 0 ? summary.calories / Double(goals.dailyCalories) : 0,
-                    detail: "\(Int(summary.protein.rounded())) of \(goals.dailyProtein) g protein"
+                    unit: "/ \(targets.calories.formatted()) kcal",
+                    fraction: targets.calories > 0 ? summary.calories / Double(targets.calories) : 0,
+                    detail: "\(Int(summary.protein.rounded())) of \(targets.protein) g protein"
                 )
                 FlowTile(
                     flow: .train,
@@ -183,7 +177,8 @@ struct TodayView: View {
         let goals = user.goals
         let fuelStatus = summary.calories == 0
             ? "Not started"
-            : summary.calories >= Double(goals.dailyCalories) * 0.9 ? "On target" : "In progress"
+            : summary.calories >= Double(FuelTargets.today(goals: goals, level: summary.readiness.level).calories) * 0.9
+                ? "On target" : "In progress"
         let trainStatus = summary.weeklyWorkouts >= goals.weeklyWorkouts
             ? "Week goal hit"
             : "\(max(goals.weeklyWorkouts - summary.weeklyWorkouts, 0)) to go this week"
@@ -259,29 +254,6 @@ struct TodayView: View {
         .padding(.top, 24)
     }
 
-    @ToolbarContentBuilder
-    private var scanButton: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button("Scan a barcode", systemImage: "barcode.viewfinder") { isScanning = true }
-                .tint(.ink)
-                .disabled(store.phase == .loading)
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var accountMenu: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("Account", systemImage: "person.crop.circle") {
-                Text(user.email)
-                Button("Goals", systemImage: "target") { sheet = .goals }
-                Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                    session.signOut()
-                }
-            }
-            .tint(.ink)
-        }
-    }
-
     // MARK: Sheets
 
     @ViewBuilder
@@ -293,13 +265,6 @@ struct TodayView: View {
                 isUpdate: summary.checkIn != nil,
                 preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
                 onSave: { try await store.save($0); savedCount += 1 }
-            )
-        case .meal:
-            LogMealSheet(
-                usualFoods: UsualFoods.from(store.meals),
-                search: { try await session.api.searchFoods($0) },
-                onScan: { handOff = .scanner; self.sheet = nil },
-                onSave: { try await store.log($0); savedCount += 1 }
             )
         case .workout:
             LogWorkoutSheet(

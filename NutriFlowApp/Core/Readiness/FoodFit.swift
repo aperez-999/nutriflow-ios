@@ -13,13 +13,14 @@ struct FoodFit: Equatable {
     /// At most three short sentences.
     let notes: [String]
 
-    init(adding food: Nutrition, to summary: DaySummary, goals: User.Goals) {
+    /// `targets` are today's (see `FuelTargets.today`), so a push day leaves room for more.
+    init(adding food: Nutrition, to summary: DaySummary, targets: FuelTargets) {
         caloriesBefore = summary.calories
         caloriesAfter = summary.calories + food.calories
-        calorieGoal = Double(goals.dailyCalories)
+        calorieGoal = Double(targets.calories)
         proteinBefore = summary.protein
         proteinAfter = summary.protein + food.protein
-        proteinGoal = Double(goals.dailyProtein)
+        proteinGoal = Double(targets.protein)
 
         let fits = caloriesAfter <= calorieGoal
         headline = fits ? "Fits today." : "Goes past today’s calories."

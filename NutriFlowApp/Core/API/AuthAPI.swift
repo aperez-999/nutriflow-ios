@@ -5,6 +5,32 @@ struct User: Codable, Equatable {
         var dailyCalories: Int
         var dailyProtein: Int
         var weeklyWorkouts: Int
+        /// Grams; nil means "split the rest of the calories" (see `FuelTargets`).
+        var dailyCarbs: Int?
+        var dailyFats: Int?
+        /// Whether the day's verdict moves the carb target.
+        var fuelFollowsVerdict = true
+
+        init(dailyCalories: Int, dailyProtein: Int, weeklyWorkouts: Int,
+             dailyCarbs: Int? = nil, dailyFats: Int? = nil, fuelFollowsVerdict: Bool = true) {
+            self.dailyCalories = dailyCalories
+            self.dailyProtein = dailyProtein
+            self.weeklyWorkouts = weeklyWorkouts
+            self.dailyCarbs = dailyCarbs
+            self.dailyFats = dailyFats
+            self.fuelFollowsVerdict = fuelFollowsVerdict
+        }
+
+        // Sessions saved before carb and fat targets existed don't have them.
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            dailyCalories = try container.decode(Int.self, forKey: .dailyCalories)
+            dailyProtein = try container.decode(Int.self, forKey: .dailyProtein)
+            weeklyWorkouts = try container.decode(Int.self, forKey: .weeklyWorkouts)
+            dailyCarbs = try container.decodeIfPresent(Int.self, forKey: .dailyCarbs)
+            dailyFats = try container.decodeIfPresent(Int.self, forKey: .dailyFats)
+            fuelFollowsVerdict = try container.decodeIfPresent(Bool.self, forKey: .fuelFollowsVerdict) ?? true
+        }
     }
 
     let id: String

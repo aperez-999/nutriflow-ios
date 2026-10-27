@@ -1,0 +1,401 @@
+import SwiftUI
+
+/// Coach: a conversation that knows your logs. The same conversations as on the website.
+/// Dictation works from the keyboard's microphone.
+struct CoachView: View {
+    @Environment(CoachStore.self) private var store
+    let user: User
+
+    @State private var draft = ""
+    @State private var showingConversations = false
+    @State private var errorMessage: String?
+    @FocusState private var composerFocused: Bool
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch store.phase {
+                case .loading where store.conversations.isEmpty:
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .failed(let message) where store.conversations.isEmpty:
+                    VStack(alignment: .leading, spacing: 16) {
+                        ErrorNote(message: message)
+                        Button("Try again") { Task { await store.load() } }
+                            .buttonStyle(InkButtonStyle())
+                    }
+                    .padding(20)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                default:
+                    thread
+                }
+            }
+            .background(.canvas)
+            .navigationTitle(store.active?.title ?? "Coach")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Conversations", systemImage: "list.bullet") { showingConversations = true }
+                        .tint(.ink)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("New chat", systemImage: "square.and.pencil") {
+                        store.startNew()
+                        composerFocused = true
+                    }
+                    .tint(.ink)
+                    .disabled(store.isAwaitingReply)
+                }
+                AccountMenu(user: user)
+            }
+            .sheet(isPresented: $showingConversations) {
+                ConversationsSheet()
+            }
+        }
+        .task { if store.phase != .loaded { await store.load() } }
+    }
+
+    // MARK: Thread
+
+    private var thread: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    if let conversation = store.active, !conversation.messages.isEmpty {
+                        ForEach(conversation.messages) { message in
+                            MessageView(message: message)
+                                .transition(.nfArrive)
+                        }
+                        if store.isAwaitingReply {
+                            ThinkingIndicator().transition(.nfArrive)
+                        } else if let last = conversation.messages.last, last.role == .assistant {
+                            FollowUps(suggestions: CoachAction.chips(from: last.suggestions), onPick: send)
+                        }
+                    } else {
+                        Starters(name: user.username, onPick: send)
+                    }
+                    Color.clear.frame(height: 1).id("bottom")
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                .animation(.nfBase, value: store.active?.messages.count)
+                .animation(.nfBase, value: store.isAwaitingReply)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .defaultScrollAnchor(.bottom)
+            .onChange(of: store.active?.messages.count) {
+                withAnimation(.nfBase) { proxy.scrollTo("bottom", anchor: .bottom) }
+            }
+            .onChange(of: store.activeID) {
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
+            .safeAreaInset(edge: .bottom) { composer }
+        }
+    }
+
+    private var composer: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            TextField("Message", text: $draft, prompt: .placeholder("Ask about training, food or recovery"), axis: .vertical)
+                .font(.nfBody)
+                .lineLimit(1...5)
+                .focused($composerFocused)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                .background(.surface, in: .rect(cornerRadius: 22))
+                .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(composerFocused ? Color.borderStrong : Color.border))
+                .accessibilityIdentifier("composer")
+            Button {
+                send(draft)
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(.onInk)
+                    .frame(width: 44, height: 44)
+                    .background(.ink, in: .circle)
+            }
+            .buttonStyle(PressableStyle())
+            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isAwaitingReply)
+            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isAwaitingReply ? 0.35 : 1)
+            .accessibilityLabel("Send")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .background(.canvas)
+        .animation(.nfFast, value: composerFocused)
+    }
+
+    private func send(_ text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        draft = ""
+        Task { await store.send(text) }
+    }
+}
+
+// MARK: - Messages
+
+private struct MessageView: View {
+    let message: Conversation.Message
+
+    var body: some View {
+        switch message.role {
+        case .user:
+            Text(message.content)
+                .font(.nfBody)
+                .foregroundStyle(.onInk)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.ink, in: .rect(cornerRadius: 18))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.leading, 48)
+                .textSelection(.enabled)
+        case .assistant:
+            HStack(alignment: .top, spacing: 10) {
+                LogoMark(size: 18)
+                    .padding(.top, 3)
+                ChatText(content: message.content)
+                    .textSelection(.enabled)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The coach's replies use a little Markdown: bold, bullets, numbered lists and headings.
+struct ChatText: View {
+    let content: String
+
+    private enum Block {
+        case paragraph(AttributedString)
+        case bullet(String, AttributedString)
+        case heading(AttributedString)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                switch block {
+                case .paragraph(let text):
+                    Text(text).font(.nfBody).foregroundStyle(.ink)
+                case .heading(let text):
+                    Text(text).font(.nfHeadline).foregroundStyle(.ink)
+                case .bullet(let marker, let text):
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(marker).font(.nfBody).foregroundStyle(.inkMuted)
+                        Text(text).font(.nfBody).foregroundStyle(.ink)
+                    }
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var blocks: [Block] {
+        content.split(separator: "\n", omittingEmptySubsequences: true).compactMap { raw in
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.allSatisfy({ $0 == "-" || $0 == "*" || $0 == "_" }) { return nil }
+            if let match = line.wholeMatch(of: /#{1,4}\s+(.+)/) {
+                return .heading(inline(String(match.output.1)))
+            }
+            if let match = line.wholeMatch(of: /[-*•]\s+(.+)/) {
+                return .bullet("•", inline(String(match.output.1)))
+            }
+            if let match = line.wholeMatch(of: /(\d+)[.)]\s+(.+)/) {
+                return .bullet("\(match.output.1).", inline(String(match.output.2)))
+            }
+            return .paragraph(inline(line))
+        }
+    }
+
+    private func inline(_ text: String) -> AttributedString {
+        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(text)
+    }
+}
+
+/// While the coach answers, the logo's three bars fill in turn (as on the website).
+private struct ThinkingIndicator: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 10) {
+            TimelineView(.animation(paused: reduceMotion)) { context in
+                let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
+                VStack(alignment: .leading, spacing: 2) {
+                    bar(.fuel, width: 18, lit: phase < 0.4)
+                    bar(.train, width: 13, lit: phase >= 0.33 && phase < 0.73)
+                    bar(.recover, width: 15, lit: phase >= 0.66)
+                }
+                .frame(width: 18, height: 18, alignment: .leading)
+            }
+            Text("Coach is thinking")
+                .font(.nfLabel)
+                .foregroundStyle(.inkMuted)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func bar(_ flow: Flow, width: CGFloat, lit: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 1.5)
+            .fill(flow.solid.opacity(lit || reduceMotion ? 1 : 0.25))
+            .frame(width: width, height: 4.5)
+            .animation(.nfFast, value: lit)
+    }
+}
+
+/// Up to four ways to continue, under the latest reply.
+private struct FollowUps: View {
+    let suggestions: [String]
+    let onPick: (String) -> Void
+
+    var body: some View {
+        if !suggestions.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(suggestions, id: \.self) { suggestion in
+                        Button(CoachAction.label(for: suggestion)) { onPick(suggestion) }
+                            .font(.nfLabel)
+                            .foregroundStyle(.ink)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 36)
+                            .background(.surface, in: .capsule)
+                            .overlay(Capsule().strokeBorder(.border))
+                            .buttonStyle(PressableStyle())
+                    }
+                }
+                .padding(.leading, 28)
+            }
+            .scrollClipDisabled()
+        }
+    }
+}
+
+/// An empty conversation starts from four points, each tied to the flow it works on.
+private struct Starters: View {
+    let name: String
+    let onPick: (String) -> Void
+
+    private struct Starter: Identifiable {
+        let action: String
+        let flow: Flow?
+        let title: String
+        let detail: String
+        var id: String { action }
+    }
+
+    private let starters = [
+        Starter(action: "Generate Weekly Plan", flow: .train, title: "Plan my training week",
+                detail: "Sessions sized to how recovered you are. Saved to your Library."),
+        Starter(action: "Create Meal Plan", flow: .fuel, title: "Make a meal plan",
+                detail: "A day of meals built around your calorie and protein targets."),
+        Starter(action: "How ready am I?", flow: .recover, title: "How ready am I today?",
+                detail: "Your readiness score, what drives it and what to do with it."),
+        Starter(action: "Analyze My Progress", flow: nil, title: "How is my week going?",
+                detail: "A read on your logs: what is working and what to adjust."),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Hi, \(name).")
+                    .font(.nfTitle)
+                    .foregroundStyle(.ink)
+                Text("Your coach reads your own logs, and answers in a few lines.")
+                    .font(.nfBody)
+                    .foregroundStyle(.inkMuted)
+            }
+            ForEach(starters) { starter in
+                Button { onPick(starter.action) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(starter.title)
+                            .font(.nfHeadline)
+                            .foregroundStyle(starter.flow?.text ?? Color.ink)
+                        Text(starter.detail)
+                            .font(.nfCaption)
+                            .foregroundStyle(.inkMuted)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(starter.flow?.subtle ?? Color.surface, in: .rect(cornerRadius: Radius.panel))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(starter.flow == nil ? Color.border : Color.clear))
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel(starter.title)
+                .accessibilityHint(starter.detail)
+            }
+        }
+        .padding(.top, 8)
+    }
+}
+
+// MARK: - Conversations
+
+private struct ConversationsSheet: View {
+    @Environment(CoachStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let errorMessage {
+                    Text(errorMessage).font(.nfLabel).foregroundStyle(.danger)
+                }
+                ForEach(store.conversations) { conversation in
+                    Button {
+                        store.open(conversation)
+                        dismiss()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(conversation.title)
+                                .font(.nfHeadline)
+                                .foregroundStyle(.ink)
+                                .lineLimit(1)
+                            Text(conversation.messages.isEmpty
+                                 ? "No messages yet"
+                                 : conversation.updatedAt.formatted(.relative(presentation: .named)).capitalized)
+                                .font(.nfCaption)
+                                .foregroundStyle(.inkMuted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(conversation.id == store.activeID ? Color.surfaceMuted : Color.surface)
+                    .swipeActions {
+                        Button("Delete", systemImage: "trash", role: .destructive) { delete(conversation) }
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(.canvas)
+            .navigationTitle("Conversations")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("New chat", systemImage: "square.and.pencil") {
+                        store.startNew()
+                        dismiss()
+                    }
+                    .tint(.ink)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.tint(.ink)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func delete(_ conversation: Conversation) {
+        errorMessage = nil
+        Task {
+            do {
+                try await store.delete(conversation)
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
+        }
+    }
+}

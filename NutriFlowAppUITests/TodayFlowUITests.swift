@@ -49,11 +49,11 @@ final class TodayFlowUITests: XCTestCase {
         app.buttons["Delete"].tap()
         XCTAssertTrue(app.staticTexts["Overnight oats"].waitForNonExistence(timeout: 10))
 
-        // Raise the calorie goal by one step.
+        // Raise the training goal by one session.
         app.buttons["Edit goals"].tap()
-        app.buttons["More calories"].tap()
+        app.buttons["More training"].tap()
         app.buttons["saveGoals"].tap()
-        XCTAssertTrue(app.text(containing: "/ 2,050 kcal").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "/ 6 sessions").waitForExistence(timeout: 10))
 
         // Everything was saved to the account: it is all still there after a relaunch.
         app.launchArguments = []
@@ -61,6 +61,6 @@ final class TodayFlowUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Morning run"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Edit check-in"].exists)
-        XCTAssertTrue(app.text(containing: "/ 2,050 kcal").exists)
+        XCTAssertTrue(app.text(containing: "/ 6 sessions").exists)
     }
 }

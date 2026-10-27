@@ -51,15 +51,17 @@ iPhone (and in Release builds) the app talks to the deployed site, `https://nutr
 NutriFlowApp/
 ├── App/           # Entry point and the signed-in / signed-out switch
 ├── Core/
-│   ├── API/       # APIClient, errors, and the endpoints: auth, logs, search
+│   ├── API/       # APIClient, errors, and the endpoints: auth, logs, search, coach, library
 │   ├── Auth/      # Session (Keychain), the session store, the remembered account
+│   ├── Coach/     # Conversations, the coach's quick actions, and reading its plans
+│   ├── Library/   # Saved plans
 │   ├── Logs/      # Meals, workouts, check-ins, day keys, nutrition and portions, usual foods
-│   └── Readiness/ # The readiness score, the day summary, and how a food fits the day
+│   └── Readiness/ # Readiness, the day summary, fuel targets, and how a food fits the day
 ├── Design/        # Colors (Assets.xcassets), type, motion, components, controls, sheets
-├── Features/      # One folder per area: Auth, Today, Scan, ...
+├── Features/      # One folder per tab or flow: Auth, Today, Fuel, Coach, Library, Scan
 └── Resources/     # Fonts (Big Shoulders, Schibsted Grotesk; SIL Open Font License)
-NutriFlowAppTests/     # Swift Testing: API, session, readiness parity, Today (Support/: stub server)
-NutriFlowAppUITests/   # XCTest UI tests: sign-in, a first day on Today, barcode to log
+NutriFlowAppTests/     # Swift Testing: API, session, readiness parity, Today, food, fuel, coach
+NutriFlowAppUITests/   # XCTest UI tests: sign-in, a first day, barcode to log, Fuel, coach to Library
 scripts/               # readiness-fixtures.mjs
 ```
 

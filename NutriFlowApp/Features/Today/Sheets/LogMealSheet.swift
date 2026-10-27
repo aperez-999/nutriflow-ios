@@ -11,7 +11,7 @@ struct LogMealSheet: View {
     let onSave: (NewMeal) async throws -> Void
 
     @State private var foodName = ""
-    @State private var mealType = Meal.Kind.forHour(Calendar.current.component(.hour, from: .now))
+    @State private var mealType: Meal.Kind
     @State private var calories = ""
     @State private var protein = ""
     @State private var carbs = ""
@@ -21,6 +21,17 @@ struct LogMealSheet: View {
     @State private var portion = Portion(mode: .amount)
     @State private var isSaving = false
     @State private var errorMessage: String?
+
+    /// Starts on `initialKind` (from a meal's "+"), or the meal that fits the time of day.
+    init(initialKind: Meal.Kind? = nil, usualFoods: [Meal],
+         search: @escaping (String) async throws -> SearchResults<FoodResult>,
+         onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void) {
+        self.usualFoods = usualFoods
+        self.search = search
+        self.onScan = onScan
+        self.onSave = onSave
+        _mealType = State(initialValue: initialKind ?? .forHour(Calendar.current.component(.hour, from: .now)))
+    }
 
     private var canSave: Bool {
         !foodName.trimmingCharacters(in: .whitespaces).isEmpty && calories.number != nil && !isSaving

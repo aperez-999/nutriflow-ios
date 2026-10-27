@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Daily calories and protein, and sessions a week: what Today measures against.
+/// The training goal: sessions a week. Calorie and macro targets are set in Fuel.
 struct GoalsSheet: View {
     @Environment(\.dismiss) private var dismiss
     let onSave: (User.Goals) async throws -> Void
@@ -15,29 +15,28 @@ struct GoalsSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Your goals", detail: "What Today measures you against. Change them any time.") {
-            VStack(alignment: .leading, spacing: 0) {
+        SheetScaffold(title: "Training goal", detail: "How many sessions a week Today counts toward.") {
+            VStack(alignment: .leading, spacing: 16) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
-                        .padding(.bottom, 16)
                 }
-                GoalStepper(flow: .fuel, label: "Calories", unit: "a day", value: $goals.dailyCalories, range: 800...6000, step: 50)
-                Divider().overlay(Color.border)
-                GoalStepper(flow: .fuel, label: "Protein", unit: "g a day", value: $goals.dailyProtein, range: 20...400, step: 5)
-                Divider().overlay(Color.border)
-                GoalStepper(flow: .train, label: "Training", unit: "sessions a week", value: $goals.weeklyWorkouts, range: 0...14, step: 1)
+                GoalStepper(flow: .train, label: "Training", unit: "sessions a week",
+                            value: $goals.weeklyWorkouts, range: 0...14, step: 1)
+                    .panel(padding: 16)
+                Label("Calorie and macro targets are in the Fuel tab.", systemImage: "fork.knife")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
             }
-            .panel(padding: 16)
             .errorFeedback(errorMessage)
         } action: {
             Button(action: save) {
-                if isSaving { ProgressView().tint(.onInk) } else { Text("Save goals") }
+                if isSaving { ProgressView().tint(.onInk) } else { Text("Save goal") }
             }
             .buttonStyle(InkButtonStyle())
             .accessibilityIdentifier("saveGoals")
             .disabled(isSaving)
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium])
     }
 
     private func save() {
@@ -55,7 +54,8 @@ struct GoalsSheet: View {
     }
 }
 
-private struct GoalStepper: View {
+/// A number with a minus and plus, for goals and targets.
+struct GoalStepper: View {
     let flow: Flow
     let label: String
     let unit: String
@@ -88,7 +88,7 @@ private struct GoalStepper: View {
                 value = min(range.upperBound, value + step)
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 6)
         .animation(.nfFast, value: value)
         .sensoryFeedback(.selection, trigger: value)
         .accessibilityElement(children: .contain)
