@@ -34,6 +34,12 @@ nonisolated final class StubServer: @unchecked Sendable {
         try JSONDecoder().decode([String: String].self, from: try #require(lastRequest?.httpBody))
     }
 
+    /// The last request's JSON body, for bodies with numbers.
+    func lastBodyObject() throws -> [String: Any] {
+        let object = try JSONSerialization.jsonObject(with: try #require(lastRequest?.httpBody))
+        return try #require(object as? [String: Any])
+    }
+
     fileprivate static func handle(_ request: URLRequest) -> (Int, Data) {
         guard let server = lock.withLock({ servers[request.url?.host ?? ""] }) else { return (500, Data()) }
         lock.withLock { server.received = request }

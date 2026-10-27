@@ -1,0 +1,99 @@
+import Foundation
+import Observation
+
+/// The logs behind Today: loads them, and keeps them current as the user checks in, logs
+/// and deletes. Every change is saved to the API first, so the website sees the same day.
+@Observable
+final class TodayStore {
+    enum Phase: Equatable {
+        case loading
+        case loaded
+        case failed(String)
+    }
+
+    private(set) var phase: Phase = .loading
+    private(set) var meals: [Meal] = []
+    private(set) var workouts: [Workout] = []
+    /// Newest first.
+    private(set) var checkIns: [CheckIn] = []
+
+    private let session: SessionStore
+    private let clock: () -> Date
+
+    init(session: SessionStore, clock: @escaping () -> Date = { .now }) {
+        self.session = session
+        self.clock = clock
+    }
+
+    func summary(goals: User.Goals) -> DaySummary {
+        DaySummary(meals: meals, workouts: workouts, checkIns: checkIns, goals: goals, now: clock())
+    }
+
+    /// Today as a day key, for new check-ins.
+    var today: DayKey { DayKey(clock()) }
+
+    // MARK: Loading
+
+    func load() async {
+        if phase != .loaded { phase = .loading }
+        do {
+            async let meals = session.authorized { try await $0.meals(token: $1) }
+            async let workouts = session.authorized { try await $0.workouts(token: $1) }
+            async let checkIns = session.authorized { try await $0.checkIns(limit: 30, token: $1) }
+            (self.meals, self.workouts, self.checkIns) = try await (meals, workouts, checkIns)
+            phase = .loaded
+        } catch {
+            // Keep showing what we have; only an empty screen turns into an error.
+            if phase != .loaded {
+                phase = .failed((error as? APIError)?.message ?? APIError.genericMessage)
+            }
+        }
+    }
+
+    // MARK: Changes
+
+    func save(_ checkIn: CheckIn) async throws {
+        let saved = try await session.authorized { try await $0.saveCheckIn(checkIn, token: $1) }
+        checkIns.removeAll { $0.dayKey == saved.dayKey }
+        checkIns.insert(saved, at: 0)
+        checkIns.sort { $0.dayKey > $1.dayKey }
+    }
+
+    func log(_ meal: NewMeal) async throws {
+        let saved = try await session.authorized { try await $0.logMeal(meal, token: $1) }
+        meals.append(saved)
+    }
+
+    func log(_ workout: NewWorkout) async throws {
+        let saved = try await session.authorized { try await $0.logWorkout(workout, token: $1) }
+        workouts.append(saved)
+    }
+
+    /// Removed at once, and put back if the server refuses.
+    func delete(_ meal: Meal) async throws {
+        guard let index = meals.firstIndex(of: meal) else { return }
+        meals.remove(at: index)
+        do {
+            try await session.authorized { try await $0.deleteMeal(id: meal.id, token: $1) }
+        } catch {
+            meals.insert(meal, at: min(index, meals.count))
+            throw error
+        }
+    }
+
+    func delete(_ workout: Workout) async throws {
+        guard let index = workouts.firstIndex(of: workout) else { return }
+        workouts.remove(at: index)
+        do {
+            try await session.authorized { try await $0.deleteWorkout(id: workout.id, token: $1) }
+        } catch {
+            workouts.insert(workout, at: min(index, workouts.count))
+            throw error
+        }
+    }
+
+    func updateGoals(_ goals: User.Goals) async throws {
+        let user = try await session.authorized { try await $0.updateGoals(goals, token: $1) }
+        session.update(user)
+    }
+}

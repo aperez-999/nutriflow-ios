@@ -10,7 +10,8 @@ final class SessionStore {
     private(set) var sessionEnded = false
     private(set) var remembered: RememberedAccount?
 
-    private let api: APIClient
+    /// For calls that don't need the account, such as search.
+    let api: APIClient
     private let vault: KeychainItem
     private let defaults: UserDefaults
 
@@ -45,10 +46,38 @@ final class SessionStore {
         try await api.requestPasswordReset(email: normalized(email))
     }
 
+    /// Runs an API call with the session's token. A 401 means the session is over (expired or
+    /// revoked): it ends here, and log in explains why.
+    func authorized<Result>(_ call: (APIClient, String) async throws -> Result) async throws -> Result {
+        guard let token = session?.token else { throw APIError.unauthorized(Self.endedMessage) }
+        do {
+            return try await call(api, token)
+        } catch let error as APIError {
+            if case .unauthorized = error { endSession() }
+            throw error
+        }
+    }
+
+    /// Keeps the signed-in user current after the server changed it (goals, profile).
+    func update(_ user: User) {
+        guard var session, session.user.id == user.id else { return }
+        session.user = user
+        try? vault.write(JSONEncoder().encode(session))
+        self.session = session
+    }
+
     func signOut() {
         vault.delete()
         session = nil
         sessionEnded = false
+    }
+
+    private static let endedMessage = "Your session ended. Log in again to continue."
+
+    private func endSession() {
+        vault.delete()
+        session = nil
+        sessionEnded = true
     }
 
     /// "Not you?": stop greeting the last account on this device.

@@ -37,6 +37,15 @@ struct OutlineButtonStyle: ButtonStyle {
     }
 }
 
+/// For tappable tiles and custom buttons: gives a little under the finger, like the primary buttons.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.nfPress, value: configuration.isPressed)
+    }
+}
+
 extension View {
     /// A panel: surface fill, 1px border, no shadow.
     func panel(padding: CGFloat = 16) -> some View {

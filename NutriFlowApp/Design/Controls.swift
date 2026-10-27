@@ -1,0 +1,157 @@
+import SwiftUI
+
+/// A row of attached choices with radio semantics (the website's `RatingScale`). Selected
+/// choices fill with ink, or with a flow's subtle tint when the choice is that flow's data.
+struct ChoiceBar<Value: Hashable>: View {
+    let label: String
+    let options: [Value]
+    @Binding var selection: Value
+    var title: (Value) -> String
+    var flow: Flow?
+    var lowLabel: String?
+    var highLabel: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(label)
+                    .font(.nfLabel)
+                    .foregroundStyle(.ink)
+                Spacer()
+                if let lowLabel, let highLabel {
+                    Text("\(lowLabel) to \(highLabel)")
+                        .font(.nfCaption)
+                        .foregroundStyle(.inkMuted)
+                }
+            }
+            HStack(spacing: 0) {
+                ForEach(Array(options.enumerated()), id: \.element) { index, option in
+                    let isSelected = option == selection
+                    Button {
+                        selection = option
+                    } label: {
+                        Text(title(option))
+                            .font(isSelected ? .nfHeadline : .nfLabel)
+                            .foregroundStyle(isSelected ? selectedText : Color.inkMuted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(isSelected ? selectedFill : Color.clear)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(title(option))
+                    .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+                    if index < options.count - 1 {
+                        Rectangle().fill(.border).frame(width: 1)
+                    }
+                }
+            }
+            .background(.surface)
+            .clipShape(.rect(cornerRadius: Radius.control))
+            .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
+            .animation(.nfFast, value: selection)
+            .sensoryFeedback(.selection, trigger: selection)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(label)
+        }
+    }
+
+    private var selectedFill: Color { flow?.subtle ?? .ink }
+    private var selectedText: Color { flow?.text ?? .onInk }
+}
+
+extension ChoiceBar where Value: RawRepresentable, Value.RawValue == String {
+    init(label: String, options: [Value], selection: Binding<Value>, flow: Flow? = nil) {
+        self.init(label: label, options: options, selection: selection, title: \.rawValue, flow: flow)
+    }
+}
+
+extension ChoiceBar where Value == Int {
+    /// A 1-to-5 rating.
+    init(rating label: String, selection: Binding<Int>, flow: Flow, low: String, high: String) {
+        self.init(label: label, options: Array(1...5), selection: selection, title: String.init,
+                  flow: flow, lowLabel: low, highLabel: high)
+    }
+}
+
+/// A number typed with the number pad, with its unit inside the field.
+struct NumberField: View {
+    let label: String
+    let unit: String
+    @Binding var text: String
+    var allowsDecimals = true
+    var identifier: String?
+
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        FormField(label: label, isFocused: isFocused) {
+            HStack(spacing: 6) {
+                TextField(label, text: $text, prompt: .placeholder("0"))
+                    .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
+                    .focused($isFocused)
+                    .monospacedDigit()
+                    .accessibilityIdentifier(identifier ?? label)
+                Text(unit)
+                    .font(.nfLabel)
+                    .foregroundStyle(.inkMuted)
+            }
+        }
+    }
+}
+
+/// A round plus or minus button.
+struct StepButton: View {
+    let systemImage: String
+    let label: String
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.ink)
+                .frame(width: 44, height: 44)
+                .background(.surface, in: .circle)
+                .overlay(Circle().strokeBorder(.border))
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.35)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Which day a log belongs to: today by default, never the future.
+struct DayPicker: View {
+    @Binding var day: Date
+
+    var body: some View {
+        HStack {
+            Text("Day")
+                .font(.nfLabel)
+                .foregroundStyle(.ink)
+            Spacer()
+            DatePicker("Day", selection: $day, in: ...Date.now, displayedComponents: .date)
+                .labelsHidden()
+                .tint(.ink)
+        }
+    }
+}
+
+extension String {
+    /// The number typed in a field, accepting a comma as the decimal separator.
+    var number: Double? {
+        let trimmed = trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        return trimmed.isEmpty ? nil : Double(trimmed)
+    }
+}
+
+extension Double {
+    /// A field's text for a number: no trailing ".0".
+    var fieldText: String {
+        rounded() == self ? String(Int(self)) : String(format: "%g", self)
+    }
+}

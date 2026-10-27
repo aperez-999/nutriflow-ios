@@ -1,0 +1,5916 @@
+{
+ "timeZone": "America/New_York",
+ "scenarios": [
+  {
+   "name": "nothing logged",
+   "now": "2026-10-27T13:00:00.000Z",
+   "meals": [],
+   "workouts": [],
+   "checkIn": null,
+   "expected": {
+    "score": 43,
+    "level": "low",
+    "shortRecommendation": "Lean toward recovery work or a lighter session unless your energy feels better later.",
+    "recommendations": [
+     "Lean toward recovery work or a lighter session unless your energy feels better later.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "A short session is a good way to rebuild momentum if you want to train today."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 12,
+     "activityScore": 11,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "check-in only, short sleep and sore",
+   "now": "2026-10-27T11:00:00.000Z",
+   "meals": [],
+   "workouts": [],
+   "checkIn": {
+    "sleepHours": 5,
+    "energy": 2,
+    "soreness": 4,
+    "waterCups": 2
+   },
+   "expected": {
+    "score": 40,
+    "level": "low",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 12,
+     "activityScore": 11,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 0,
+     "bodyScore": 35
+    }
+   }
+  },
+  {
+   "name": "a strong week, well fed",
+   "now": "2026-10-27T15:00:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-27T12:00:00.000Z",
+     "calories": 800,
+     "protein": 45
+    },
+    {
+     "date": "2026-10-27T17:30:00.000Z",
+     "calories": 750.5,
+     "protein": 40.5
+    },
+    {
+     "date": "2026-10-27T23:00:00.000Z",
+     "calories": 700,
+     "protein": 42
+    },
+    {
+     "date": "2026-10-26T12:00:00.000Z",
+     "calories": 800,
+     "protein": 45
+    },
+    {
+     "date": "2026-10-26T17:30:00.000Z",
+     "calories": 750.5,
+     "protein": 40.5
+    },
+    {
+     "date": "2026-10-26T23:00:00.000Z",
+     "calories": 700,
+     "protein": 42
+    },
+    {
+     "date": "2026-10-25T12:00:00.000Z",
+     "calories": 800,
+     "protein": 45
+    },
+    {
+     "date": "2026-10-25T17:30:00.000Z",
+     "calories": 750.5,
+     "protein": 40.5
+    },
+    {
+     "date": "2026-10-25T23:00:00.000Z",
+     "calories": 700,
+     "protein": 42
+    },
+    {
+     "date": "2026-10-24T12:00:00.000Z",
+     "calories": 800,
+     "protein": 45
+    },
+    {
+     "date": "2026-10-24T17:30:00.000Z",
+     "calories": 750.5,
+     "protein": 40.5
+    },
+    {
+     "date": "2026-10-24T23:00:00.000Z",
+     "calories": 700,
+     "protein": 42
+    },
+    {
+     "date": "2026-10-23T12:00:00.000Z",
+     "calories": 800,
+     "protein": 45
+    },
+    {
+     "date": "2026-10-23T17:30:00.000Z",
+     "calories": 750.5,
+     "protein": 40.5
+    },
+    {
+     "date": "2026-10-23T23:00:00.000Z",
+     "calories": 700,
+     "protein": 42
+    },
+    {
+     "date": "2026-10-22T12:00:00.000Z",
+     "calories": 800,
+     "protein": 45
+    },
+    {
+     "date": "2026-10-22T17:30:00.000Z",
+     "calories": 750.5,
+     "protein": 40.5
+    },
+    {
+     "date": "2026-10-22T23:00:00.000Z",
+     "calories": 700,
+     "protein": 42
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-25T16:00:00.000Z",
+     "duration": 60,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-10-23T16:00:00.000Z",
+     "duration": 45,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-21T16:00:00.000Z",
+     "duration": 50,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 8,
+    "energy": 5,
+    "soreness": 1,
+    "waterCups": 8
+   },
+   "expected": {
+    "score": 95,
+    "level": "high",
+    "shortRecommendation": "You look ready for a normal or challenging session today.",
+    "recommendations": [
+     "You look ready for a normal or challenging session today."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 40,
+     "activityScore": 30,
+     "latestWorkoutHours": 47,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 3,
+     "todayCalories": 2250.5,
+     "averageCalories": 2251,
+     "averageProtein": 128,
+     "loggingStreak": 7,
+     "bodyScore": 100
+    }
+   }
+  },
+  {
+   "name": "hard sessions back to back",
+   "now": "2026-10-27T14:00:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-27T12:00:00.000Z",
+     "calories": 500,
+     "protein": 20
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-27T10:00:00.000Z",
+     "duration": 90,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-26T22:00:00.000Z",
+     "duration": 80,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-10-25T22:00:00.000Z",
+     "duration": 60,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 47,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 0,
+     "nutritionScore": 20,
+     "activityScore": 27,
+     "latestWorkoutHours": 4,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 3,
+     "highLoadCount": 3,
+     "todayMeals": 1,
+     "todayCalories": 500,
+     "averageCalories": 500,
+     "averageProtein": 20,
+     "loggingStreak": 3,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "today stored at noon, checked in at 7am",
+   "now": "2026-10-27T11:00:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-27T16:00:00.000Z",
+     "calories": 400,
+     "protein": 30
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-27T16:00:00.000Z",
+     "duration": 30,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 7.5,
+    "energy": 4,
+    "soreness": 2,
+    "waterCups": 3
+   },
+   "expected": {
+    "score": 62,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 11,
+     "nutritionScore": 20,
+     "activityScore": 20,
+     "latestWorkoutHours": -5,
+     "workoutsLast7Days": 1,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 400,
+     "averageCalories": 400,
+     "averageProtein": 30,
+     "loggingStreak": 1,
+     "bodyScore": 81
+    }
+   }
+  },
+  {
+   "name": "across the end of daylight saving",
+   "now": "2026-11-02T14:00:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-01T05:30:00.000Z",
+     "calories": 600,
+     "protein": 35
+    },
+    {
+     "date": "2026-10-31T17:00:00.000Z",
+     "calories": 900,
+     "protein": 50
+    },
+    {
+     "date": "2026-11-02T13:00:00.000Z",
+     "calories": 450,
+     "protein": 25
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-11-01T06:30:00.000Z",
+     "duration": 75,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 9.5,
+    "energy": 3,
+    "soreness": 3,
+    "waterCups": 10
+   },
+   "expected": {
+    "score": 64,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 18,
+     "nutritionScore": 20,
+     "activityScore": 23,
+     "latestWorkoutHours": 32,
+     "workoutsLast7Days": 1,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 450,
+     "averageCalories": 650,
+     "averageProtein": 37,
+     "loggingStreak": 3,
+     "bodyScore": 69
+    }
+   }
+  },
+  {
+   "name": "across the start of daylight saving",
+   "now": "2026-03-09T13:00:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-08T06:30:00.000Z",
+     "calories": 1900,
+     "protein": 120
+    },
+    {
+     "date": "2026-03-07T04:59:00.000Z",
+     "calories": 300,
+     "protein": 10
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-08T07:30:00.000Z",
+     "duration": 40,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 62,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Consistent logging will make this score more accurate over time."
+    ],
+    "factors": {
+     "recoveryScore": 18,
+     "nutritionScore": 28,
+     "activityScore": 16,
+     "latestWorkoutHours": 30,
+     "workoutsLast7Days": 1,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1900,
+     "averageProtein": 120,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "late-night meals sit on their local day",
+   "now": "2026-10-27T03:30:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-27T03:00:00.000Z",
+     "calories": 650,
+     "protein": 30
+    },
+    {
+     "date": "2026-10-26T04:10:00.000Z",
+     "calories": 1200,
+     "protein": 80
+    }
+   ],
+   "workouts": [],
+   "checkIn": {
+    "sleepHours": 6,
+    "energy": 1,
+    "soreness": 5,
+    "waterCups": 0
+   },
+   "expected": {
+    "score": 57,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 37,
+     "activityScore": 15,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 2,
+     "todayCalories": 1850,
+     "averageCalories": 1850,
+     "averageProtein": 110,
+     "loggingStreak": 1,
+     "bodyScore": 30
+    }
+   }
+  },
+  {
+   "name": "random 1",
+   "now": "2026-06-20T14:15:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-16T13:02:38.959Z",
+     "calories": 351.3,
+     "protein": 37.4
+    },
+    {
+     "date": "2026-06-17T08:04:01.815Z",
+     "calories": 72.9,
+     "protein": 28.6
+    },
+    {
+     "date": "2026-06-17T02:24:55.210Z",
+     "calories": 633.3,
+     "protein": 30.6
+    }
+   ],
+   "workouts": [],
+   "checkIn": {
+    "sleepHours": 5.5,
+    "energy": 2,
+    "soreness": 1,
+    "waterCups": 10
+   },
+   "expected": {
+    "score": 48,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 12,
+     "activityScore": 11,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 0,
+     "bodyScore": 58
+    }
+   }
+  },
+  {
+   "name": "random 2",
+   "now": "2026-06-22T01:40:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-18T09:56:17.516Z",
+     "calories": 503.9,
+     "protein": 34.6
+    },
+    {
+     "date": "2026-06-18T15:00:52.619Z",
+     "calories": 311.6,
+     "protein": 4.8
+    },
+    {
+     "date": "2026-06-20T05:11:16.559Z",
+     "calories": 393.5,
+     "protein": 16.4
+    },
+    {
+     "date": "2026-06-16T14:41:45.900Z",
+     "calories": 1164,
+     "protein": 25.5
+    },
+    {
+     "date": "2026-06-16T08:49:51.968Z",
+     "calories": 825.8,
+     "protein": 57.7
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-20T00:15:33.102Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-06-15T21:31:35.498Z",
+     "duration": 45,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-06-20T04:17:55.386Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-06-14T08:10:21.896Z",
+     "duration": 15,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-06-17T23:24:30.144Z",
+     "duration": 60,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 50,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 15,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 45,
+     "workoutsLast7Days": 4,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 394,
+     "averageProtein": 16,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 3",
+   "now": "2026-10-23T09:33:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-20T18:07:21.896Z",
+     "calories": 1043.4,
+     "protein": 43
+    },
+    {
+     "date": "2026-10-20T04:49:40.414Z",
+     "calories": 804.9,
+     "protein": 11.4
+    },
+    {
+     "date": "2026-10-17T10:57:46.901Z",
+     "calories": 117.8,
+     "protein": 38.1
+    },
+    {
+     "date": "2026-10-21T16:17:34.962Z",
+     "calories": 944.4,
+     "protein": 56.5
+    },
+    {
+     "date": "2026-10-23T06:20:06.341Z",
+     "calories": 602.4,
+     "protein": 23.1
+    },
+    {
+     "date": "2026-10-20T19:06:20.230Z",
+     "calories": 140.1,
+     "protein": 14.5
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-23T16:43:40.597Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-20T15:28:31.356Z",
+     "duration": 45,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-15T11:51:23.220Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-18T00:31:13.638Z",
+     "duration": 15,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 51,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 7,
+     "nutritionScore": 20,
+     "activityScore": 24,
+     "latestWorkoutHours": -7,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 602.4,
+     "averageCalories": 773,
+     "averageProtein": 40,
+     "loggingStreak": 1,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 4",
+   "now": "2026-10-15T17:19:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-11T00:24:07.438Z",
+     "calories": 884.2,
+     "protein": 53.2
+    },
+    {
+     "date": "2026-10-11T01:08:44.762Z",
+     "calories": 13.7,
+     "protein": 49
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-07T08:20:17.452Z",
+     "duration": 60,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-10T05:18:46.951Z",
+     "duration": 30,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-14T23:28:52.600Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-07T13:42:52.886Z",
+     "duration": 30,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 44,
+    "level": "low",
+    "shortRecommendation": "Lean toward recovery work or a lighter session unless your energy feels better later.",
+    "recommendations": [
+     "Lean toward recovery work or a lighter session unless your energy feels better later.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Because you trained hard recently, keep intensity in check if you still feel sore."
+    ],
+    "factors": {
+     "recoveryScore": 12,
+     "nutritionScore": 12,
+     "activityScore": 20,
+     "latestWorkoutHours": 18,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 5",
+   "now": "2026-10-14T18:39:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-14T02:00:05.239Z",
+     "calories": 431.5,
+     "protein": 41.4
+    },
+    {
+     "date": "2026-10-13T01:44:27.397Z",
+     "calories": 259.3,
+     "protein": 60.9
+    },
+    {
+     "date": "2026-10-14T06:20:51.955Z",
+     "calories": 98.9,
+     "protein": 48.1
+    },
+    {
+     "date": "2026-10-12T03:25:15.270Z",
+     "calories": 1112.2,
+     "protein": 30.5
+    },
+    {
+     "date": "2026-10-11T16:08:08.631Z",
+     "calories": 793,
+     "protein": 65.4
+    },
+    {
+     "date": "2026-10-14T08:58:47.171Z",
+     "calories": 200.3,
+     "protein": 12.8
+    },
+    {
+     "date": "2026-10-09T21:46:59.578Z",
+     "calories": 549.8,
+     "protein": 29.1
+    },
+    {
+     "date": "2026-10-11T15:31:58.478Z",
+     "calories": 68.6,
+     "protein": 30.1
+    },
+    {
+     "date": "2026-10-12T03:54:14.541Z",
+     "calories": 844.4,
+     "protein": 70
+    },
+    {
+     "date": "2026-10-13T17:18:57.353Z",
+     "calories": 205.6,
+     "protein": 21
+    },
+    {
+     "date": "2026-10-10T19:41:27.141Z",
+     "calories": 1015.5,
+     "protein": 55.4
+    },
+    {
+     "date": "2026-10-14T02:42:41.030Z",
+     "calories": 302.8,
+     "protein": 10.4
+    },
+    {
+     "date": "2026-10-09T03:07:01.274Z",
+     "calories": 143.2,
+     "protein": 29.3
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-11T14:14:13.423Z",
+     "duration": 60,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-09T06:43:09.203Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-06T11:23:13.191Z",
+     "duration": 15,
+     "intensity": null
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 76,
+    "level": "high",
+    "shortRecommendation": "You look ready for a normal or challenging session today.",
+    "recommendations": [
+     "You look ready for a normal or challenging session today.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 24,
+     "activityScore": 30,
+     "latestWorkoutHours": 76,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 2,
+     "todayCalories": 299.20000000000005,
+     "averageCalories": 499,
+     "averageProtein": 65,
+     "loggingStreak": 7,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 6",
+   "now": "2026-06-05T16:40:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-03T04:23:30.452Z",
+     "calories": 565,
+     "protein": 18
+    },
+    {
+     "date": "2026-06-02T11:24:44.645Z",
+     "calories": 1128,
+     "protein": 38.1
+    },
+    {
+     "date": "2026-05-31T23:59:34.467Z",
+     "calories": 194.6,
+     "protein": 35.8
+    },
+    {
+     "date": "2026-06-04T07:24:58.394Z",
+     "calories": 1072.2,
+     "protein": 50.9
+    },
+    {
+     "date": "2026-06-05T16:52:48.976Z",
+     "calories": 1083.7,
+     "protein": 46.3
+    },
+    {
+     "date": "2026-06-03T14:03:10.410Z",
+     "calories": 1032.3,
+     "protein": 55.8
+    },
+    {
+     "date": "2026-06-02T14:07:58.834Z",
+     "calories": 967.6,
+     "protein": 9.2
+    },
+    {
+     "date": "2026-06-03T15:09:24.019Z",
+     "calories": 474.3,
+     "protein": 41.6
+    },
+    {
+     "date": "2026-06-04T04:20:36.093Z",
+     "calories": 1110.2,
+     "protein": 45.8
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-05-28T02:25:21.113Z",
+     "duration": 30,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 3,
+    "energy": 2,
+    "soreness": 5,
+    "waterCups": 2
+   },
+   "expected": {
+    "score": 50,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 27,
+     "activityScore": 18,
+     "latestWorkoutHours": 206,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 1083.7,
+     "averageCalories": 1779,
+     "averageProtein": 86,
+     "loggingStreak": 4,
+     "bodyScore": 18
+    }
+   }
+  },
+  {
+   "name": "random 7",
+   "now": "2026-11-16T08:29:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-13T18:09:41.593Z",
+     "calories": 765.1,
+     "protein": 12.1
+    },
+    {
+     "date": "2026-11-10T10:58:42.755Z",
+     "calories": 371,
+     "protein": 50.7
+    },
+    {
+     "date": "2026-11-12T17:22:33.818Z",
+     "calories": 146.6,
+     "protein": 27.3
+    },
+    {
+     "date": "2026-11-14T00:34:51.490Z",
+     "calories": 540.4,
+     "protein": 1.8
+    },
+    {
+     "date": "2026-11-11T11:37:13.409Z",
+     "calories": 990.1,
+     "protein": 32
+    },
+    {
+     "date": "2026-11-13T08:05:50.263Z",
+     "calories": 41.8,
+     "protein": 10
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-11-16T06:38:53.810Z",
+     "duration": 75,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-11-12T02:11:50.105Z",
+     "duration": 75,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-14T08:43:14.274Z",
+     "duration": 15,
+     "intensity": null
+    },
+    {
+     "date": "2026-11-07T12:43:06.505Z",
+     "duration": 30,
+     "intensity": null
+    },
+    {
+     "date": "2026-11-16T02:03:30.469Z",
+     "duration": 30,
+     "intensity": null
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 42,
+    "level": "low",
+    "shortRecommendation": "Lean toward recovery work or a lighter session unless your energy feels better later.",
+    "recommendations": [
+     "Lean toward recovery work or a lighter session unless your energy feels better later.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Because you trained hard recently, keep intensity in check if you still feel sore."
+    ],
+    "factors": {
+     "recoveryScore": 0,
+     "nutritionScore": 12,
+     "activityScore": 30,
+     "latestWorkoutHours": 2,
+     "workoutsLast7Days": 4,
+     "workoutsLast3Days": 3,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 7,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 8",
+   "now": "2026-01-16T04:05:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-16T02:05:16.081Z",
+     "calories": 399.7,
+     "protein": 55.7
+    },
+    {
+     "date": "2026-01-10T20:44:35.641Z",
+     "calories": 115.8,
+     "protein": 2.5
+    },
+    {
+     "date": "2026-01-11T01:16:05.241Z",
+     "calories": 193.3,
+     "protein": 52
+    },
+    {
+     "date": "2026-01-15T09:34:22.454Z",
+     "calories": 460.4,
+     "protein": 50.3
+    },
+    {
+     "date": "2026-01-11T14:22:47.173Z",
+     "calories": 469.5,
+     "protein": 6.5
+    },
+    {
+     "date": "2026-01-15T14:56:17.627Z",
+     "calories": 311.9,
+     "protein": 25.3
+    },
+    {
+     "date": "2026-01-14T11:27:46.678Z",
+     "calories": 816.2,
+     "protein": 7.5
+    },
+    {
+     "date": "2026-01-10T14:47:53.835Z",
+     "calories": 208.4,
+     "protein": 19.7
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-01-14T12:03:25.121Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-13T09:11:40.342Z",
+     "duration": 60,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 73,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 19,
+     "nutritionScore": 27,
+     "activityScore": 27,
+     "latestWorkoutHours": 40,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 0,
+     "todayMeals": 3,
+     "todayCalories": 1172,
+     "averageCalories": 994,
+     "averageProtein": 69,
+     "loggingStreak": 3,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 9",
+   "now": "2026-01-08T05:49:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-03T18:35:19.689Z",
+     "calories": 1165.5,
+     "protein": 26.4
+    },
+    {
+     "date": "2026-01-04T21:37:49.729Z",
+     "calories": 1177.2,
+     "protein": 5.3
+    },
+    {
+     "date": "2026-01-06T18:52:01.646Z",
+     "calories": 584.3,
+     "protein": 12.4
+    },
+    {
+     "date": "2026-01-02T10:49:42.478Z",
+     "calories": 159.2,
+     "protein": 47.8
+    },
+    {
+     "date": "2026-01-03T08:49:07.985Z",
+     "calories": 143.5,
+     "protein": 5.8
+    },
+    {
+     "date": "2026-01-08T04:08:06.816Z",
+     "calories": 1071.2,
+     "protein": 27.1
+    },
+    {
+     "date": "2026-01-02T12:58:12.095Z",
+     "calories": 713,
+     "protein": 5.1
+    },
+    {
+     "date": "2026-01-07T20:27:38.012Z",
+     "calories": 485.4,
+     "protein": 27.9
+    },
+    {
+     "date": "2026-01-02T22:19:46.161Z",
+     "calories": 234.3,
+     "protein": 43.4
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-01-07T13:26:41.158Z",
+     "duration": 75,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-01-01T08:05:00.506Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2026-01-07T11:33:36.625Z",
+     "duration": 15,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 3,
+    "energy": 5,
+    "soreness": 3,
+    "waterCups": 1
+   },
+   "expected": {
+    "score": 46,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 9,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 16,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1070,
+     "averageProtein": 34,
+     "loggingStreak": 0,
+     "bodyScore": 49
+    }
+   }
+  },
+  {
+   "name": "random 10",
+   "now": "2026-11-08T04:34:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-04T16:15:25.428Z",
+     "calories": 1019.7,
+     "protein": 8.6
+    },
+    {
+     "date": "2026-11-04T08:02:03.746Z",
+     "calories": 797.8,
+     "protein": 68.5
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-31T02:09:49.666Z",
+     "duration": 75,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-05T04:59:30.597Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-03T00:05:51.711Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2026-11-06T03:30:55.446Z",
+     "duration": 45,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 6.5,
+    "energy": 1,
+    "soreness": 3,
+    "waterCups": 3
+   },
+   "expected": {
+    "score": 54,
+    "level": "moderate",
+    "shortRecommendation": "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+    "recommendations": [
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 27,
+     "nutritionScore": 12,
+     "activityScore": 20,
+     "latestWorkoutHours": 49,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 0,
+     "bodyScore": 44
+    }
+   }
+  },
+  {
+   "name": "random 11",
+   "now": "2026-10-25T22:06:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-20T10:39:33.313Z",
+     "calories": 349.3,
+     "protein": 40.9
+    },
+    {
+     "date": "2026-10-24T14:22:28.586Z",
+     "calories": 757,
+     "protein": 61.2
+    },
+    {
+     "date": "2026-10-21T13:19:38.996Z",
+     "calories": 259.7,
+     "protein": 64.6
+    }
+   ],
+   "workouts": [],
+   "checkIn": null,
+   "expected": {
+    "score": 46,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 15,
+     "activityScore": 11,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 757,
+     "averageProtein": 61,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 12",
+   "now": "2026-10-16T19:32:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-14T17:35:38.036Z",
+     "calories": 978.5,
+     "protein": 54.5
+    },
+    {
+     "date": "2026-10-12T13:59:22.476Z",
+     "calories": 454.3,
+     "protein": 50.5
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-13T19:26:22.208Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-13T20:20:55.997Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-16T10:34:14.450Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-10-13T20:19:52.879Z",
+     "duration": 45,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-10-15T07:58:18.037Z",
+     "duration": 30,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 9.5,
+    "energy": 2,
+    "soreness": 5,
+    "waterCups": 10
+   },
+   "expected": {
+    "score": 53,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 8,
+     "nutritionScore": 15,
+     "activityScore": 30,
+     "latestWorkoutHours": 9,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 979,
+     "averageProtein": 55,
+     "loggingStreak": 5,
+     "bodyScore": 52
+    }
+   }
+  },
+  {
+   "name": "random 13",
+   "now": "2026-10-10T05:37:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-04T06:34:27.917Z",
+     "calories": 229.1,
+     "protein": 21.2
+    },
+    {
+     "date": "2026-10-07T14:46:54.490Z",
+     "calories": 295.5,
+     "protein": 67.5
+    },
+    {
+     "date": "2026-10-07T21:20:49.638Z",
+     "calories": 1195.1,
+     "protein": 10.1
+    },
+    {
+     "date": "2026-10-07T05:33:17.641Z",
+     "calories": 775.9,
+     "protein": 8.3
+    },
+    {
+     "date": "2026-10-09T13:44:17.651Z",
+     "calories": 634.7,
+     "protein": 31.9
+    },
+    {
+     "date": "2026-10-06T13:23:44.151Z",
+     "calories": 880.9,
+     "protein": 49.5
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-07T11:54:40.132Z",
+     "duration": 75,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-08T08:39:54.687Z",
+     "duration": 15,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-08T04:42:43.387Z",
+     "duration": 60,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 6,
+    "energy": 1,
+    "soreness": 4,
+    "waterCups": 10
+   },
+   "expected": {
+    "score": 51,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 19,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 45,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 635,
+     "averageProtein": 32,
+     "loggingStreak": 0,
+     "bodyScore": 45
+    }
+   }
+  },
+  {
+   "name": "random 14",
+   "now": "2026-03-04T11:22:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-04T15:06:40.026Z",
+     "calories": 815.8,
+     "protein": 39.1
+    },
+    {
+     "date": "2026-02-26T20:43:05.948Z",
+     "calories": 610.3,
+     "protein": 44.4
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-02-26T20:24:03.624Z",
+     "duration": 90,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-03-03T02:10:25.894Z",
+     "duration": 45,
+     "intensity": null
+    },
+    {
+     "date": "2026-03-02T09:55:49.886Z",
+     "duration": 45,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-03-03T05:36:28.825Z",
+     "duration": 60,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-02-27T12:18:58.581Z",
+     "duration": 90,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-01T02:51:42.821Z",
+     "duration": 75,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 6,
+    "energy": 1,
+    "soreness": 3,
+    "waterCups": 5
+   },
+   "expected": {
+    "score": 48,
+    "level": "moderate",
+    "shortRecommendation": "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+    "recommendations": [
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today."
+    ],
+    "factors": {
+     "recoveryScore": 6,
+     "nutritionScore": 20,
+     "activityScore": 23,
+     "latestWorkoutHours": 30,
+     "workoutsLast7Days": 6,
+     "workoutsLast3Days": 3,
+     "highLoadCount": 2,
+     "todayMeals": 1,
+     "todayCalories": 815.8,
+     "averageCalories": 816,
+     "averageProtein": 39,
+     "loggingStreak": 3,
+     "bodyScore": 46
+    }
+   }
+  },
+  {
+   "name": "random 15",
+   "now": "2026-03-16T08:39:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-12T04:45:28.082Z",
+     "calories": 389.2,
+     "protein": 61
+    },
+    {
+     "date": "2026-03-13T05:22:48.913Z",
+     "calories": 77.2,
+     "protein": 15.1
+    },
+    {
+     "date": "2026-03-12T04:53:41.391Z",
+     "calories": 863.7,
+     "protein": 47
+    },
+    {
+     "date": "2026-03-14T15:02:43.851Z",
+     "calories": 337.1,
+     "protein": 37.9
+    },
+    {
+     "date": "2026-03-11T04:10:34.235Z",
+     "calories": 611.4,
+     "protein": 52.4
+    },
+    {
+     "date": "2026-03-13T06:44:18.936Z",
+     "calories": 956.5,
+     "protein": 3.5
+    },
+    {
+     "date": "2026-03-10T09:46:55.080Z",
+     "calories": 1186,
+     "protein": 42.5
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-08T03:51:03.397Z",
+     "duration": 60,
+     "intensity": null
+    },
+    {
+     "date": "2026-03-07T11:57:34.077Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2026-03-16T03:07:35.040Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-03-15T15:26:50.709Z",
+     "duration": 45,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 6.5,
+    "energy": 4,
+    "soreness": 1,
+    "waterCups": 0
+   },
+   "expected": {
+    "score": 51,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 4,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 6,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 337,
+     "averageProtein": 38,
+     "loggingStreak": 0,
+     "bodyScore": 73
+    }
+   }
+  },
+  {
+   "name": "random 16",
+   "now": "2026-03-20T23:24:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-20T18:25:16.553Z",
+     "calories": 517.5,
+     "protein": 65.3
+    },
+    {
+     "date": "2026-03-20T02:55:04.700Z",
+     "calories": 1060.7,
+     "protein": 7
+    },
+    {
+     "date": "2026-03-19T01:17:12.849Z",
+     "calories": 710.5,
+     "protein": 5.2
+    },
+    {
+     "date": "2026-03-16T22:03:26.495Z",
+     "calories": 349.7,
+     "protein": 59
+    },
+    {
+     "date": "2026-03-16T04:18:55.412Z",
+     "calories": 1135.3,
+     "protein": 53.4
+    },
+    {
+     "date": "2026-03-16T01:27:52.322Z",
+     "calories": 534,
+     "protein": 10.2
+    },
+    {
+     "date": "2026-03-19T22:14:03.537Z",
+     "calories": 765.7,
+     "protein": 68.4
+    },
+    {
+     "date": "2026-03-18T12:11:10.520Z",
+     "calories": 344.6,
+     "protein": 2.5
+    },
+    {
+     "date": "2026-03-20T06:47:29.181Z",
+     "calories": 800.5,
+     "protein": 46.2
+    },
+    {
+     "date": "2026-03-17T15:58:44.757Z",
+     "calories": 880.1,
+     "protein": 45
+    },
+    {
+     "date": "2026-03-19T00:16:42.204Z",
+     "calories": 1065.2,
+     "protein": 44.7
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-16T02:05:26.528Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2026-03-18T21:38:01.221Z",
+     "duration": 90,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-18T07:34:46.646Z",
+     "duration": 45,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-03-12T14:18:18.503Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-03-12T08:17:40.098Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-12T03:06:42.539Z",
+     "duration": 15,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 7,
+    "energy": 5,
+    "soreness": 5,
+    "waterCups": 9
+   },
+   "expected": {
+    "score": 78,
+    "level": "high",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "You look ready for a normal or challenging session today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 16,
+     "nutritionScore": 31,
+     "activityScore": 30,
+     "latestWorkoutHours": 50,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 2,
+     "todayMeals": 2,
+     "todayCalories": 1318,
+     "averageCalories": 1755,
+     "averageProtein": 80,
+     "loggingStreak": 6,
+     "bodyScore": 80
+    }
+   }
+  },
+  {
+   "name": "random 17",
+   "now": "2026-03-01T08:18:00.000Z",
+   "meals": [
+    {
+     "date": "2026-02-26T07:13:29.289Z",
+     "calories": 627.3,
+     "protein": 60
+    },
+    {
+     "date": "2026-02-26T06:20:34.403Z",
+     "calories": 1151.8,
+     "protein": 50.3
+    },
+    {
+     "date": "2026-02-24T17:28:01.800Z",
+     "calories": 858.3,
+     "protein": 24.2
+    },
+    {
+     "date": "2026-02-26T01:59:49.417Z",
+     "calories": 1087,
+     "protein": 63.1
+    },
+    {
+     "date": "2026-02-24T16:50:10.852Z",
+     "calories": 968.8,
+     "protein": 60.9
+    },
+    {
+     "date": "2026-02-25T14:48:44.067Z",
+     "calories": 1178.4,
+     "protein": 3.8
+    },
+    {
+     "date": "2026-02-28T00:05:01.593Z",
+     "calories": 367,
+     "protein": 47.1
+    }
+   ],
+   "workouts": [],
+   "checkIn": {
+    "sleepHours": 6,
+    "energy": 5,
+    "soreness": 5,
+    "waterCups": 7
+   },
+   "expected": {
+    "score": 54,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 15,
+     "activityScore": 11,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 367,
+     "averageProtein": 47,
+     "loggingStreak": 0,
+     "bodyScore": 69
+    }
+   }
+  },
+  {
+   "name": "random 18",
+   "now": "2026-03-25T05:41:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-25T04:48:22.950Z",
+     "calories": 832.6,
+     "protein": 59.2
+    },
+    {
+     "date": "2026-03-19T22:53:25.397Z",
+     "calories": 499.8,
+     "protein": 31.8
+    },
+    {
+     "date": "2026-03-20T03:00:27.595Z",
+     "calories": 812.1,
+     "protein": 34.7
+    },
+    {
+     "date": "2026-03-23T00:23:33.004Z",
+     "calories": 860.2,
+     "protein": 55.7
+    },
+    {
+     "date": "2026-03-24T18:54:52.506Z",
+     "calories": 286.8,
+     "protein": 67.1
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-25T03:17:34.396Z",
+     "duration": 75,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-18T21:27:37.030Z",
+     "duration": 15,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 5.5,
+    "energy": 4,
+    "soreness": 4,
+    "waterCups": 0
+   },
+   "expected": {
+    "score": 47,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 7,
+     "nutritionScore": 20,
+     "activityScore": 20,
+     "latestWorkoutHours": 2,
+     "workoutsLast7Days": 1,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 832.6,
+     "averageCalories": 560,
+     "averageProtein": 63,
+     "loggingStreak": 2,
+     "bodyScore": 48
+    }
+   }
+  },
+  {
+   "name": "random 19",
+   "now": "2026-11-19T14:40:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-15T07:08:52.193Z",
+     "calories": 597.3,
+     "protein": 38.5
+    },
+    {
+     "date": "2026-11-18T20:17:14.227Z",
+     "calories": 198.3,
+     "protein": 49.8
+    },
+    {
+     "date": "2026-11-17T18:23:44.004Z",
+     "calories": 435.8,
+     "protein": 29.6
+    },
+    {
+     "date": "2026-11-18T18:41:58.715Z",
+     "calories": 1163,
+     "protein": 54.4
+    },
+    {
+     "date": "2026-11-17T09:36:55.247Z",
+     "calories": 1072.3,
+     "protein": 0.3
+    },
+    {
+     "date": "2026-11-15T21:10:22.301Z",
+     "calories": 90.1,
+     "protein": 48.3
+    },
+    {
+     "date": "2026-11-13T22:02:03.563Z",
+     "calories": 694.9,
+     "protein": 21.8
+    },
+    {
+     "date": "2026-11-14T23:09:57.579Z",
+     "calories": 735,
+     "protein": 53.9
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-11-17T05:04:30.836Z",
+     "duration": 60,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-18T17:46:08.617Z",
+     "duration": 90,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-11-12T05:22:17.302Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-12T23:49:51.386Z",
+     "duration": 45,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-11-16T08:50:37.261Z",
+     "duration": 60,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 9,
+    "energy": 2,
+    "soreness": 5,
+    "waterCups": 10
+   },
+   "expected": {
+    "score": 49,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 9,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 21,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1435,
+     "averageProtein": 67,
+     "loggingStreak": 0,
+     "bodyScore": 58
+    }
+   }
+  },
+  {
+   "name": "random 20",
+   "now": "2026-03-25T04:41:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-20T10:51:24.244Z",
+     "calories": 36.2,
+     "protein": 13.9
+    },
+    {
+     "date": "2026-03-21T15:52:05.258Z",
+     "calories": 529.4,
+     "protein": 24.6
+    },
+    {
+     "date": "2026-03-22T20:31:57.831Z",
+     "calories": 135.5,
+     "protein": 23
+    },
+    {
+     "date": "2026-03-24T21:19:08.594Z",
+     "calories": 499.7,
+     "protein": 22.1
+    },
+    {
+     "date": "2026-03-22T12:05:14.670Z",
+     "calories": 539.4,
+     "protein": 27.4
+    }
+   ],
+   "workouts": [],
+   "checkIn": {
+    "sleepHours": 5,
+    "energy": 2,
+    "soreness": 4,
+    "waterCups": 10
+   },
+   "expected": {
+    "score": 45,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 15,
+     "activityScore": 11,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 500,
+     "averageProtein": 22,
+     "loggingStreak": 0,
+     "bodyScore": 43
+    }
+   }
+  },
+  {
+   "name": "random 21",
+   "now": "2026-11-24T13:18:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-23T08:51:41.252Z",
+     "calories": 1182.3,
+     "protein": 14
+    },
+    {
+     "date": "2026-11-22T21:18:40.663Z",
+     "calories": 272.1,
+     "protein": 44.3
+    },
+    {
+     "date": "2026-11-20T06:26:51.103Z",
+     "calories": 1160.6,
+     "protein": 44.5
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-11-24T17:37:35.968Z",
+     "duration": 60,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-11-23T08:01:04.879Z",
+     "duration": 45,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-11-22T17:30:03.210Z",
+     "duration": 15,
+     "intensity": null
+    },
+    {
+     "date": "2026-11-22T06:14:30.406Z",
+     "duration": 60,
+     "intensity": null
+    },
+    {
+     "date": "2026-11-17T00:57:22.157Z",
+     "duration": 45,
+     "intensity": null
+    },
+    {
+     "date": "2026-11-20T03:08:18.989Z",
+     "duration": 90,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 9,
+    "energy": 3,
+    "soreness": 4,
+    "waterCups": 7
+   },
+   "expected": {
+    "score": 51,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 0,
+     "nutritionScore": 15,
+     "activityScore": 27,
+     "latestWorkoutHours": -4,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 4,
+     "highLoadCount": 2,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 727,
+     "averageProtein": 29,
+     "loggingStreak": 3,
+     "bodyScore": 69
+    }
+   }
+  },
+  {
+   "name": "random 22",
+   "now": "2026-03-25T21:42:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-24T02:50:09.550Z",
+     "calories": 65,
+     "protein": 31.4
+    },
+    {
+     "date": "2026-03-20T20:44:51.439Z",
+     "calories": 737,
+     "protein": 57.8
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-24T22:19:08.003Z",
+     "duration": 60,
+     "intensity": null
+    },
+    {
+     "date": "2026-03-19T17:44:31.623Z",
+     "duration": 15,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-03-20T00:43:32.758Z",
+     "duration": 15,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 3,
+    "energy": 1,
+    "soreness": 4,
+    "waterCups": 0
+   },
+   "expected": {
+    "score": 38,
+    "level": "low",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session."
+    ],
+    "factors": {
+     "recoveryScore": 16,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 23,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 65,
+     "averageProtein": 31,
+     "loggingStreak": 0,
+     "bodyScore": 13
+    }
+   }
+  },
+  {
+   "name": "random 23",
+   "now": "2026-03-05T00:11:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-01T05:05:28.398Z",
+     "calories": 259.4,
+     "protein": 48.8
+    },
+    {
+     "date": "2026-03-03T15:39:29.308Z",
+     "calories": 1046,
+     "protein": 2.3
+    },
+    {
+     "date": "2026-03-05T02:56:57.494Z",
+     "calories": 865.2,
+     "protein": 28.6
+    },
+    {
+     "date": "2026-02-27T15:09:24.669Z",
+     "calories": 706.4,
+     "protein": 55
+    },
+    {
+     "date": "2026-03-04T08:27:14.615Z",
+     "calories": 433.4,
+     "protein": 51
+    },
+    {
+     "date": "2026-02-28T07:37:55.601Z",
+     "calories": 464.6,
+     "protein": 20
+    },
+    {
+     "date": "2026-02-28T13:07:11.592Z",
+     "calories": 549.3,
+     "protein": 38.7
+    },
+    {
+     "date": "2026-03-03T18:04:54.170Z",
+     "calories": 1066.6,
+     "protein": 15.7
+    },
+    {
+     "date": "2026-03-03T13:53:41.138Z",
+     "calories": 974.3,
+     "protein": 0.4
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-02-24T05:26:58.644Z",
+     "duration": 90,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-01T06:13:29.974Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-02-25T23:48:37.565Z",
+     "duration": 30,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 3,
+    "energy": 1,
+    "soreness": 2,
+    "waterCups": 11
+   },
+   "expected": {
+    "score": 60,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 32,
+     "activityScore": 20,
+     "latestWorkoutHours": 90,
+     "workoutsLast7Days": 1,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 2,
+     "todayCalories": 1298.6,
+     "averageCalories": 2193,
+     "averageProtein": 49,
+     "loggingStreak": 2,
+     "bodyScore": 33
+    }
+   }
+  },
+  {
+   "name": "random 24",
+   "now": "2026-03-27T00:47:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-22T05:41:15.059Z",
+     "calories": 399.6,
+     "protein": 41.3
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-27T01:27:31.872Z",
+     "duration": 75,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-03-26T03:56:22.424Z",
+     "duration": 90,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 36,
+    "level": "low",
+    "shortRecommendation": "Lean toward recovery work or a lighter session unless your energy feels better later.",
+    "recommendations": [
+     "Lean toward recovery work or a lighter session unless your energy feels better later.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Because you trained hard recently, keep intensity in check if you still feel sore."
+    ],
+    "factors": {
+     "recoveryScore": 0,
+     "nutritionScore": 12,
+     "activityScore": 24,
+     "latestWorkoutHours": -1,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 2,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 2,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 25",
+   "now": "2026-06-02T03:17:00.000Z",
+   "meals": [
+    {
+     "date": "2026-05-31T08:21:59.377Z",
+     "calories": 303.8,
+     "protein": 67.9
+    },
+    {
+     "date": "2026-05-27T05:43:32.634Z",
+     "calories": 417.2,
+     "protein": 48.6
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-05-28T12:21:45.251Z",
+     "duration": 45,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-05-29T19:31:25.878Z",
+     "duration": 45,
+     "intensity": null
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 57,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 80,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 304,
+     "averageProtein": 68,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 26",
+   "now": "2026-01-09T16:00:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-07T19:40:02.779Z",
+     "calories": 334.5,
+     "protein": 48.2
+    },
+    {
+     "date": "2026-01-06T18:10:51.972Z",
+     "calories": 1072.4,
+     "protein": 33.8
+    },
+    {
+     "date": "2026-01-06T09:27:40.220Z",
+     "calories": 621,
+     "protein": 31.6
+    },
+    {
+     "date": "2026-01-08T01:23:58.629Z",
+     "calories": 272.6,
+     "protein": 65.3
+    },
+    {
+     "date": "2026-01-09T07:42:17.208Z",
+     "calories": 1090.6,
+     "protein": 20.9
+    },
+    {
+     "date": "2026-01-06T00:40:19.144Z",
+     "calories": 801.4,
+     "protein": 24.2
+    },
+    {
+     "date": "2026-01-07T19:22:06.016Z",
+     "calories": 423.5,
+     "protein": 23.1
+    },
+    {
+     "date": "2026-01-03T18:31:21.727Z",
+     "calories": 279,
+     "protein": 56.6
+    },
+    {
+     "date": "2026-01-06T21:12:56.584Z",
+     "calories": 339.7,
+     "protein": 10.5
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-01-07T11:18:27.798Z",
+     "duration": 45,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-01-09T10:29:31.183Z",
+     "duration": 15,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 9,
+    "energy": 4,
+    "soreness": 3,
+    "waterCups": 6
+   },
+   "expected": {
+    "score": 59,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 4,
+     "nutritionScore": 20,
+     "activityScore": 24,
+     "latestWorkoutHours": 6,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 1090.6,
+     "averageCalories": 1061,
+     "averageProtein": 79,
+     "loggingStreak": 1,
+     "bodyScore": 80
+    }
+   }
+  },
+  {
+   "name": "random 27",
+   "now": "2026-11-16T14:50:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-16T19:27:46.004Z",
+     "calories": 58.8,
+     "protein": 63.3
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-11-09T11:48:46.053Z",
+     "duration": 75,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-11-16T11:33:50.642Z",
+     "duration": 30,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-11-11T08:01:46.092Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-11T05:07:28.979Z",
+     "duration": 30,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-11-14T11:54:19.678Z",
+     "duration": 30,
+     "intensity": null
+    },
+    {
+     "date": "2026-11-14T02:11:36.328Z",
+     "duration": 60,
+     "intensity": null
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 48,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 4,
+     "nutritionScore": 20,
+     "activityScore": 24,
+     "latestWorkoutHours": 3,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 58.8,
+     "averageCalories": 59,
+     "averageProtein": 63,
+     "loggingStreak": 1,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 28",
+   "now": "2026-10-03T23:46:00.000Z",
+   "meals": [
+    {
+     "date": "2026-09-28T14:32:31.034Z",
+     "calories": 401.1,
+     "protein": 63.3
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-03T16:19:12.111Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2026-09-30T08:04:17.393Z",
+     "duration": 90,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-09-26T16:06:47.280Z",
+     "duration": 15,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-09-30T16:22:12.562Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-09-25T05:31:13.528Z",
+     "duration": 60,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-09-29T21:17:43.114Z",
+     "duration": 90,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 9,
+    "energy": 3,
+    "soreness": 4,
+    "waterCups": 9
+   },
+   "expected": {
+    "score": 52,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 7,
+     "nutritionScore": 12,
+     "activityScore": 24,
+     "latestWorkoutHours": 7,
+     "workoutsLast7Days": 4,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 1,
+     "bodyScore": 70
+    }
+   }
+  },
+  {
+   "name": "random 29",
+   "now": "2026-01-06T19:06:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-04T06:58:48.325Z",
+     "calories": 1023.7,
+     "protein": 34.6
+    },
+    {
+     "date": "2026-01-02T11:22:08.751Z",
+     "calories": 925.8,
+     "protein": 54.8
+    },
+    {
+     "date": "2026-01-02T15:16:51.992Z",
+     "calories": 998.9,
+     "protein": 9.3
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2025-12-30T02:07:39.144Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-03T01:11:04.303Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2026-01-06T22:30:17.308Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2025-12-29T11:09:02.945Z",
+     "duration": 90,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 46,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 7,
+     "nutritionScore": 15,
+     "activityScore": 24,
+     "latestWorkoutHours": -3,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1024,
+     "averageProtein": 35,
+     "loggingStreak": 1,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 30",
+   "now": "2026-10-22T19:31:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-22T18:58:54.104Z",
+     "calories": 863.1,
+     "protein": 17.2
+    },
+    {
+     "date": "2026-10-21T04:43:20.781Z",
+     "calories": 375.5,
+     "protein": 39
+    },
+    {
+     "date": "2026-10-17T09:09:54.325Z",
+     "calories": 1143.4,
+     "protein": 65.9
+    },
+    {
+     "date": "2026-10-20T08:44:06.844Z",
+     "calories": 1189.4,
+     "protein": 39.1
+    },
+    {
+     "date": "2026-10-22T03:43:56.301Z",
+     "calories": 785.5,
+     "protein": 28.7
+    },
+    {
+     "date": "2026-10-20T02:33:31.968Z",
+     "calories": 1160.9,
+     "protein": 35.7
+    },
+    {
+     "date": "2026-10-19T13:02:08.038Z",
+     "calories": 1112.9,
+     "protein": 7.7
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-19T02:47:58.897Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-17T07:20:40.026Z",
+     "duration": 15,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-10-19T18:06:36.239Z",
+     "duration": 75,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-16T16:48:39.291Z",
+     "duration": 60,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-15T06:38:18.357Z",
+     "duration": 45,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 72,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 20,
+     "activityScore": 30,
+     "latestWorkoutHours": 73,
+     "workoutsLast7Days": 4,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 863.1,
+     "averageCalories": 1071,
+     "averageProtein": 41,
+     "loggingStreak": 8,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 31",
+   "now": "2026-10-12T17:44:00.000Z",
+   "meals": [],
+   "workouts": [
+    {
+     "date": "2026-10-10T23:27:56.974Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-04T07:44:40.893Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-03T19:42:21.690Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-09T10:31:29.559Z",
+     "duration": 90,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-12T22:48:16.482Z",
+     "duration": 60,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-08T03:00:02.457Z",
+     "duration": 45,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 6.5,
+    "energy": 3,
+    "soreness": 1,
+    "waterCups": 6
+   },
+   "expected": {
+    "score": 49,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Because you trained hard recently, keep intensity in check if you still feel sore."
+    ],
+    "factors": {
+     "recoveryScore": 0,
+     "nutritionScore": 12,
+     "activityScore": 24,
+     "latestWorkoutHours": -5,
+     "workoutsLast7Days": 4,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 2,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 1,
+     "bodyScore": 73
+    }
+   }
+  },
+  {
+   "name": "random 32",
+   "now": "2026-01-25T04:23:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-21T12:46:29.801Z",
+     "calories": 1107.3,
+     "protein": 31.7
+    },
+    {
+     "date": "2026-01-23T17:09:21.555Z",
+     "calories": 264.9,
+     "protein": 8.6
+    },
+    {
+     "date": "2026-01-24T09:10:56.619Z",
+     "calories": 1026.2,
+     "protein": 15.6
+    },
+    {
+     "date": "2026-01-20T22:32:17.284Z",
+     "calories": 520.7,
+     "protein": 3.7
+    },
+    {
+     "date": "2026-01-22T20:33:46.778Z",
+     "calories": 283.9,
+     "protein": 18
+    },
+    {
+     "date": "2026-01-21T17:36:50.504Z",
+     "calories": 492.9,
+     "protein": 56.6
+    },
+    {
+     "date": "2026-01-24T22:39:08.652Z",
+     "calories": 490.9,
+     "protein": 4
+    },
+    {
+     "date": "2026-01-20T20:41:15.749Z",
+     "calories": 366.6,
+     "protein": 6.4
+    },
+    {
+     "date": "2026-01-23T21:02:07.878Z",
+     "calories": 810.3,
+     "protein": 62.9
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-01-23T11:43:06.378Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-17T18:45:28.274Z",
+     "duration": 45,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 8,
+    "energy": 3,
+    "soreness": 1,
+    "waterCups": 2
+   },
+   "expected": {
+    "score": 72,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 18,
+     "nutritionScore": 24,
+     "activityScore": 26,
+     "latestWorkoutHours": 41,
+     "workoutsLast7Days": 1,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 2,
+     "todayCalories": 1517.1,
+     "averageCalories": 959,
+     "averageProtein": 36,
+     "loggingStreak": 5,
+     "bodyScore": 78
+    }
+   }
+  },
+  {
+   "name": "random 33",
+   "now": "2026-10-09T06:11:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-04T09:30:19.699Z",
+     "calories": 19.8,
+     "protein": 58.8
+    },
+    {
+     "date": "2026-10-08T02:34:30.344Z",
+     "calories": 296.1,
+     "protein": 13.7
+    },
+    {
+     "date": "2026-10-07T02:21:54.617Z",
+     "calories": 887.8,
+     "protein": 36.6
+    },
+    {
+     "date": "2026-10-08T03:32:41.152Z",
+     "calories": 1190.9,
+     "protein": 44
+    },
+    {
+     "date": "2026-10-07T10:45:28.907Z",
+     "calories": 710.6,
+     "protein": 32.9
+    },
+    {
+     "date": "2026-10-05T07:10:09.812Z",
+     "calories": 122.9,
+     "protein": 43.9
+    },
+    {
+     "date": "2026-10-04T16:38:51.774Z",
+     "calories": 882.4,
+     "protein": 19.4
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-04T10:35:16.601Z",
+     "duration": 15,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-10-03T02:17:27.376Z",
+     "duration": 45,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-02T08:07:47.103Z",
+     "duration": 60,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-04T16:49:13.724Z",
+     "duration": 60,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-10-08T20:50:06.118Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-10-01T19:33:25.456Z",
+     "duration": 15,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 53,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Because you trained hard recently, keep intensity in check if you still feel sore."
+    ],
+    "factors": {
+     "recoveryScore": 7,
+     "nutritionScore": 26,
+     "activityScore": 20,
+     "latestWorkoutHours": 9,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 2198,
+     "averageProtein": 91,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 34",
+   "now": "2026-06-16T11:53:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-12T03:45:42.433Z",
+     "calories": 816.7,
+     "protein": 3.6
+    },
+    {
+     "date": "2026-06-12T09:40:05.973Z",
+     "calories": 964.6,
+     "protein": 57.6
+    },
+    {
+     "date": "2026-06-12T17:33:13.197Z",
+     "calories": 599.3,
+     "protein": 58.2
+    },
+    {
+     "date": "2026-06-13T12:08:12.049Z",
+     "calories": 1064.4,
+     "protein": 36.7
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-08T12:35:51.652Z",
+     "duration": 15,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-06-10T11:48:52.953Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-06-14T13:33:44.085Z",
+     "duration": 60,
+     "intensity": null
+    },
+    {
+     "date": "2026-06-09T15:53:51.137Z",
+     "duration": 15,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-06-11T21:56:28.468Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2026-06-08T17:22:06.771Z",
+     "duration": 15,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 4.5,
+    "energy": 3,
+    "soreness": 4,
+    "waterCups": 7
+   },
+   "expected": {
+    "score": 48,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 12,
+     "activityScore": 20,
+     "latestWorkoutHours": 46,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 0,
+     "bodyScore": 37
+    }
+   }
+  },
+  {
+   "name": "random 35",
+   "now": "2026-10-05T07:20:00.000Z",
+   "meals": [
+    {
+     "date": "2026-09-30T21:09:10.826Z",
+     "calories": 740.1,
+     "protein": 42.8
+    },
+    {
+     "date": "2026-10-01T08:09:12.631Z",
+     "calories": 1062.5,
+     "protein": 13.7
+    },
+    {
+     "date": "2026-10-04T13:43:20.008Z",
+     "calories": 929.5,
+     "protein": 26.8
+    },
+    {
+     "date": "2026-09-30T05:54:05.364Z",
+     "calories": 193.7,
+     "protein": 25
+    },
+    {
+     "date": "2026-10-01T20:30:12.778Z",
+     "calories": 647.9,
+     "protein": 42.5
+    },
+    {
+     "date": "2026-10-01T17:50:45.221Z",
+     "calories": 112.9,
+     "protein": 47.1
+    },
+    {
+     "date": "2026-10-01T17:28:41.206Z",
+     "calories": 368.1,
+     "protein": 11.8
+    },
+    {
+     "date": "2026-10-03T08:49:04.545Z",
+     "calories": 1105,
+     "protein": 3.4
+    },
+    {
+     "date": "2026-09-30T06:49:06.830Z",
+     "calories": 654.1,
+     "protein": 65.9
+    },
+    {
+     "date": "2026-10-04T19:07:50.618Z",
+     "calories": 626,
+     "protein": 29
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-02T19:37:54.536Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-09-30T17:32:49.339Z",
+     "duration": 30,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-02T10:30:13.272Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2026-09-28T03:20:49.384Z",
+     "duration": 15,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-02T13:32:29.254Z",
+     "duration": 45,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-02T23:55:35.575Z",
+     "duration": 75,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 59,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 24,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 55,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1330,
+     "averageProtein": 30,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 36",
+   "now": "2026-11-03T10:47:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-29T11:10:29.193Z",
+     "calories": 554.6,
+     "protein": 33.9
+    },
+    {
+     "date": "2026-11-02T19:49:42.110Z",
+     "calories": 44.9,
+     "protein": 15.7
+    },
+    {
+     "date": "2026-11-01T05:48:36.093Z",
+     "calories": 239.8,
+     "protein": 58.2
+    },
+    {
+     "date": "2026-11-01T23:57:55.480Z",
+     "calories": 1098.9,
+     "protein": 24.7
+    },
+    {
+     "date": "2026-10-29T17:55:39.414Z",
+     "calories": 398.9,
+     "protein": 20.9
+    },
+    {
+     "date": "2026-11-01T06:26:37.045Z",
+     "calories": 323.8,
+     "protein": 64.3
+    },
+    {
+     "date": "2026-11-01T23:26:27.537Z",
+     "calories": 492.4,
+     "protein": 57
+    },
+    {
+     "date": "2026-11-02T07:53:27.337Z",
+     "calories": 943.4,
+     "protein": 20.1
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-29T18:39:51.181Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-11-03T00:37:55.434Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-28T07:31:50.806Z",
+     "duration": 75,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-11-01T04:10:48.259Z",
+     "duration": 75,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-11-01T01:05:31.167Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-01T20:36:07.769Z",
+     "duration": 60,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 40,
+    "level": "low",
+    "shortRecommendation": "Lean toward recovery work or a lighter session unless your energy feels better later.",
+    "recommendations": [
+     "Lean toward recovery work or a lighter session unless your energy feels better later.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Because you trained hard recently, keep intensity in check if you still feel sore."
+    ],
+    "factors": {
+     "recoveryScore": 0,
+     "nutritionScore": 24,
+     "activityScore": 16,
+     "latestWorkoutHours": 10,
+     "workoutsLast7Days": 6,
+     "workoutsLast3Days": 3,
+     "highLoadCount": 3,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1572,
+     "averageProtein": 120,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 37",
+   "now": "2026-06-03T17:32:00.000Z",
+   "meals": [
+    {
+     "date": "2026-05-31T22:06:24.496Z",
+     "calories": 225.8,
+     "protein": 21.5
+    },
+    {
+     "date": "2026-06-02T05:09:07.579Z",
+     "calories": 788.7,
+     "protein": 22.1
+    },
+    {
+     "date": "2026-06-03T15:28:41.639Z",
+     "calories": 409.6,
+     "protein": 60.6
+    },
+    {
+     "date": "2026-06-02T07:54:59.573Z",
+     "calories": 119,
+     "protein": 61.9
+    },
+    {
+     "date": "2026-06-02T06:57:09.437Z",
+     "calories": 756.3,
+     "protein": 34
+    },
+    {
+     "date": "2026-06-02T22:12:42.061Z",
+     "calories": 434.3,
+     "protein": 57.7
+    },
+    {
+     "date": "2026-06-01T18:29:06.571Z",
+     "calories": 1185.4,
+     "protein": 26.2
+    },
+    {
+     "date": "2026-06-01T07:28:02.102Z",
+     "calories": 1051.3,
+     "protein": 50.9
+    },
+    {
+     "date": "2026-05-29T06:02:45.354Z",
+     "calories": 21.3,
+     "protein": 45.9
+    },
+    {
+     "date": "2026-05-29T21:07:48.089Z",
+     "calories": 419.8,
+     "protein": 10.5
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-05-31T04:28:47.027Z",
+     "duration": 75,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-05-30T19:25:07.321Z",
+     "duration": 45,
+     "intensity": null
+    },
+    {
+     "date": "2026-06-03T17:39:39.404Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-05-31T10:12:08.787Z",
+     "duration": 75,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 68,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today."
+    ],
+    "factors": {
+     "recoveryScore": 11,
+     "nutritionScore": 27,
+     "activityScore": 30,
+     "latestWorkoutHours": 0,
+     "workoutsLast7Days": 4,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 409.6,
+     "averageCalories": 1582,
+     "averageProtein": 104,
+     "loggingStreak": 6,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 38",
+   "now": "2026-01-15T01:10:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-14T17:55:37.890Z",
+     "calories": 579.2,
+     "protein": 61.1
+    },
+    {
+     "date": "2026-01-10T13:47:42.228Z",
+     "calories": 26.8,
+     "protein": 15.9
+    },
+    {
+     "date": "2026-01-14T08:41:06.700Z",
+     "calories": 463.5,
+     "protein": 64.3
+    },
+    {
+     "date": "2026-01-09T19:14:25.668Z",
+     "calories": 389.8,
+     "protein": 41
+    },
+    {
+     "date": "2026-01-09T19:45:34.698Z",
+     "calories": 152.9,
+     "protein": 10.4
+    },
+    {
+     "date": "2026-01-15T06:13:21.218Z",
+     "calories": 988.1,
+     "protein": 47.5
+    }
+   ],
+   "workouts": [],
+   "checkIn": null,
+   "expected": {
+    "score": 62,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 27,
+     "activityScore": 15,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 2,
+     "todayCalories": 1042.7,
+     "averageCalories": 1015,
+     "averageProtein": 86,
+     "loggingStreak": 1,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 39",
+   "now": "2026-10-26T19:03:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-25T03:53:43.614Z",
+     "calories": 923.5,
+     "protein": 43.7
+    },
+    {
+     "date": "2026-10-24T03:10:42.064Z",
+     "calories": 332.7,
+     "protein": 66.4
+    },
+    {
+     "date": "2026-10-24T00:16:10.911Z",
+     "calories": 147.2,
+     "protein": 51
+    },
+    {
+     "date": "2026-10-21T04:28:47.588Z",
+     "calories": 440.5,
+     "protein": 40.4
+    },
+    {
+     "date": "2026-10-21T00:58:45.511Z",
+     "calories": 820.3,
+     "protein": 13.3
+    },
+    {
+     "date": "2026-10-26T19:30:10.106Z",
+     "calories": 608.8,
+     "protein": 3.9
+    },
+    {
+     "date": "2026-10-24T03:43:01.496Z",
+     "calories": 82.9,
+     "protein": 53
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-10-23T02:36:33.360Z",
+     "duration": 15,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-23T16:51:09.426Z",
+     "duration": 15,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-24T19:53:17.528Z",
+     "duration": 90,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-21T19:03:01.839Z",
+     "duration": 60,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-10-24T12:08:45.245Z",
+     "duration": 30,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 55,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 11,
+     "nutritionScore": 20,
+     "activityScore": 24,
+     "latestWorkoutHours": 47,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 2,
+     "todayMeals": 1,
+     "todayCalories": 608.8,
+     "averageCalories": 766,
+     "averageProtein": 24,
+     "loggingStreak": 1,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 40",
+   "now": "2026-03-02T16:06:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-01T18:58:27.939Z",
+     "calories": 229.4,
+     "protein": 69.3
+    },
+    {
+     "date": "2026-02-28T14:52:46.310Z",
+     "calories": 696.7,
+     "protein": 14.1
+    },
+    {
+     "date": "2026-02-25T21:36:44.406Z",
+     "calories": 924.7,
+     "protein": 50
+    },
+    {
+     "date": "2026-02-28T18:40:25.307Z",
+     "calories": 426.5,
+     "protein": 18.8
+    },
+    {
+     "date": "2026-02-28T20:17:05.764Z",
+     "calories": 859.2,
+     "protein": 39.2
+    },
+    {
+     "date": "2026-02-28T00:33:54.679Z",
+     "calories": 537.2,
+     "protein": 49.7
+    },
+    {
+     "date": "2026-02-25T19:23:55.317Z",
+     "calories": 143.1,
+     "protein": 66.3
+    },
+    {
+     "date": "2026-02-26T12:35:40.427Z",
+     "calories": 581.6,
+     "protein": 48.5
+    },
+    {
+     "date": "2026-02-27T11:16:05.234Z",
+     "calories": 954.9,
+     "protein": 17.7
+    },
+    {
+     "date": "2026-02-28T23:39:02.937Z",
+     "calories": 107.1,
+     "protein": 67.7
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-01T03:58:12.615Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-01T07:00:40.209Z",
+     "duration": 90,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-01T16:30:15.544Z",
+     "duration": 15,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 42,
+    "level": "low",
+    "shortRecommendation": "Lean toward recovery work or a lighter session unless your energy feels better later.",
+    "recommendations": [
+     "Lean toward recovery work or a lighter session unless your energy feels better later.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Because you trained hard recently, keep intensity in check if you still feel sore."
+    ],
+    "factors": {
+     "recoveryScore": 4,
+     "nutritionScore": 18,
+     "activityScore": 20,
+     "latestWorkoutHours": 24,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 3,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1159,
+     "averageProtein": 105,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 41",
+   "now": "2026-03-13T05:22:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-12T13:29:41.172Z",
+     "calories": 31.2,
+     "protein": 48
+    },
+    {
+     "date": "2026-03-12T21:58:39.920Z",
+     "calories": 899.2,
+     "protein": 60.7
+    },
+    {
+     "date": "2026-03-10T05:13:24.139Z",
+     "calories": 422.5,
+     "protein": 49.9
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-05T19:31:17.538Z",
+     "duration": 60,
+     "intensity": null
+    },
+    {
+     "date": "2026-03-13T06:31:36.089Z",
+     "duration": 60,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-03-08T09:43:29.271Z",
+     "duration": 45,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-03-04T22:13:16.221Z",
+     "duration": 75,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 53,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 11,
+     "nutritionScore": 18,
+     "activityScore": 24,
+     "latestWorkoutHours": -1,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 930,
+     "averageProtein": 109,
+     "loggingStreak": 2,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 42",
+   "now": "2026-01-02T13:26:00.000Z",
+   "meals": [
+    {
+     "date": "2025-12-28T04:18:05.148Z",
+     "calories": 530.8,
+     "protein": 25.2
+    },
+    {
+     "date": "2025-12-31T20:57:53.276Z",
+     "calories": 978.9,
+     "protein": 8
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2025-12-30T01:26:34.502Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2025-12-27T08:45:13.597Z",
+     "duration": 75,
+     "intensity": "Low"
+    },
+    {
+     "date": "2025-12-25T03:12:40.650Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2025-12-30T02:17:15.305Z",
+     "duration": 60,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 8,
+    "energy": 1,
+    "soreness": 1,
+    "waterCups": 11
+   },
+   "expected": {
+    "score": 62,
+    "level": "moderate",
+    "shortRecommendation": "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+    "recommendations": [
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 15,
+     "activityScore": 20,
+     "latestWorkoutHours": 83,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 979,
+     "averageProtein": 8,
+     "loggingStreak": 0,
+     "bodyScore": 70
+    }
+   }
+  },
+  {
+   "name": "random 43",
+   "now": "2026-11-25T12:02:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-23T18:08:53.179Z",
+     "calories": 755.5,
+     "protein": 52.7
+    },
+    {
+     "date": "2026-11-23T08:56:30.183Z",
+     "calories": 457.5,
+     "protein": 29.7
+    },
+    {
+     "date": "2026-11-20T19:54:53.750Z",
+     "calories": 556.7,
+     "protein": 55.2
+    },
+    {
+     "date": "2026-11-20T20:24:40.475Z",
+     "calories": 1161.1,
+     "protein": 14.9
+    },
+    {
+     "date": "2026-11-23T08:39:48.032Z",
+     "calories": 558.2,
+     "protein": 38.6
+    },
+    {
+     "date": "2026-11-19T21:56:45.057Z",
+     "calories": 839.4,
+     "protein": 26.6
+    },
+    {
+     "date": "2026-11-19T23:10:48.879Z",
+     "calories": 988.4,
+     "protein": 24.4
+    },
+    {
+     "date": "2026-11-25T11:54:19.046Z",
+     "calories": 123,
+     "protein": 50.1
+    },
+    {
+     "date": "2026-11-24T08:54:46.692Z",
+     "calories": 464.9,
+     "protein": 45.3
+    }
+   ],
+   "workouts": [],
+   "checkIn": null,
+   "expected": {
+    "score": 58,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 20,
+     "activityScore": 18,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 123,
+     "averageCalories": 786,
+     "averageProtein": 72,
+     "loggingStreak": 3,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 44",
+   "now": "2026-06-26T12:05:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-21T02:26:13.018Z",
+     "calories": 656.8,
+     "protein": 65.9
+    },
+    {
+     "date": "2026-06-21T17:48:34.627Z",
+     "calories": 722.3,
+     "protein": 13.1
+    },
+    {
+     "date": "2026-06-22T01:04:19.270Z",
+     "calories": 1141,
+     "protein": 22.3
+    },
+    {
+     "date": "2026-06-25T13:07:06.699Z",
+     "calories": 1027.3,
+     "protein": 26.5
+    },
+    {
+     "date": "2026-06-26T10:27:56.584Z",
+     "calories": 773,
+     "protein": 5.1
+    },
+    {
+     "date": "2026-06-22T02:02:08.399Z",
+     "calories": 622.4,
+     "protein": 68.9
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-25T20:02:41.489Z",
+     "duration": 15,
+     "intensity": "High"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 3,
+    "energy": 2,
+    "soreness": 5,
+    "waterCups": 7
+   },
+   "expected": {
+    "score": 42,
+    "level": "low",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Energy is low. A walk and a solid meal may do more for you than a hard session."
+    ],
+    "factors": {
+     "recoveryScore": 12,
+     "nutritionScore": 20,
+     "activityScore": 20,
+     "latestWorkoutHours": 16,
+     "workoutsLast7Days": 1,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 773,
+     "averageCalories": 900,
+     "averageProtein": 16,
+     "loggingStreak": 2,
+     "bodyScore": 24
+    }
+   }
+  },
+  {
+   "name": "random 45",
+   "now": "2026-06-26T21:21:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-25T20:03:05.228Z",
+     "calories": 5,
+     "protein": 28.2
+    },
+    {
+     "date": "2026-06-22T03:21:38.459Z",
+     "calories": 822,
+     "protein": 20.1
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-24T14:37:58.148Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-06-26T08:05:56.416Z",
+     "duration": 60,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 6,
+    "energy": 2,
+    "soreness": 1,
+    "waterCups": 8
+   },
+   "expected": {
+    "score": 60,
+    "level": "moderate",
+    "shortRecommendation": "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+    "recommendations": [
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 13,
+     "nutritionScore": 15,
+     "activityScore": 27,
+     "latestWorkoutHours": 13,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 5,
+     "averageProtein": 28,
+     "loggingStreak": 3,
+     "bodyScore": 68
+    }
+   }
+  },
+  {
+   "name": "random 46",
+   "now": "2026-06-13T17:23:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-12T08:43:33.403Z",
+     "calories": 993.3,
+     "protein": 14.1
+    },
+    {
+     "date": "2026-06-09T04:41:55.687Z",
+     "calories": 439.2,
+     "protein": 57.8
+    },
+    {
+     "date": "2026-06-08T13:13:06.575Z",
+     "calories": 928.2,
+     "protein": 39.9
+    },
+    {
+     "date": "2026-06-13T23:02:29.463Z",
+     "calories": 368.9,
+     "protein": 30.2
+    },
+    {
+     "date": "2026-06-08T22:48:12.134Z",
+     "calories": 1180.9,
+     "protein": 18.6
+    },
+    {
+     "date": "2026-06-10T10:59:54.088Z",
+     "calories": 293.7,
+     "protein": 67.7
+    },
+    {
+     "date": "2026-06-12T21:42:36.895Z",
+     "calories": 213.5,
+     "protein": 55.1
+    },
+    {
+     "date": "2026-06-10T06:38:56.241Z",
+     "calories": 999.3,
+     "protein": 4
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-08T10:58:10.305Z",
+     "duration": 75,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-06-06T08:37:29.068Z",
+     "duration": 60,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-06-10T10:00:35.883Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-06-09T07:53:52.617Z",
+     "duration": 45,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 66,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 20,
+     "activityScore": 24,
+     "latestWorkoutHours": 79,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 368.9,
+     "averageCalories": 788,
+     "averageProtein": 50,
+     "loggingStreak": 2,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 47",
+   "now": "2026-01-03T12:23:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-03T04:47:27.540Z",
+     "calories": 332.6,
+     "protein": 32.3
+    },
+    {
+     "date": "2025-12-29T13:43:17.337Z",
+     "calories": 18,
+     "protein": 45.3
+    },
+    {
+     "date": "2025-12-30T07:59:56.437Z",
+     "calories": 403.2,
+     "protein": 5.3
+    },
+    {
+     "date": "2026-01-01T22:12:50.818Z",
+     "calories": 811,
+     "protein": 17.4
+    },
+    {
+     "date": "2025-12-30T06:10:54.946Z",
+     "calories": 215.5,
+     "protein": 55.4
+    },
+    {
+     "date": "2025-12-28T12:44:19.721Z",
+     "calories": 665.5,
+     "protein": 63.2
+    },
+    {
+     "date": "2025-12-30T17:49:04.170Z",
+     "calories": 703.6,
+     "protein": 39.8
+    },
+    {
+     "date": "2025-12-28T21:45:00.230Z",
+     "calories": 224,
+     "protein": 13.4
+    },
+    {
+     "date": "2025-12-28T13:26:40.347Z",
+     "calories": 230.9,
+     "protein": 55
+    },
+    {
+     "date": "2026-01-03T11:14:50.718Z",
+     "calories": 306.7,
+     "protein": 42.8
+    },
+    {
+     "date": "2026-01-02T07:55:37.842Z",
+     "calories": 532.6,
+     "protein": 58
+    },
+    {
+     "date": "2025-12-30T00:10:39.401Z",
+     "calories": 117.3,
+     "protein": 62.4
+    },
+    {
+     "date": "2025-12-28T16:34:05.796Z",
+     "calories": 738.1,
+     "protein": 9.6
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2025-12-28T19:26:11.343Z",
+     "duration": 90,
+     "intensity": "High"
+    },
+    {
+     "date": "2025-12-31T16:13:55.311Z",
+     "duration": 15,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-01-02T07:55:44.559Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2025-12-29T18:58:56.578Z",
+     "duration": 45,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2025-12-30T04:31:03.268Z",
+     "duration": 30,
+     "intensity": null
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 68,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 18,
+     "nutritionScore": 20,
+     "activityScore": 30,
+     "latestWorkoutHours": 28,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 306.7,
+     "averageCalories": 661,
+     "averageProtein": 50,
+     "loggingStreak": 7,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 48",
+   "now": "2026-03-11T23:48:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-10T10:54:05.587Z",
+     "calories": 196.5,
+     "protein": 10.9
+    },
+    {
+     "date": "2026-03-09T04:52:34.194Z",
+     "calories": 1051.6,
+     "protein": 62
+    },
+    {
+     "date": "2026-03-08T17:31:49.311Z",
+     "calories": 407.2,
+     "protein": 42.5
+    },
+    {
+     "date": "2026-03-11T09:15:20.382Z",
+     "calories": 400.7,
+     "protein": 45.1
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-03T11:35:58.353Z",
+     "duration": 90,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 60,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 20,
+     "activityScore": 18,
+     "latestWorkoutHours": 204,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 400.7,
+     "averageCalories": 550,
+     "averageProtein": 39,
+     "loggingStreak": 4,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 49",
+   "now": "2026-11-10T09:39:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-06T21:51:23.913Z",
+     "calories": 189.9,
+     "protein": 32.4
+    },
+    {
+     "date": "2026-11-06T07:37:45.317Z",
+     "calories": 130.2,
+     "protein": 25.7
+    },
+    {
+     "date": "2026-11-04T23:24:19.333Z",
+     "calories": 219.4,
+     "protein": 16.7
+    },
+    {
+     "date": "2026-11-07T22:18:53.037Z",
+     "calories": 971,
+     "protein": 41.1
+    },
+    {
+     "date": "2026-11-07T17:15:49.638Z",
+     "calories": 354.8,
+     "protein": 22.4
+    },
+    {
+     "date": "2026-11-05T10:27:17.392Z",
+     "calories": 187.7,
+     "protein": 46.4
+    },
+    {
+     "date": "2026-11-08T02:05:42.957Z",
+     "calories": 1033.9,
+     "protein": 3.7
+    },
+    {
+     "date": "2026-11-06T05:10:34.969Z",
+     "calories": 295.6,
+     "protein": 19
+    },
+    {
+     "date": "2026-11-09T15:12:39.298Z",
+     "calories": 809.8,
+     "protein": 11.7
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-11-03T13:47:14.870Z",
+     "duration": 15,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 8,
+    "energy": 1,
+    "soreness": 3,
+    "waterCups": 10
+   },
+   "expected": {
+    "score": 52,
+    "level": "moderate",
+    "shortRecommendation": "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+    "recommendations": [
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 15,
+     "activityScore": 11,
+     "latestWorkoutHours": 164,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 810,
+     "averageProtein": 12,
+     "loggingStreak": 0,
+     "bodyScore": 60
+    }
+   }
+  },
+  {
+   "name": "random 50",
+   "now": "2026-01-01T07:47:00.000Z",
+   "meals": [
+    {
+     "date": "2025-12-26T08:22:16.807Z",
+     "calories": 330.1,
+     "protein": 46.6
+    },
+    {
+     "date": "2025-12-28T03:35:09.102Z",
+     "calories": 1054.8,
+     "protein": 60.8
+    },
+    {
+     "date": "2025-12-26T12:05:48.551Z",
+     "calories": 234,
+     "protein": 9
+    },
+    {
+     "date": "2025-12-31T17:15:02.103Z",
+     "calories": 874.7,
+     "protein": 41.9
+    },
+    {
+     "date": "2025-12-30T05:34:18.084Z",
+     "calories": 568.2,
+     "protein": 23.7
+    },
+    {
+     "date": "2025-12-29T17:26:56.043Z",
+     "calories": 50,
+     "protein": 48.7
+    },
+    {
+     "date": "2025-12-27T08:31:05.129Z",
+     "calories": 895.5,
+     "protein": 55
+    },
+    {
+     "date": "2025-12-30T16:06:37.187Z",
+     "calories": 1130.8,
+     "protein": 66.5
+    },
+    {
+     "date": "2025-12-27T18:52:18.560Z",
+     "calories": 144.4,
+     "protein": 39.8
+    },
+    {
+     "date": "2025-12-30T15:06:15.372Z",
+     "calories": 26.1,
+     "protein": 52.7
+    },
+    {
+     "date": "2025-12-28T15:59:13.731Z",
+     "calories": 1052.5,
+     "protein": 32.4
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2025-12-29T14:34:08.201Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2025-12-29T03:49:38.794Z",
+     "duration": 45,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2025-12-27T09:14:02.094Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-01-01T05:46:10.742Z",
+     "duration": 15,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 7,
+    "energy": 3,
+    "soreness": 1,
+    "waterCups": 2
+   },
+   "expected": {
+    "score": 66,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 11,
+     "nutritionScore": 18,
+     "activityScore": 30,
+     "latestWorkoutHours": 2,
+     "workoutsLast7Days": 4,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1300,
+     "averageProtein": 92,
+     "loggingStreak": 7,
+     "bodyScore": 78
+    }
+   }
+  },
+  {
+   "name": "random 51",
+   "now": "2026-10-07T01:29:00.000Z",
+   "meals": [
+    {
+     "date": "2026-10-01T21:03:01.394Z",
+     "calories": 1078.1,
+     "protein": 30.5
+    },
+    {
+     "date": "2026-10-06T23:52:55.852Z",
+     "calories": 1145.6,
+     "protein": 66.7
+    },
+    {
+     "date": "2026-10-06T22:25:44.854Z",
+     "calories": 315.4,
+     "protein": 31.9
+    },
+    {
+     "date": "2026-10-03T20:28:22.411Z",
+     "calories": 321.1,
+     "protein": 0.9
+    },
+    {
+     "date": "2026-10-02T06:06:40.254Z",
+     "calories": 927.1,
+     "protein": 69.1
+    },
+    {
+     "date": "2026-10-02T22:59:35.322Z",
+     "calories": 526.9,
+     "protein": 32
+    },
+    {
+     "date": "2026-10-01T17:37:21.866Z",
+     "calories": 1106.5,
+     "protein": 6.1
+    },
+    {
+     "date": "2026-10-07T01:08:39.410Z",
+     "calories": 777.4,
+     "protein": 68.7
+    },
+    {
+     "date": "2026-10-04T13:53:25.198Z",
+     "calories": 993.9,
+     "protein": 56
+    },
+    {
+     "date": "2026-10-05T00:18:51.149Z",
+     "calories": 987.7,
+     "protein": 48.8
+    },
+    {
+     "date": "2026-10-02T18:02:20.511Z",
+     "calories": 503.2,
+     "protein": 0.7
+    },
+    {
+     "date": "2026-10-04T12:38:51.668Z",
+     "calories": 335.6,
+     "protein": 28.4
+    },
+    {
+     "date": "2026-10-05T04:31:33.618Z",
+     "calories": 258.4,
+     "protein": 68.2
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-09-30T12:24:38.654Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2026-10-02T20:10:38.640Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-09-28T02:45:39.498Z",
+     "duration": 30,
+     "intensity": null
+    },
+    {
+     "date": "2026-09-28T19:17:22.088Z",
+     "duration": 45,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 88,
+    "level": "high",
+    "shortRecommendation": "You look ready for a normal or challenging session today.",
+    "recommendations": [
+     "You look ready for a normal or challenging session today."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 36,
+     "activityScore": 30,
+     "latestWorkoutHours": 101,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 3,
+     "todayCalories": 2238.4,
+     "averageCalories": 1605,
+     "averageProtein": 123,
+     "loggingStreak": 7,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 52",
+   "now": "2026-06-05T23:29:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-02T08:00:40.984Z",
+     "calories": 1047.5,
+     "protein": 22.8
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-01T16:34:37.877Z",
+     "duration": 45,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-05-30T02:03:10.866Z",
+     "duration": 30,
+     "intensity": null
+    },
+    {
+     "date": "2026-05-31T22:20:40.941Z",
+     "duration": 45,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 5,
+    "energy": 3,
+    "soreness": 3,
+    "waterCups": 8
+   },
+   "expected": {
+    "score": 54,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 12,
+     "activityScore": 20,
+     "latestWorkoutHours": 103,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 0,
+     "bodyScore": 55
+    }
+   }
+  },
+  {
+   "name": "random 53",
+   "now": "2026-01-10T10:16:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-10T09:40:22.077Z",
+     "calories": 341.5,
+     "protein": 24.5
+    },
+    {
+     "date": "2026-01-05T08:33:04.666Z",
+     "calories": 499.5,
+     "protein": 64.6
+    },
+    {
+     "date": "2026-01-07T08:13:47.815Z",
+     "calories": 426.9,
+     "protein": 67.7
+    },
+    {
+     "date": "2026-01-07T03:47:40.563Z",
+     "calories": 805.3,
+     "protein": 60.3
+    },
+    {
+     "date": "2026-01-04T23:47:44.577Z",
+     "calories": 757.3,
+     "protein": 2.4
+    },
+    {
+     "date": "2026-01-05T22:28:10.914Z",
+     "calories": 269.8,
+     "protein": 38.4
+    },
+    {
+     "date": "2026-01-09T03:12:57.714Z",
+     "calories": 1146.2,
+     "protein": 2.5
+    },
+    {
+     "date": "2026-01-08T13:21:21.580Z",
+     "calories": 576.2,
+     "protein": 63.5
+    }
+   ],
+   "workouts": [],
+   "checkIn": {
+    "sleepHours": 9,
+    "energy": 3,
+    "soreness": 5,
+    "waterCups": 5
+   },
+   "expected": {
+    "score": 57,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 20,
+     "activityScore": 15,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 341.5,
+     "averageCalories": 1032,
+     "averageProtein": 45,
+     "loggingStreak": 1,
+     "bodyScore": 61
+    }
+   }
+  },
+  {
+   "name": "random 54",
+   "now": "2026-06-27T13:26:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-23T14:33:07.284Z",
+     "calories": 381.4,
+     "protein": 26.6
+    },
+    {
+     "date": "2026-06-26T06:24:10.725Z",
+     "calories": 1084.2,
+     "protein": 25.1
+    },
+    {
+     "date": "2026-06-26T06:35:05.342Z",
+     "calories": 91.8,
+     "protein": 66.6
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-18T13:40:43.419Z",
+     "duration": 75,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-06-23T13:03:15.486Z",
+     "duration": 90,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 56,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Consistent logging will make this score more accurate over time."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 18,
+     "activityScore": 16,
+     "latestWorkoutHours": 96,
+     "workoutsLast7Days": 1,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1176,
+     "averageProtein": 92,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 55",
+   "now": "2026-01-04T17:01:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-01T15:50:12.266Z",
+     "calories": 813.8,
+     "protein": 48.4
+    },
+    {
+     "date": "2025-12-31T21:05:18.813Z",
+     "calories": 145.7,
+     "protein": 29.3
+    },
+    {
+     "date": "2026-01-04T08:49:51.144Z",
+     "calories": 743,
+     "protein": 56.9
+    },
+    {
+     "date": "2026-01-03T20:35:29.048Z",
+     "calories": 1188.8,
+     "protein": 19.1
+    },
+    {
+     "date": "2026-01-02T01:55:38.259Z",
+     "calories": 582.5,
+     "protein": 9.4
+    },
+    {
+     "date": "2025-12-29T18:14:17.851Z",
+     "calories": 73.7,
+     "protein": 24.9
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-01-02T10:49:47.808Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-03T19:57:18.737Z",
+     "duration": 45,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2025-12-27T05:46:31.158Z",
+     "duration": 75,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 7,
+    "energy": 5,
+    "soreness": 4,
+    "waterCups": 1
+   },
+   "expected": {
+    "score": 68,
+    "level": "moderate",
+    "shortRecommendation": "Soreness is high today. Favor mobility or train a different muscle group.",
+    "recommendations": [
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today."
+    ],
+    "factors": {
+     "recoveryScore": 13,
+     "nutritionScore": 20,
+     "activityScore": 30,
+     "latestWorkoutHours": 21,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 743,
+     "averageCalories": 966,
+     "averageProtein": 38,
+     "loggingStreak": 5,
+     "bodyScore": 76
+    }
+   }
+  },
+  {
+   "name": "random 56",
+   "now": "2026-06-25T05:35:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-21T17:47:06.911Z",
+     "calories": 677.1,
+     "protein": 48.9
+    },
+    {
+     "date": "2026-06-25T11:33:21.592Z",
+     "calories": 687.1,
+     "protein": 65.4
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-22T17:36:52.529Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-06-24T00:12:59.532Z",
+     "duration": 75,
+     "intensity": null
+    },
+    {
+     "date": "2026-06-21T19:21:20.603Z",
+     "duration": 90,
+     "intensity": null
+    },
+    {
+     "date": "2026-06-16T16:34:39.911Z",
+     "duration": 60,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 5,
+    "energy": 3,
+    "soreness": 4,
+    "waterCups": 1
+   },
+   "expected": {
+    "score": 55,
+    "level": "moderate",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "A moderate workout makes sense today, especially if you fuel before training."
+    ],
+    "factors": {
+     "recoveryScore": 18,
+     "nutritionScore": 20,
+     "activityScore": 24,
+     "latestWorkoutHours": 29,
+     "workoutsLast7Days": 3,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 687.1,
+     "averageCalories": 687,
+     "averageProtein": 65,
+     "loggingStreak": 1,
+     "bodyScore": 41
+    }
+   }
+  },
+  {
+   "name": "random 57",
+   "now": "2026-11-15T04:03:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-09T16:07:38.093Z",
+     "calories": 29.1,
+     "protein": 57.4
+    },
+    {
+     "date": "2026-11-10T09:52:28.386Z",
+     "calories": 188.3,
+     "protein": 44.4
+    },
+    {
+     "date": "2026-11-09T12:26:24.236Z",
+     "calories": 90.7,
+     "protein": 37.6
+    },
+    {
+     "date": "2026-11-10T08:33:03.901Z",
+     "calories": 550.2,
+     "protein": 25.1
+    },
+    {
+     "date": "2026-11-15T05:09:18.892Z",
+     "calories": 580.6,
+     "protein": 26.2
+    },
+    {
+     "date": "2026-11-11T15:22:31.043Z",
+     "calories": 459.5,
+     "protein": 24
+    },
+    {
+     "date": "2026-11-15T00:11:39.741Z",
+     "calories": 589.9,
+     "protein": 37.8
+    },
+    {
+     "date": "2026-11-09T21:06:54.624Z",
+     "calories": 1019.7,
+     "protein": 60.5
+    },
+    {
+     "date": "2026-11-09T11:05:32.343Z",
+     "calories": 973.6,
+     "protein": 23.3
+    },
+    {
+     "date": "2026-11-10T12:30:06.686Z",
+     "calories": 461.6,
+     "protein": 60.7
+    },
+    {
+     "date": "2026-11-13T01:37:37.488Z",
+     "calories": 1168.6,
+     "protein": 15.4
+    },
+    {
+     "date": "2026-11-11T20:09:23.191Z",
+     "calories": 878.8,
+     "protein": 45.8
+    },
+    {
+     "date": "2026-11-12T12:26:08.550Z",
+     "calories": 513.8,
+     "protein": 49.6
+    }
+   ],
+   "workouts": [],
+   "checkIn": null,
+   "expected": {
+    "score": 55,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 20,
+     "nutritionScore": 20,
+     "activityScore": 15,
+     "latestWorkoutHours": null,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 589.9,
+     "averageCalories": 951,
+     "averageProtein": 43,
+     "loggingStreak": 1,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 58",
+   "now": "2026-06-12T01:02:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-09T17:20:05.491Z",
+     "calories": 1111,
+     "protein": 69
+    },
+    {
+     "date": "2026-06-08T18:15:08.060Z",
+     "calories": 1092.2,
+     "protein": 54.2
+    },
+    {
+     "date": "2026-06-11T02:17:31.801Z",
+     "calories": 201.6,
+     "protein": 50.8
+    },
+    {
+     "date": "2026-06-09T07:38:32.902Z",
+     "calories": 858.2,
+     "protein": 3.9
+    },
+    {
+     "date": "2026-06-08T00:01:39.197Z",
+     "calories": 231.4,
+     "protein": 45.9
+    },
+    {
+     "date": "2026-06-06T08:09:31.961Z",
+     "calories": 304,
+     "protein": 31.8
+    },
+    {
+     "date": "2026-06-08T00:51:49.711Z",
+     "calories": 507.4,
+     "protein": 31.7
+    },
+    {
+     "date": "2026-06-07T14:21:06.658Z",
+     "calories": 1057.1,
+     "protein": 10.9
+    },
+    {
+     "date": "2026-06-09T11:51:52.088Z",
+     "calories": 1112.9,
+     "protein": 27.1
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-09T08:15:02.008Z",
+     "duration": 90,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-06-09T20:48:30.571Z",
+     "duration": 90,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-06-11T19:54:32.633Z",
+     "duration": 60,
+     "intensity": null
+    },
+    {
+     "date": "2026-06-08T01:27:54.405Z",
+     "duration": 90,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-06-07T00:32:42.711Z",
+     "duration": 75,
+     "intensity": null
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 6.5,
+    "energy": 1,
+    "soreness": 3,
+    "waterCups": 0
+   },
+   "expected": {
+    "score": 46,
+    "level": "moderate",
+    "shortRecommendation": "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+    "recommendations": [
+     "Energy is low. A walk and a solid meal may do more for you than a hard session.",
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled."
+    ],
+    "factors": {
+     "recoveryScore": 0,
+     "nutritionScore": 19,
+     "activityScore": 30,
+     "latestWorkoutHours": 5,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 3,
+     "highLoadCount": 2,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1642,
+     "averageProtein": 75,
+     "loggingStreak": 6,
+     "bodyScore": 40
+    }
+   }
+  },
+  {
+   "name": "random 59",
+   "now": "2026-06-09T22:46:00.000Z",
+   "meals": [
+    {
+     "date": "2026-06-08T03:59:38.808Z",
+     "calories": 156.9,
+     "protein": 10.9
+    },
+    {
+     "date": "2026-06-05T09:28:24.680Z",
+     "calories": 52.9,
+     "protein": 69.4
+    },
+    {
+     "date": "2026-06-09T22:10:51.994Z",
+     "calories": 80.2,
+     "protein": 33.6
+    },
+    {
+     "date": "2026-06-08T22:21:19.954Z",
+     "calories": 490.8,
+     "protein": 66
+    },
+    {
+     "date": "2026-06-07T04:41:48.483Z",
+     "calories": 630,
+     "protein": 20
+    },
+    {
+     "date": "2026-06-08T06:53:12.353Z",
+     "calories": 1031.4,
+     "protein": 20.8
+    },
+    {
+     "date": "2026-06-06T19:56:34.319Z",
+     "calories": 571.7,
+     "protein": 68.8
+    },
+    {
+     "date": "2026-06-06T02:43:35.819Z",
+     "calories": 398.8,
+     "protein": 46
+    },
+    {
+     "date": "2026-06-08T00:33:21.652Z",
+     "calories": 168.4,
+     "protein": 31.3
+    },
+    {
+     "date": "2026-06-04T16:23:10.414Z",
+     "calories": 1105.4,
+     "protein": 49.6
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-06-05T07:19:50.289Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-06-09T22:58:43.428Z",
+     "duration": 75,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-06-07T22:55:56.907Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-06-03T07:31:33.364Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-06-06T00:41:26.158Z",
+     "duration": 75,
+     "intensity": "Medium"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 54,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 4,
+     "nutritionScore": 20,
+     "activityScore": 30,
+     "latestWorkoutHours": 0,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 80.2,
+     "averageCalories": 853,
+     "averageProtein": 61,
+     "loggingStreak": 7,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 60",
+   "now": "2026-03-25T08:20:00.000Z",
+   "meals": [
+    {
+     "date": "2026-03-20T11:43:27.747Z",
+     "calories": 505.1,
+     "protein": 64.7
+    },
+    {
+     "date": "2026-03-19T21:17:37.942Z",
+     "calories": 345.3,
+     "protein": 17.2
+    },
+    {
+     "date": "2026-03-23T13:18:13.254Z",
+     "calories": 127.7,
+     "protein": 64.3
+    },
+    {
+     "date": "2026-03-20T17:28:42.603Z",
+     "calories": 1003.3,
+     "protein": 0.7
+    },
+    {
+     "date": "2026-03-25T08:05:36.263Z",
+     "calories": 795.3,
+     "protein": 46.4
+    },
+    {
+     "date": "2026-03-20T06:57:59.399Z",
+     "calories": 909.7,
+     "protein": 20
+    },
+    {
+     "date": "2026-03-23T12:14:08.619Z",
+     "calories": 21.4,
+     "protein": 45.8
+    },
+    {
+     "date": "2026-03-24T11:22:13.863Z",
+     "calories": 128.3,
+     "protein": 28.1
+    },
+    {
+     "date": "2026-03-19T13:19:34.481Z",
+     "calories": 873.2,
+     "protein": 57.4
+    },
+    {
+     "date": "2026-03-21T06:16:38.116Z",
+     "calories": 239.5,
+     "protein": 25.5
+    },
+    {
+     "date": "2026-03-20T14:27:04.074Z",
+     "calories": 56.9,
+     "protein": 33.8
+    },
+    {
+     "date": "2026-03-20T22:38:25.565Z",
+     "calories": 859.4,
+     "protein": 43.2
+    },
+    {
+     "date": "2026-03-24T13:29:44.437Z",
+     "calories": 682.2,
+     "protein": 38.4
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-03-21T19:07:00.657Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-03-20T18:17:01.413Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-03-24T00:16:23.326Z",
+     "duration": 15,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-18T05:00:12.145Z",
+     "duration": 90,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-22T13:42:56.636Z",
+     "duration": 30,
+     "intensity": null
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 72,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 20,
+     "activityScore": 30,
+     "latestWorkoutHours": 32,
+     "workoutsLast7Days": 4,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 1,
+     "todayCalories": 795.3,
+     "averageCalories": 585,
+     "averageProtein": 74,
+     "loggingStreak": 8,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 61",
+   "now": "2026-11-19T14:47:00.000Z",
+   "meals": [
+    {
+     "date": "2026-11-13T22:45:49.157Z",
+     "calories": 1126.9,
+     "protein": 10.4
+    },
+    {
+     "date": "2026-11-18T18:14:08.530Z",
+     "calories": 1038.6,
+     "protein": 54.4
+    },
+    {
+     "date": "2026-11-14T14:12:21.073Z",
+     "calories": 515.9,
+     "protein": 43.7
+    },
+    {
+     "date": "2026-11-15T02:16:38.572Z",
+     "calories": 841.3,
+     "protein": 62.7
+    },
+    {
+     "date": "2026-11-17T11:14:57.855Z",
+     "calories": 787.2,
+     "protein": 45.5
+    },
+    {
+     "date": "2026-11-16T20:07:23.265Z",
+     "calories": 490.7,
+     "protein": 68.8
+    },
+    {
+     "date": "2026-11-14T10:25:35.611Z",
+     "calories": 763.3,
+     "protein": 5.3
+    },
+    {
+     "date": "2026-11-14T17:32:47.910Z",
+     "calories": 313.4,
+     "protein": 3.5
+    },
+    {
+     "date": "2026-11-16T22:07:31.663Z",
+     "calories": 1029,
+     "protein": 7.7
+    },
+    {
+     "date": "2026-11-19T03:57:57.868Z",
+     "calories": 662.4,
+     "protein": 8.6
+    },
+    {
+     "date": "2026-11-13T18:14:08.799Z",
+     "calories": 45.3,
+     "protein": 3.7
+    },
+    {
+     "date": "2026-11-19T14:11:42.227Z",
+     "calories": 204.5,
+     "protein": 69
+    },
+    {
+     "date": "2026-11-16T02:24:28.331Z",
+     "calories": 830.7,
+     "protein": 26.3
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-11-12T21:06:13.715Z",
+     "duration": 45,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-11-17T19:33:29.018Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-18T13:12:24.111Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-11-12T23:54:32.491Z",
+     "duration": 15,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 65,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Your recent calorie intake is on the low side, so prioritize eating enough today.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 15,
+     "nutritionScore": 20,
+     "activityScore": 30,
+     "latestWorkoutHours": 26,
+     "workoutsLast7Days": 2,
+     "workoutsLast3Days": 2,
+     "highLoadCount": 1,
+     "todayMeals": 1,
+     "todayCalories": 204.5,
+     "averageCalories": 898,
+     "averageProtein": 59,
+     "loggingStreak": 8,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 62",
+   "now": "2026-01-21T05:42:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-18T05:54:43.958Z",
+     "calories": 442,
+     "protein": 41.2
+    },
+    {
+     "date": "2026-01-19T04:45:41.639Z",
+     "calories": 1050.4,
+     "protein": 67.2
+    },
+    {
+     "date": "2026-01-15T11:48:58.358Z",
+     "calories": 797.5,
+     "protein": 32.4
+    },
+    {
+     "date": "2026-01-15T22:41:05.081Z",
+     "calories": 423.3,
+     "protein": 39.2
+    },
+    {
+     "date": "2026-01-17T03:08:57.581Z",
+     "calories": 737.7,
+     "protein": 9.9
+    },
+    {
+     "date": "2026-01-17T19:20:02.387Z",
+     "calories": 58.9,
+     "protein": 47.5
+    },
+    {
+     "date": "2026-01-17T10:24:20.680Z",
+     "calories": 448.2,
+     "protein": 69.8
+    },
+    {
+     "date": "2026-01-17T20:04:01.220Z",
+     "calories": 1161.3,
+     "protein": 27.8
+    },
+    {
+     "date": "2026-01-15T06:05:42.847Z",
+     "calories": 449.1,
+     "protein": 63.9
+    },
+    {
+     "date": "2026-01-20T08:46:10.025Z",
+     "calories": 52.5,
+     "protein": 26.3
+    },
+    {
+     "date": "2026-01-16T06:58:16.633Z",
+     "calories": 1168.8,
+     "protein": 45.3
+    },
+    {
+     "date": "2026-01-15T21:34:07.550Z",
+     "calories": 247.4,
+     "protein": 27.8
+    },
+    {
+     "date": "2026-01-19T13:20:51.433Z",
+     "calories": 1040.6,
+     "protein": 19.1
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-01-13T20:29:49.331Z",
+     "duration": 75,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-12T06:36:21.034Z",
+     "duration": 90,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-14T08:10:03.580Z",
+     "duration": 30,
+     "intensity": "High"
+    },
+    {
+     "date": "2026-01-13T04:21:17.038Z",
+     "duration": 90,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 9.5,
+    "energy": 5,
+    "soreness": 1,
+    "waterCups": 5
+   },
+   "expected": {
+    "score": 63,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 22,
+     "nutritionScore": 15,
+     "activityScore": 11,
+     "latestWorkoutHours": 166,
+     "workoutsLast7Days": 0,
+     "workoutsLast3Days": 0,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 547,
+     "averageProtein": 23,
+     "loggingStreak": 0,
+     "bodyScore": 90
+    }
+   }
+  },
+  {
+   "name": "random 63",
+   "now": "2026-01-26T09:54:00.000Z",
+   "meals": [
+    {
+     "date": "2026-01-23T09:39:10.021Z",
+     "calories": 665.6,
+     "protein": 14
+    },
+    {
+     "date": "2026-01-24T20:37:40.972Z",
+     "calories": 1051.4,
+     "protein": 19.7
+    },
+    {
+     "date": "2026-01-24T18:09:54.116Z",
+     "calories": 657.5,
+     "protein": 65
+    }
+   ],
+   "workouts": [
+    {
+     "date": "2026-01-21T21:36:19.059Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-01-25T12:28:44.900Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-22T04:35:33.819Z",
+     "duration": 30,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-18T00:50:16.075Z",
+     "duration": 75,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-01-20T18:30:20.323Z",
+     "duration": 60,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-01-22T15:41:05.959Z",
+     "duration": 60,
+     "intensity": null
+    }
+   ],
+   "checkIn": null,
+   "expected": {
+    "score": 58,
+    "level": "moderate",
+    "shortRecommendation": "A moderate workout makes sense today, especially if you fuel before training.",
+    "recommendations": [
+     "A moderate workout makes sense today, especially if you fuel before training.",
+     "Log a meal or snack before training so you are not going in under-fueled.",
+     "Add a higher-protein meal to support recovery and training quality."
+    ],
+    "factors": {
+     "recoveryScore": 16,
+     "nutritionScore": 22,
+     "activityScore": 20,
+     "latestWorkoutHours": 21,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 1,
+     "highLoadCount": 0,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 1709,
+     "averageProtein": 85,
+     "loggingStreak": 0,
+     "bodyScore": null
+    }
+   }
+  },
+  {
+   "name": "random 64",
+   "now": "2026-03-24T14:15:00.000Z",
+   "meals": [],
+   "workouts": [
+    {
+     "date": "2026-03-19T21:10:14.566Z",
+     "duration": 15,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-03-24T01:23:24.821Z",
+     "duration": 45,
+     "intensity": "Low"
+    },
+    {
+     "date": "2026-03-23T20:26:46.241Z",
+     "duration": 30,
+     "intensity": "Medium"
+    },
+    {
+     "date": "2026-03-21T21:14:57.302Z",
+     "duration": 60,
+     "intensity": null
+    },
+    {
+     "date": "2026-03-24T03:01:02.697Z",
+     "duration": 90,
+     "intensity": "Low"
+    }
+   ],
+   "checkIn": {
+    "sleepHours": 5,
+    "energy": 4,
+    "soreness": 4,
+    "waterCups": 4
+   },
+   "expected": {
+    "score": 39,
+    "level": "low",
+    "shortRecommendation": "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+    "recommendations": [
+     "Sleep ran short last night, so keep intensity moderate and aim for an earlier night.",
+     "Soreness is high today. Favor mobility or train a different muscle group.",
+     "Lean toward recovery work or a lighter session unless your energy feels better later."
+    ],
+    "factors": {
+     "recoveryScore": 0,
+     "nutritionScore": 12,
+     "activityScore": 20,
+     "latestWorkoutHours": 11,
+     "workoutsLast7Days": 5,
+     "workoutsLast3Days": 3,
+     "highLoadCount": 1,
+     "todayMeals": 0,
+     "todayCalories": 0,
+     "averageCalories": 0,
+     "averageProtein": 0,
+     "loggingStreak": 0,
+     "bodyScore": 53
+    }
+   }
+  }
+ ]
+}

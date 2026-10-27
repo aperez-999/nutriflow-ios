@@ -1,0 +1,114 @@
+import Foundation
+
+/// A logged meal (the backend calls it a diet entry).
+struct Meal: Codable, Identifiable, Equatable {
+    enum Kind: String, Codable, CaseIterable, Identifiable {
+        case breakfast = "Breakfast", lunch = "Lunch", dinner = "Dinner", snack = "Snack"
+
+        var id: String { rawValue }
+
+        /// The meal that fits the time of day, as on the website.
+        static func forHour(_ hour: Int) -> Kind {
+            switch hour {
+            case ..<11: .breakfast
+            case 11..<15: .lunch
+            case 17..<21: .dinner
+            default: .snack
+            }
+        }
+    }
+
+    let id: String
+    var date: Date
+    var mealType: Kind
+    var foodName: String
+    var calories: Double
+    var protein: Double
+    var carbs: Double
+    var fats: Double
+    var notes: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes
+    }
+}
+
+/// What the app sends to log a meal.
+struct NewMeal: Encodable, Equatable {
+    var date: Date
+    var mealType: Meal.Kind
+    var foodName: String
+    var calories: Double
+    var protein: Double
+    var carbs: Double
+    var fats: Double
+}
+
+struct Workout: Codable, Identifiable, Equatable {
+    enum Kind: String, Codable, CaseIterable, Identifiable {
+        case strength = "Strength", cardio = "Cardio", flexibility = "Flexibility", sports = "Sports", other = "Other"
+        var id: String { rawValue }
+    }
+
+    enum Intensity: String, Codable, CaseIterable, Identifiable {
+        case low = "Low", medium = "Medium", high = "High"
+        var id: String { rawValue }
+    }
+
+    let id: String
+    var date: Date
+    var type: Kind
+    var workoutName: String?
+    /// Minutes.
+    var duration: Double
+    var caloriesBurned: Double
+    var intensity: Intensity?
+
+    /// The name to show: the exercise, or the kind of session when it has none.
+    var title: String {
+        let name = workoutName?.trimmingCharacters(in: .whitespaces) ?? ""
+        return name.isEmpty ? "\(type.rawValue) session" : name
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id = "_id", date, type, workoutName, duration, caloriesBurned, intensity
+    }
+}
+
+/// What the app sends to log a workout.
+struct NewWorkout: Encodable, Equatable {
+    var date: Date
+    var type: Workout.Kind
+    var workoutName: String
+    var duration: Double
+    var caloriesBurned: Double
+    var intensity: Workout.Intensity
+}
+
+/// The morning check-in: one per day.
+struct CheckIn: Codable, Equatable {
+    var dayKey: DayKey
+    /// Hours, in half-hour steps.
+    var sleepHours: Double
+    /// 1 (drained) to 5 (charged).
+    var energy: Int
+    /// 1 (none) to 5 (very sore).
+    var soreness: Int
+    var waterCups: Int
+
+    static func starting(on day: DayKey) -> CheckIn {
+        CheckIn(dayKey: day, sleepHours: 7, energy: 3, soreness: 2, waterCups: 4)
+    }
+
+    /// The fields the API takes; the day goes in the URL.
+    struct Body: Encodable {
+        let sleepHours: Double
+        let energy: Int
+        let soreness: Int
+        let waterCups: Int
+    }
+
+    var body: Body {
+        Body(sleepHours: sleepHours, energy: energy, soreness: soreness, waterCups: waterCups)
+    }
+}

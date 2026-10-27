@@ -17,13 +17,13 @@ run in the Simulator or on your own iPhone.
 2. Open `NutriFlowApp.xcodeproj`, pick an iPhone simulator and press Run (⌘R).
 
 Debug builds talk to `http://localhost:3000`, so use the Simulator for them (on a phone,
-"localhost" is the phone). Release builds talk to the deployed site: set
-`AppConfig.productionURL` in `Core/AppConfig.swift` to the Vercel URL.
+"localhost" is the phone). Release builds talk to the deployed site,
+`https://nutriflowdev.vercel.app` (`AppConfig.productionURL` in `Core/AppConfig.swift`).
 
 ## Test it
 
-- **In Xcode:** ⌘U runs everything. The unit tests need nothing else. The account UI test
-  skips itself unless it is given a backend.
+- **In Xcode:** ⌘U runs everything. The unit tests need nothing else. The UI tests that create
+  accounts skip themselves unless they are given a backend.
 - **Full run with the account UI test**, against a backend on a throwaway database (never the
   real one, since the test creates accounts):
 
@@ -33,19 +33,31 @@ Debug builds talk to `http://localhost:3000`, so use the Simulator for them (on 
     -destination 'platform=iOS Simulator,name=iPhone 17'
   ```
 
+- **Readiness parity:** the readiness score is ported from the website's
+  `shared/readinessScore.js`, and `ReadinessParityTests` replays 72 scenarios the website itself
+  scored. After changing the formula on either side, regenerate the fixtures (with the website
+  checked out next to this repo) and port the change:
+
+  ```bash
+  TZ=America/New_York node scripts/readiness-fixtures.mjs
+  ```
+
 ## Code layout
 
 ```
 NutriFlowApp/
 ├── App/           # Entry point and the signed-in / signed-out switch
 ├── Core/
-│   ├── API/       # APIClient, errors, endpoints and their models
-│   └── Auth/      # Session (Keychain), the session store, the remembered account
-├── Design/        # Colors (Assets.xcassets), type, motion and shared components
+│   ├── API/       # APIClient, errors, and the endpoints: auth, logs, search
+│   ├── Auth/      # Session (Keychain), the session store, the remembered account
+│   ├── Logs/      # Meals, workouts, check-ins, and day keys
+│   └── Readiness/ # The readiness score and the day summary (ported from the website)
+├── Design/        # Colors (Assets.xcassets), type, motion, components, controls, sheets
 ├── Features/      # One folder per area: Auth, Today, ...
 └── Resources/     # Fonts (Big Shoulders, Schibsted Grotesk; SIL Open Font License)
-NutriFlowAppTests/     # Swift Testing: API, errors, session (Support/ has the stub server)
-NutriFlowAppUITests/   # XCTest UI tests: welcome, and sign up → sign out → log in
+NutriFlowAppTests/     # Swift Testing: API, session, readiness parity, Today (Support/: stub server)
+NutriFlowAppUITests/   # XCTest UI tests: sign-in flows, and a first day on Today
+scripts/               # readiness-fixtures.mjs
 ```
 
 ## Design

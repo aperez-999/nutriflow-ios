@@ -32,6 +32,10 @@ struct AuthResponse: Decodable {
     }
 }
 
+private struct GoalsResponse: Decodable {
+    let user: User
+}
+
 private struct MessageResponse: Decodable {
     let message: String
 }
@@ -52,5 +56,10 @@ extension APIClient {
         struct Body: Encodable { let email: String }
         let response: MessageResponse = try await send("POST", "api/auth/forgot-password", body: Body(email: email))
         return response.message
+    }
+
+    func updateGoals(_ goals: User.Goals, token: String) async throws -> User {
+        let response: GoalsResponse = try await send("PUT", "api/auth/me/goals", body: goals, token: token)
+        return response.user
     }
 }

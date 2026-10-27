@@ -2,8 +2,7 @@ import Foundation
 
 enum AppConfig {
     /// The deployed website, whose `/api` the app talks to in release builds.
-    /// Placeholder until the Vercel production URL is set here.
-    static let productionURL = URL(string: "https://nutriflow.invalid")!
+    static let productionURL = URL(string: "https://nutriflowdev.vercel.app")!
 
     /// Debug builds talk to the backend running on this Mac (`npm --prefix backend run dev`),
     /// release builds to the deployed site. `NUTRIFLOW_API_URL` overrides both; the UI tests

@@ -1,0 +1,66 @@
+import XCTest
+
+/// A first day in the app, against a test backend: the verdict, a check-in, a meal and a
+/// workout, a delete, and new goals.
+final class TodayFlowUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor func testAFirstDay() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Sam")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+
+        // Nothing logged: the logs alone say recovery, and checking in is the next step.
+        XCTAssertTrue(app.staticTexts["Recovery day."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Nothing logged yet today. Meals and workouts show up here."].exists)
+
+        // Check in with the defaults; the sheet previews the verdict before saving.
+        app.buttons["Check in"].tap()
+        XCTAssertTrue(app.staticTexts["With this check-in"].waitForExistence(timeout: 5))
+        app.buttons["saveCheckIn"].tap()
+        XCTAssertTrue(app.buttons["Edit check-in"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "Checked in: 7 h sleep").exists)
+
+        // Log a meal by hand.
+        app.buttons["Log meal"].firstMatch.tap()
+        app.type("Overnight oats", into: app.textFields["search"])
+        app.type("450", into: app.textFields["calories"])
+        app.type("22", into: app.textFields["protein"])
+        app.buttons["saveMeal"].tap()
+        XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "22 of 150 g protein").exists)
+
+        // Log a workout with a quick duration.
+        app.buttons["Log workout"].firstMatch.tap()
+        app.type("Morning run\n", into: app.textFields["search"])
+        app.buttons["30 minutes"].tap()
+        app.buttons["saveWorkout"].tap()
+        XCTAssertTrue(app.staticTexts["Morning run"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["30 min"].exists)
+
+        // Delete the meal from its menu.
+        app.buttons["More for Overnight oats"].tap()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.staticTexts["Overnight oats"].waitForNonExistence(timeout: 10))
+
+        // Raise the calorie goal by one step.
+        app.buttons["Edit goals"].tap()
+        app.buttons["More calories"].tap()
+        app.buttons["saveGoals"].tap()
+        XCTAssertTrue(app.text(containing: "/ 2,050 kcal").waitForExistence(timeout: 10))
+
+        // Everything was saved to the account: it is all still there after a relaunch.
+        app.launchArguments = []
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Morning run"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Edit check-in"].exists)
+        XCTAssertTrue(app.text(containing: "/ 2,050 kcal").exists)
+    }
+}

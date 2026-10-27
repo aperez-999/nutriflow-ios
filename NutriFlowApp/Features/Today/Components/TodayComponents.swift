@@ -1,0 +1,165 @@
+import SwiftUI
+
+extension Readiness.Level {
+    /// Each verdict wears the color of the flow it is about.
+    var flow: Flow {
+        switch self {
+        case .high: .train
+        case .moderate: .fuel
+        case .low: .recover
+        }
+    }
+}
+
+/// The readiness score as a ring that draws to the score, with the number counting up inside.
+struct ScoreRing: View {
+    let score: Int
+    var size: CGFloat = 104
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = 0.0
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.ink.opacity(0.08), lineWidth: size * 0.09)
+            Circle()
+                .trim(from: 0, to: shown)
+                .stroke(Color.recover, style: StrokeStyle(lineWidth: size * 0.09, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            CountingNumber(value: score, font: .custom("BigShoulders-ExtraBold", size: size * 0.38, relativeTo: .title))
+                .foregroundStyle(.ink)
+        }
+        .frame(width: size, height: size)
+        .onAppear { draw() }
+        .onChange(of: score) { draw() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Readiness \(score) of 100")
+    }
+
+    private func draw() {
+        let target = Double(clamp(score, 0, 100)) / 100
+        if reduceMotion {
+            shown = target
+        } else {
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1)) { shown = target }
+        }
+    }
+}
+
+/// A tile tinted in its flow's color: the label, one big number toward a goal, and a bar.
+struct FlowTile: View {
+    let flow: Flow
+    let label: String
+    let value: Int
+    let unit: String
+    let fraction: Double
+    var detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label)
+                .font(.nfLabel)
+                .foregroundStyle(flow.text)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                CountingNumber(value: value)
+                    .foregroundStyle(.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(unit)
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+                    .lineLimit(1)
+            }
+            FillBar(fraction: fraction, color: flow.solid, track: .surface)
+            if let detail {
+                Text(detail)
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(flow.subtle, in: .rect(cornerRadius: Radius.panel))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One flow in "Today's plan": its status, and the advice for today.
+struct PlanRow: View {
+    let flow: Flow
+    let status: String
+    let advice: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(flow.solid)
+                .frame(width: 10, height: 10)
+                .padding(.top, 5)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(flow.name)
+                        .font(.nfHeadline)
+                        .foregroundStyle(.ink)
+                    Spacer()
+                    Text(status)
+                        .font(.nfCaption)
+                        .foregroundStyle(.inkMuted)
+                        .multilineTextAlignment(.trailing)
+                }
+                Text(advice)
+                    .font(.nfBody)
+                    .foregroundStyle(.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A logged meal or workout in today's list.
+struct LogRow: View {
+    let flow: Flow
+    let title: String
+    let detail: String
+    let figure: String
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(flow.solid)
+                .frame(width: 4, height: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.nfHeadline)
+                    .foregroundStyle(.ink)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+            }
+            Spacer(minLength: 8)
+            Text(figure)
+                .font(.nfLabel)
+                .foregroundStyle(.ink)
+                .monospacedDigit()
+            Menu {
+                Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .foregroundStyle(.inkMuted)
+                    .frame(width: 32, height: 44)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel("More for \(title)")
+        }
+        .padding(.vertical, 6)
+        .contentShape(.rect)
+        .contextMenu {
+            Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+        }
+    }
+}
