@@ -41,6 +41,7 @@ final class TodayFlowUITests: XCTestCase {
         // Log a meal by hand.
         app.buttons["Log meal"].firstMatch.tap()
         app.type("Overnight oats\n", into: app.textFields["search"])
+        app.buttons["quickAdd"].tap()
         app.type("450", into: app.textFields["calories"])
         app.type("22", into: app.textFields["protein"])
         app.buttons["saveMeal"].tap()

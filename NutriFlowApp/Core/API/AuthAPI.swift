@@ -54,14 +54,32 @@ struct User: Codable, Equatable {
         var isEmpty: Bool { goal == nil && diet.isEmpty && injuries.isEmpty && note.isEmpty }
     }
 
+    /// Optional, for suggesting targets (see `TargetSuggestion`).
+    struct Body: Codable, Equatable {
+        enum Sex: String, Codable, CaseIterable, Identifiable {
+            case female, male
+            var id: String { rawValue }
+        }
+
+        var heightCm: Double?
+        var weightKg: Double?
+        var birthYear: Int?
+        var sex: Sex?
+
+        var isEmpty: Bool { heightCm == nil && weightKg == nil && birthYear == nil && sex == nil }
+    }
+
     let id: String
     var username: String
     var email: String
     var goals: Goals
     var about = About()
+    var body = Body()
+    /// When the profile photo last changed; nil without one. The photo itself is fetched apart.
+    var avatarUpdatedAt: String?
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", username, email, goals, about
+        case id = "_id", username, email, goals, about, body, avatarUpdatedAt
     }
 }
 
@@ -74,6 +92,19 @@ extension User {
         email = try container.decode(String.self, forKey: .email)
         goals = try container.decode(Goals.self, forKey: .goals)
         about = try container.decodeIfPresent(About.self, forKey: .about) ?? About()
+        body = try container.decodeIfPresent(Body.self, forKey: .body) ?? Body()
+        avatarUpdatedAt = try container.decodeIfPresent(String.self, forKey: .avatarUpdatedAt)
+    }
+}
+
+/// Your invite code and how many friends joined with it.
+struct Invites: Decodable, Equatable {
+    let code: String
+    let joined: Int
+
+    /// The link a friend opens: the website's sign-up page, with the code.
+    var link: URL {
+        AppConfig.productionURL.appending(path: "register").appending(queryItems: [URLQueryItem(name: "invite", value: code)])
     }
 }
 
@@ -132,6 +163,30 @@ extension APIClient {
     func updateGoals(_ goals: User.Goals, token: String) async throws -> User {
         let response: UserResponse = try await send("PUT", "api/auth/me/goals", body: goals, token: token)
         return response.user
+    }
+
+    func updateBody(_ body: User.Body, token: String) async throws -> User {
+        let response: UserResponse = try await send("PUT", "api/auth/me/body", body: body, token: token)
+        return response.user
+    }
+
+    /// A small square JPEG (see `ProfilePhoto.prepared`).
+    func uploadAvatar(_ jpeg: Data, token: String) async throws -> User {
+        let response: UserResponse = try await send("PUT", "api/auth/me/avatar", body: ["image": jpeg.base64EncodedString()], token: token)
+        return response.user
+    }
+
+    func avatar(token: String) async throws -> Data {
+        try await data("GET", "api/auth/me/avatar", token: token)
+    }
+
+    func deleteAvatar(token: String) async throws -> User {
+        let response: UserResponse = try await send("DELETE", "api/auth/me/avatar", token: token)
+        return response.user
+    }
+
+    func invites(token: String) async throws -> Invites {
+        try await send("GET", "api/auth/me/invites", token: token)
     }
 
     func updateAbout(_ about: User.About, token: String) async throws -> User {

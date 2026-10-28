@@ -467,7 +467,7 @@ private struct MealGroup: View {
                     flow: .fuel,
                     title: meal.foodName,
                     // Non-breaking spaces keep each number with its unit when the line wraps.
-                    detail: "\(meal.protein.rounded().fieldText)\u{00A0}g protein, \(meal.carbs.rounded().fieldText)\u{00A0}g carbs, \(meal.fats.rounded().fieldText)\u{00A0}g fat",
+                    detail: meal.macroLine,
                     figure: "\(Int(meal.calories.rounded())) kcal",
                     extra: logAgainToday.map { run in .init(title: "Log again today", systemImage: "arrow.uturn.forward") { run(meal) } }
                 ) { onDelete(meal) }

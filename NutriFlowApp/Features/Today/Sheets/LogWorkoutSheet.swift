@@ -27,6 +27,13 @@ struct LogWorkoutSheet: View {
     var body: some View {
         SheetScaffold(title: "Log a workout", detail: "What you did, how long and how hard.") {
             VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 8) {
+                    MenuChip(label: "Type", options: Workout.Kind.allCases, selection: $type, title: \.rawValue)
+                        .accessibilityIdentifier("workoutType")
+                    DayChip(day: $day)
+                    Spacer(minLength: 0)
+                }
+
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
@@ -45,8 +52,6 @@ struct LogWorkoutSheet: View {
                     caloriesPerMinute = exercise.caloriesPerMinute
                     estimateCalories()
                 }
-
-                ChoiceBar(label: "Type", options: Workout.Kind.allCases, selection: $type)
 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -84,8 +89,6 @@ struct LogWorkoutSheet: View {
                 ChoiceBar(label: "Intensity", options: Workout.Intensity.allCases, selection: $intensity, flow: .train)
 
                 NumberField(label: "Calories burned", unit: "kcal", text: $calories, allowsDecimals: false, identifier: "caloriesBurned")
-
-                DayPicker(day: $day)
             }
             .animation(.nfFast, value: duration)
             .errorFeedback(errorMessage)

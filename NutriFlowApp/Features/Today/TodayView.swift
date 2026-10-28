@@ -156,7 +156,9 @@ struct TodayView: View {
                     value: summary.weeklyWorkouts,
                     unit: "/ \(goals.weeklyWorkouts) sessions",
                     fraction: goals.weeklyWorkouts > 0 ? Double(summary.weeklyWorkouts) / Double(goals.weeklyWorkouts) : 0,
-                    detail: "\(summary.plan.workoutIntensity) intensity today"
+                    detail: summary.weeklyWorkouts >= goals.weeklyWorkouts
+                        ? "Week goal hit"
+                        : "\(goals.weeklyWorkouts - summary.weeklyWorkouts) to go"
                 )
             }
             if dynamicTypeSize >= .xxLarge {

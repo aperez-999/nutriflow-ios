@@ -22,6 +22,7 @@ final class FuelAndMeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
         app.buttons["Add to dinner"].tap()
         app.type("Pasta bake\n", into: app.textFields["search"])
+        app.buttons["quickAdd"].tap()
         app.type("700", into: app.textFields["calories"])
         app.buttons["saveMeal"].tap()
         XCTAssertTrue(app.staticTexts["Pasta bake"].waitForExistence(timeout: 10))
@@ -52,11 +53,15 @@ final class FuelAndMeUITests: XCTestCase {
         app.tabBars.buttons["Me"].tap()
         XCTAssertTrue(app.staticTexts[email].waitForExistence(timeout: 5))
 
-        // Rename.
+        // Rename, in Settings behind the gear; Me shows the new name.
+        app.buttons["settings"].tap()
         app.buttons["Name and email"].tap()
         app.clearAndType("\(name) R", into: app.textFields["profileName"])
         app.buttons["saveProfile"].tap()
+        XCTAssertTrue(app.buttons["saveProfile"].waitForNonExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.staticTexts["\(name) R"].waitForExistence(timeout: 10))
+        app.buttons["settings"].tap()
 
         // A wrong current password is refused without signing out.
         app.buttons["Password"].tap()

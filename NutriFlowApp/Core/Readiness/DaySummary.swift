@@ -47,7 +47,7 @@ struct DaySummary: Equatable {
         self.calories = calories
         self.protein = todaysMeals.reduce(0) { $0 + $1.protein }
         self.weeklyWorkouts = workouts.filter { $0.date >= weekAgo }.count
-        self.streak = Self.rhythmStreak(meals: meals, workouts: workouts, checkIns: checkIns, today: today, calendar: calendar)
+        self.streak = Rhythm(meals: meals, workouts: workouts, checkIns: checkIns, today: today, calendar: calendar).current
         self.plan = Self.plan(readiness: readiness, calories: calories, calorieGoal: Double(goals.dailyCalories))
         self.meals = todaysMeals
         self.workouts = workouts.filter { DayKey($0.date, calendar: calendar) == today }.sorted { $0.date > $1.date }
@@ -60,27 +60,6 @@ struct DaySummary: Equatable {
     }
 
     enum Step { case checkIn, meal, workout }
-
-    static func rhythmStreak(meals: [Meal], workouts: [Workout], checkIns: [CheckIn], today: DayKey, calendar: Calendar) -> Int {
-        let active = Set(meals.map { DayKey($0.date, calendar: calendar) })
-            .union(workouts.map { DayKey($0.date, calendar: calendar) })
-            .union(checkIns.map(\.dayKey))
-        // Today doesn't break the streak until it is over.
-        var cursor = active.contains(today) ? today : today.adding(days: -1, calendar: calendar)
-        var streak = 0
-        var missedInRow = 0
-        for _ in 0..<365 {
-            if active.contains(cursor) {
-                streak += 1
-                missedInRow = 0
-            } else {
-                missedInRow += 1
-                if missedInRow >= 2 || streak == 0 { break }
-            }
-            cursor = cursor.adding(days: -1, calendar: calendar)
-        }
-        return streak
-    }
 
     static func plan(readiness: Readiness, calories: Double, calorieGoal: Double) -> Plan {
         let score = readiness.score

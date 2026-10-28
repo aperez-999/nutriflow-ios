@@ -30,8 +30,9 @@ final class TabsUITests: XCTestCase {
         // Lunch's + opens the form on lunch.
         app.buttons["Add to lunch"].tap()
         XCTAssertTrue(app.staticTexts["Log a meal"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Lunch"].isSelected)
+        XCTAssertTrue(app.buttons["mealKind"].label.hasSuffix("Lunch"))
         app.type("Rice bowl\n", into: app.textFields["search"])
+        app.buttons["quickAdd"].tap()
         app.type("600", into: app.textFields["calories"])
         app.type("30", into: app.textFields["protein"])
         app.buttons["saveMeal"].tap()

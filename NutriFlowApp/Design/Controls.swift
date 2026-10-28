@@ -142,22 +142,45 @@ struct StepButton: View {
 }
 
 /// Which day a log belongs to: today by default.
-struct DayPicker: View {
+/// A filled chip that opens a short menu of choices: "Lunch ⌄". For the one or two settings
+/// a form needs that most people leave alone.
+struct MenuChip<Value: Hashable>: View {
+    let label: String
+    let options: [Value]
+    @Binding var selection: Value
+    let title: (Value) -> String
+
+    var body: some View {
+        Menu {
+            Picker(label, selection: $selection) {
+                ForEach(options, id: \.self) { Text(title($0)).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(title(selection))
+                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+            }
+            .font(.nfLabel)
+            .foregroundStyle(.onInk)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(.ink, in: .capsule)
+        }
+        .accessibilityLabel("\(label), \(title(selection))")
+    }
+}
+
+/// The day something is logged for, as a compact chip.
+struct DayChip: View {
     @Binding var day: Date
     /// Meals can be planned up to two weeks ahead; workouts are logged when done.
     var allowsFuture = false
 
     var body: some View {
-        HStack {
-            Text("Day")
-                .font(.nfLabel)
-                .foregroundStyle(.ink)
-            Spacer()
-            DatePicker("Day", selection: $day, in: ...(allowsFuture ? Date.now.addingTimeInterval(14 * 86_400) : .now),
-                       displayedComponents: .date)
-                .labelsHidden()
-                .tint(.ink)
-        }
+        DatePicker("Day", selection: $day, in: ...(allowsFuture ? Date.now.addingTimeInterval(14 * 86_400) : .now),
+                   displayedComponents: .date)
+            .labelsHidden()
+            .tint(.ink)
     }
 }
 

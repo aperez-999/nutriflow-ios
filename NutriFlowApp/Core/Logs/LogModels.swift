@@ -31,6 +31,14 @@ struct Meal: Codable, Identifiable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes
     }
+
+    /// "22 g protein · 40 g carbs · 9 g fat", leaving out what is zero.
+    var macroLine: String {
+        let parts = [(protein, "protein"), (carbs, "carbs"), (fats, "fat")]
+            .filter { $0.0.rounded() > 0 }
+            .map { "\($0.0.rounded().fieldText)\u{00A0}g \($0.1)" }
+        return parts.isEmpty ? "No macros logged" : parts.joined(separator: " · ")
+    }
 }
 
 /// What the app sends to log a meal.

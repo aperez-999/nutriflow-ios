@@ -45,10 +45,21 @@ extension XCUIApplication {
         field.typeText(text)
     }
 
-    /// Signs out from the Me tab.
+    /// Signs out from Settings, behind the gear in Me.
     @MainActor func signOut() {
         tabBars.buttons["Me"].tap()
+        buttons["settings"].tap()
         scrollTo(buttons["Sign out"]).tap()
+    }
+
+    /// Logs a meal by name and numbers ("Quick add").
+    @MainActor func quickAdd(_ name: String, calories: String, protein: String) {
+        buttons["Log meal"].firstMatch.tap()
+        type(name + "\n", into: textFields["search"])
+        buttons["quickAdd"].tap()
+        type(calories, into: textFields["calories"])
+        type(protein, into: textFields["protein"])
+        buttons["saveMeal"].tap()
     }
 
     /// Scrolls down until `element` can be tapped, a few swipes at most.

@@ -22,6 +22,7 @@ final class HealthFlowUITests: XCTestCase {
 
         // Turn it on in Me. Apple asks the first time on this Simulator.
         app.tabBars.buttons["Me"].tap()
+        app.buttons["settings"].tap()
         app.scrollTo(app.switches["healthToggle"]).switches.firstMatch.tap()
         let turnOnAll = app.cells["UIA.Health.AuthSheet.AllCategoryButton"]
         if turnOnAll.waitForExistence(timeout: 5) {
@@ -29,7 +30,7 @@ final class HealthFlowUITests: XCTestCase {
             // Health's own sheet ends with Allow, below the list of types.
             app.scrollTo(app.buttons["UIA.Health.Allow.Button"]).tap()
         }
-        XCTAssertTrue(app.text(containing: "it never writes to Health").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "NutriFlow only reads").waitForExistence(timeout: 10))
 
         // The run the "watch" recorded is on Today without being typed in.
         app.tabBars.buttons["Today"].tap()

@@ -77,6 +77,18 @@ final class SessionStore {
         update(try await authorized { try await $0.updateAbout(about, token: $1) })
     }
 
+    func updateBody(_ body: User.Body) async throws {
+        update(try await authorized { try await $0.updateBody(body, token: $1) })
+    }
+
+    func uploadAvatar(_ jpeg: Data) async throws {
+        update(try await authorized { try await $0.uploadAvatar(jpeg, token: $1) })
+    }
+
+    func deleteAvatar() async throws {
+        update(try await authorized { try await $0.deleteAvatar(token: $1) })
+    }
+
     func updateProfile(name: String, email: String) async throws {
         let user = try await authorized {
             try await $0.updateProfile(name: name.trimmingCharacters(in: .whitespaces), email: normalized(email), token: $1)

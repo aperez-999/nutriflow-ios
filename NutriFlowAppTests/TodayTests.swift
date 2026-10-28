@@ -86,9 +86,7 @@ struct DaySummaryTests {
     @Test func theStreakForgivesOneMissedDay() {
         let today = DayKey(rawValue: "2026-10-27")!
         func streak(_ days: [String]) -> Int {
-            DaySummary.rhythmStreak(
-                meals: days.map { meal("\($0)T16:00:00.000Z") }, workouts: [], checkIns: [], today: today, calendar: newYork
-            )
+            Rhythm(meals: days.map { meal("\($0)T16:00:00.000Z") }, workouts: [], checkIns: [], today: today, calendar: newYork).current
         }
         #expect(streak(["2026-10-27", "2026-10-26", "2026-10-25"]) == 3)
         #expect(streak(["2026-10-27", "2026-10-25", "2026-10-24"]) == 3, "One gap is a grace day")
@@ -99,10 +97,10 @@ struct DaySummaryTests {
 
     @Test func theStreakCountsCheckIns() {
         let today = DayKey(rawValue: "2026-10-27")!
-        let streak = DaySummary.rhythmStreak(
+        let streak = Rhythm(
             meals: [meal("2026-10-26T16:00:00.000Z")], workouts: [],
             checkIns: [CheckIn.starting(on: today)], today: today, calendar: newYork
-        )
+        ).current
         #expect(streak == 2)
     }
 

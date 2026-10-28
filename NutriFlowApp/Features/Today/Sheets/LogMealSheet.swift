@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Log a meal: one of your usual foods again, a barcode, a USDA search, a description in your
-/// own words, or your own numbers.
+/// Log a meal, the way food apps that people stick with do it: find the food first (search,
+/// scan, describe it, or one of your usual foods), then set how much, and see what it adds.
+/// Typing numbers is there for anything else ("Quick add"), never in the way.
 struct LogMealSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The foods logged most often, newest version of each.
@@ -14,6 +15,16 @@ struct LogMealSheet: View {
     let onScan: () -> Void
     let onSave: (NewMeal) async throws -> Void
 
+    /// Where the food being logged came from; nil while still looking for one.
+    private enum Source: Equatable {
+        case food(FoodResult)
+        case usual
+        case described
+        case typed
+    }
+
+    @State private var source: Source?
+    @State private var query = ""
     @State private var foodName = ""
     @State private var mealType: Meal.Kind
     @State private var calories = ""
@@ -21,11 +32,9 @@ struct LogMealSheet: View {
     @State private var carbs = ""
     @State private var fats = ""
     @State private var day = Date.now
-    @State private var picked: FoodResult?
     @State private var portion = Portion(unit: .gram, quantity: 100)
+    @State private var editingNumbers = false
     @State private var describing = false
-    /// The name an estimate filled in, while the form still shows it.
-    @State private var describedFrom: String?
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -45,104 +54,52 @@ struct LogMealSheet: View {
     }
 
     private var canSave: Bool {
-        !foodName.trimmingCharacters(in: .whitespaces).isEmpty && calories.number != nil && !isSaving
+        source != nil && !foodName.trimmingCharacters(in: .whitespaces).isEmpty && calories.number != nil && !isSaving
     }
 
-    private var showsUsualFoods: Bool {
-        !usualFoods.isEmpty && foodName.trimmingCharacters(in: .whitespaces).isEmpty
+    private var typedNutrition: Nutrition {
+        Nutrition(calories: calories.number ?? 0, protein: protein.number ?? 0, carbs: carbs.number ?? 0, fats: fats.number ?? 0)
     }
 
     var body: some View {
-        SheetScaffold(title: "Log a meal", detail: "Search a food, scan it, or describe it in your own words.") {
+        SheetScaffold(title: "Log a meal", detail: "Find it, set how much, done.") {
             VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 8) {
+                    MenuChip(label: "Meal", options: Meal.Kind.allCases, selection: $mealType, title: \.rawValue)
+                        .accessibilityIdentifier("mealKind")
+                    DayChip(day: $day, allowsFuture: true)
+                    Spacer(minLength: 0)
+                }
+
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
 
-                HStack(spacing: 10) {
-                    Button(action: onScan) {
-                        Label("Scan", systemImage: "barcode.viewfinder")
-                    }
-                    .buttonStyle(OutlineButtonStyle())
-                    Button { describing = true } label: {
-                        Label("Describe it", systemImage: "text.bubble")
-                    }
-                    .buttonStyle(OutlineButtonStyle())
-                    .accessibilityIdentifier("describeMeal")
-                }
-
-                SearchPicker(
-                    label: "Food",
-                    prompt: "Search foods, e.g. greek yogurt",
-                    text: $foodName,
-                    search: search,
-                    name: \.displayName
-                ) { food in
-                    FoodResultRow(food: food)
-                } onPick: { food in
-                    picked = food
-                    portion = food.portions.defaultPortion()
-                    fill(with: food.portions.nutrition(for: portion))
-                    describedFrom = nil
-                }
-
-                if showsUsualFoods {
-                    UsualFoodsList(foods: usualFoods, onPick: fill(from:), onLogAgain: logAgain)
+                if let source {
+                    chosen(source)
+                        .transition(.nfArrive)
+                } else {
+                    finding
                         .transition(.nfArrive)
                 }
-
-                if let picked {
-                    VStack(alignment: .leading, spacing: 8) {
-                        PortionPicker(portions: picked.portions, portion: $portion,
-                                      left: DayKey(day) == DayKey(.now) ? left : nil)
-                        Text("Values filled from USDA. Adjust them if your portion is different.")
-                            .font(.nfCaption)
-                            .foregroundStyle(.inkMuted)
-                    }
-                    .transition(.nfArrive)
-                    .onChange(of: portion) { fill(with: picked.portions.nutrition(for: portion)) }
-                }
-
-                ChoiceBar(label: "Meal", options: Meal.Kind.allCases, selection: $mealType)
-
-                Grid(horizontalSpacing: 12, verticalSpacing: 16) {
-                    GridRow {
-                        NumberField(label: "Calories", unit: "kcal", text: $calories, allowsDecimals: false, identifier: "calories")
-                        NumberField(label: "Protein", unit: "g", text: $protein, identifier: "protein")
-                    }
-                    GridRow {
-                        NumberField(label: "Carbs", unit: "g", text: $carbs, identifier: "carbs")
-                        NumberField(label: "Fat", unit: "g", text: $fats, identifier: "fats")
-                    }
-                }
-
-                if describedFrom != nil, describedFrom == foodName {
-                    Text("Estimated from your description. Change any number that looks off before logging.")
-                        .font(.nfCaption)
-                        .foregroundStyle(.inkMuted)
-                        .transition(.nfArrive)
-                }
-
-                DayPicker(day: $day, allowsFuture: true)
             }
-            .animation(.nfBase, value: picked)
+            .animation(.nfBase, value: source)
+            .animation(.nfBase, value: editingNumbers)
+            .errorFeedback(errorMessage)
             .sheet(isPresented: $describing) {
                 DescribeMealSheet(estimate: estimate) { name, nutrition in
-                    picked = nil
-                    foodName = name
-                    fill(with: nutrition)
-                    describedFrom = name
+                    choose(.described, name: name, nutrition: nutrition)
                 }
-            }
-            .animation(.nfBase, value: showsUsualFoods)
-            .errorFeedback(errorMessage)
-            .onChange(of: foodName) {
-                // Typing a different name means it's no longer the picked food.
-                if let picked, foodName != picked.displayName { self.picked = nil }
             }
         } action: {
             Button(action: save) {
-                if isSaving { ProgressView().tint(.onInk) } else { Text("Log meal") }
+                if isSaving {
+                    ProgressView().tint(.onInk)
+                } else if case .food = source, !editingNumbers {
+                    Text("Log \(portion.description)")
+                } else {
+                    Text("Log meal")
+                }
             }
             .buttonStyle(InkButtonStyle())
             .accessibilityIdentifier("saveMeal")
@@ -150,17 +107,113 @@ struct LogMealSheet: View {
         }
     }
 
-    private func fill(with nutrition: Nutrition) {
-        calories = nutrition.calories.rounded().fieldText
-        protein = nutrition.protein.fieldText
-        carbs = nutrition.carbs.fieldText
-        fats = nutrition.fats.fieldText
+    // MARK: Finding the food
+
+    private var finding: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Above the search, so results appearing under the field never move them.
+            HStack(spacing: 8) {
+                EntryChip(title: "Scan", systemImage: "barcode.viewfinder", action: onScan)
+                EntryChip(title: "Describe", systemImage: "text.bubble") { describing = true }
+                    .accessibilityIdentifier("describeMeal")
+                EntryChip(title: "Quick add", systemImage: "number") {
+                    choose(.typed, name: query.trimmingCharacters(in: .whitespaces), nutrition: nil)
+                }
+                .accessibilityIdentifier("quickAdd")
+            }
+
+            SearchPicker(
+                label: "Food",
+                prompt: "Search foods, e.g. greek yogurt",
+                text: $query,
+                search: search,
+                name: \.displayName
+            ) { food in
+                FoodResultRow(food: food)
+            } onPick: { food in
+                portion = food.portions.defaultPortion()
+                choose(.food(food), name: food.displayName, nutrition: food.portions.nutrition(for: portion))
+            }
+
+            if !usualFoods.isEmpty {
+                UsualFoodsList(foods: usualFoods, onPick: { meal in
+                    choose(.usual, name: meal.foodName,
+                           nutrition: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fats: meal.fats))
+                }, onLogAgain: logAgain)
+            }
+        }
     }
 
-    /// A usual food fills the form, to adjust before logging.
-    private func fill(from meal: Meal) {
-        foodName = meal.foodName
-        fill(with: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fats: meal.fats))
+    // MARK: The chosen food
+
+    private func chosen(_ source: Source) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ChosenHeader(name: source == .typed ? nil : foodName, detail: detail(for: source)) { startOver() }
+
+            if source == .typed {
+                FormField(label: "Name") {
+                    TextField("Name", text: $foodName, prompt: .placeholder("What you ate"))
+                        .accessibilityIdentifier("mealName")
+                }
+            }
+
+            if case .food(let food) = source {
+                PortionPicker(portions: food.portions, portion: $portion,
+                              left: DayKey(day) == DayKey(.now) ? left : nil)
+                    .onChange(of: portion) { fill(with: food.portions.nutrition(for: portion)) }
+            }
+
+            if editingNumbers {
+                MacroFields(calories: $calories, protein: $protein, carbs: $carbs, fats: $fats)
+            } else {
+                VStack(alignment: .trailing, spacing: 8) {
+                    MacroStrip(nutrition: typedNutrition)
+                    Button("Edit numbers") { editingNumbers = true }
+                        .font(.nfLabel)
+                        .foregroundStyle(.ink)
+                        .underline()
+                        .accessibilityIdentifier("editNumbers")
+                }
+            }
+
+            if source == .described {
+                Text("Estimated from your description. Change any number that looks off before logging.")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+            }
+        }
+    }
+
+    private func detail(for source: Source) -> String? {
+        switch source {
+        case .food(let food): food.brandOwner?.titleCasedIfShouting ?? "USDA"
+        case .usual: "One of your usual foods"
+        case .described: "Estimate"
+        case .typed: nil
+        }
+    }
+
+    // MARK: Actions
+
+    private func choose(_ source: Source, name: String, nutrition: Nutrition?) {
+        foodName = name
+        if let nutrition { fill(with: nutrition) } else { fill(with: .zero, blank: true) }
+        editingNumbers = source == .typed
+        self.source = source
+    }
+
+    private func startOver() {
+        source = nil
+        foodName = ""
+        editingNumbers = false
+        fill(with: .zero, blank: true)
+    }
+
+    private func fill(with nutrition: Nutrition, blank: Bool = false) {
+        calories = blank ? "" : nutrition.calories.rounded().fieldText
+        protein = blank ? "" : nutrition.protein.fieldText
+        carbs = blank ? "" : nutrition.carbs.fieldText
+        fats = blank ? "" : nutrition.fats.fieldText
     }
 
     /// "+" on a usual food logs it again straight away, as this meal, on the chosen day.
@@ -193,6 +246,112 @@ struct LogMealSheet: View {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
                 isSaving = false
             }
+        }
+    }
+}
+
+/// A small way in: scan, describe or type.
+private struct EntryChip: View {
+    let title: String
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.nfLabel)
+                .foregroundStyle(.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(.surface, in: .capsule)
+                .overlay(Capsule().strokeBorder(.border))
+        }
+        .buttonStyle(PressableStyle())
+    }
+}
+
+/// The food being logged, with a way back to the search.
+private struct ChosenHeader: View {
+    let name: String?
+    let detail: String?
+    let onStartOver: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name ?? "Quick add")
+                    .font(.nfTitle)
+                    .foregroundStyle(.ink)
+                    .lineLimit(2)
+                    .accessibilityIdentifier("chosenFood")
+                if let detail {
+                    Text(detail)
+                        .font(.nfCaption)
+                        .foregroundStyle(.inkMuted)
+                }
+            }
+            Spacer(minLength: 8)
+            Button(action: onStartOver) {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.ink)
+                    .frame(width: 32, height: 32)
+                    .background(.surfaceMuted, in: .circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Choose another food")
+            .accessibilityIdentifier("startOver")
+        }
+    }
+}
+
+/// Calories and macros as four small fields in one row (two rows at large text sizes).
+private struct MacroFields: View {
+    @Binding var calories: String
+    @Binding var protein: String
+    @Binding var carbs: String
+    @Binding var fats: String
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize >= .xLarge ? 2 : 4)
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
+            CompactNumberField(label: "kcal", text: $calories, allowsDecimals: false, identifier: "calories")
+            CompactNumberField(label: "Protein g", text: $protein, identifier: "protein")
+            CompactNumberField(label: "Carbs g", text: $carbs, identifier: "carbs")
+            CompactNumberField(label: "Fat g", text: $fats, identifier: "fats")
+        }
+    }
+}
+
+private struct CompactNumberField: View {
+    let label: String
+    @Binding var text: String
+    var allowsDecimals = true
+    let identifier: String
+
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.nfCaption)
+                .foregroundStyle(.inkMuted)
+                .lineLimit(1)
+            TextField(label, text: $text, prompt: .placeholder("0"))
+                .font(.nfHeadline)
+                .foregroundStyle(.ink)
+                .monospacedDigit()
+                .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
+                .focused($isFocused)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 44)
+                .background(.surface, in: .rect(cornerRadius: Radius.control))
+                .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(isFocused ? Color.borderStrong : Color.border))
+                .accessibilityIdentifier(identifier)
         }
     }
 }
