@@ -4,35 +4,69 @@ import Testing
 
 struct PortionTests {
     let yogurt = Nutrition(calories: 59, protein: 10, carbs: 3.6, fats: 0.4)
+    let rice = Nutrition(calories: 130, protein: 2.7, carbs: 28, fats: 0.3)
 
     @Test func brandedFoodsStartAtOneServing() throws {
         let portions = FoodPortions(unit: "g", per100: yogurt,
                                     serving: .init(label: "1 container (150 g)", amount: 150, nutrition: yogurt.scaled(by: 1.5)))
-        var portion = portions.defaultPortion
+        var portion = portions.defaultPortion(for: .metric)
 
-        #expect(portion.mode == .servings)
+        #expect(portion.unit.kind == .serving)
         #expect(portions.nutrition(for: portion).protein == 15)
-        portion.servings = 2
+        portion.quantity = 2
         #expect(portions.nutrition(for: portion).calories == 177)
-        #expect(portions.describe(portion) == "2 servings")
+        #expect(portion.description == "2 servings")
 
-        portion.mode = .amount
-        portion.amount = 50
-        #expect(portions.nutrition(for: portion).protein == 5)
-        #expect(portions.describe(portion) == "50 g")
+        // The same yogurt in grams: 1 serving is 150 g.
+        let grams = Portion(unit: portions.units(for: .metric)[0], quantity: 1).converted(to: .gram)
+        #expect(grams.quantity == 150)
+        #expect(portions.nutrition(for: Portion(unit: .gram, quantity: 50)).protein == 5)
     }
 
-    @Test func foodsWithoutAServingStartAt100Grams() {
+    @Test func plainFoodsStartAtTheirFirstHouseholdMeasure() {
+        let portions = FoodPortions(unit: "g", per100: rice, serving: nil,
+                                    measures: [.init(label: "cup, cooked", grams: 158)])
+        let portion = portions.defaultPortion(for: .metric)
+
+        #expect(portion.description == "1 cup, cooked")
+        #expect(portions.nutrition(for: portion).calories.fieldText == "205.4")
+        #expect(portions.equivalent(of: portion) == "= 158 g")
+        #expect(Portion(unit: portion.unit, quantity: 1.5).description == "1.5 cups, cooked")
+        #expect(portions.units(for: .metric).map(\.name) == ["cup, cooked", "g", "oz"])
+        #expect(portions.units(for: .us).map(\.name) == ["cup, cooked", "oz", "g"])
+    }
+
+    @Test func withoutAServingOrMeasureItIsAWeightInTheirUnits() {
         let portions = FoodPortions(unit: "g", per100: yogurt, serving: nil)
-        #expect(portions.defaultPortion.mode == .amount)
-        #expect(portions.nutrition(for: portions.defaultPortion) == yogurt)
+        #expect(portions.defaultPortion(for: .metric) == Portion(unit: .gram, quantity: 100))
+        #expect(portions.defaultPortion(for: .us) == Portion(unit: .ounce, quantity: 4))
+        #expect(portions.equivalent(of: Portion(unit: .ounce, quantity: 4)) == "= 113 g")
+
+        let milk = FoodPortions(unit: "ml", per100: Nutrition(calories: 61, protein: 3.2, carbs: 4.8, fats: 3.3), serving: nil)
+        #expect(milk.defaultPortion(for: .us) == Portion(unit: .fluidOunce, quantity: 8))
+        #expect(milk.units(for: .metric).map(\.name) == ["ml", "fl oz"])
     }
 
-    @Test func aServingWithAKnownSizeScalesByGramsToo() {
+    @Test func switchingUnitsKeepsTheAmountOfFood() {
+        #expect(Portion(unit: .ounce, quantity: 4).converted(to: .gram).quantity == 110, "113 g, to the nearest 10")
+        #expect(Portion(unit: .gram, quantity: 150).converted(to: .ounce).quantity == 5.5)
+        let cup = PortionUnit(kind: .measure, name: "cup, cooked", size: 158)
+        #expect(Portion(unit: .gram, quantity: 240).converted(to: cup).quantity == 1.5)
+    }
+
+    @Test func aServingWithoutAWeightScalesByItself() {
         let bar = Nutrition(calories: 210, protein: 20, carbs: 22, fats: 7)
-        let portions = FoodPortions(unit: "g", per100: nil, serving: .init(label: "1 bar (60 g)", amount: 60, nutrition: bar))
-        #expect(portions.nutrition(for: Portion(mode: .amount, amount: 30)).calories == 105)
-        #expect(!portions.allowsAmount)
+        let portions = FoodPortions(unit: "g", per100: nil, serving: .init(label: "1 bar", amount: nil, nutrition: bar))
+        #expect(portions.units(for: .metric).map(\.kind) == [.serving], "Nothing to weigh it by")
+        #expect(portions.nutrition(for: Portion(unit: portions.units(for: .metric)[0], quantity: 2)).calories == 420)
+    }
+
+    @Test func pluralsReadNaturally() {
+        #expect(PortionUnit.plural("banana") == "bananas")
+        #expect(PortionUnit.plural("medium slice") == "medium slices")
+        #expect(PortionUnit.plural("linear inch") == "linear inches")
+        #expect(PortionUnit.plural("5.3 oz container") == "5.3 oz containers")
+        #expect(PortionUnit.plural("whole") == "whole")
     }
 
     @Test func readsUnitsTheWayDatabasesWriteThem() {
@@ -42,22 +76,50 @@ struct PortionTests {
     }
 }
 
+struct PortionSuggestionTests {
+    let chicken = FoodPortions(unit: "g", per100: Nutrition(calories: 165, protein: 31, carbs: 0, fats: 3.6), serving: nil)
+    let rice = FoodPortions(unit: "g", per100: Nutrition(calories: 130, protein: 2.7, carbs: 28, fats: 0.3), serving: nil,
+                            measures: [.init(label: "cup, cooked", grams: 158)])
+
+    @Test func proteinFoodsCoverThisMealsShareOfTheProteinLeft() throws {
+        // Dinner time, 60 g of protein and 900 kcal left: all of it is this meal's.
+        let left = Nutrition(calories: 900, protein: 60, carbs: 0, fats: 0)
+        let portion = try #require(PortionSuggestion.suggest(chicken, in: .gram, left: left, hour: 19))
+        #expect(portion.quantity == 190, "60 g of protein is 194 g of chicken, to the nearest 10")
+        // At breakfast the same day is shared over three meals.
+        #expect(PortionSuggestion.suggest(chicken, in: .gram, left: left, hour: 8)?.quantity == 60)
+    }
+
+    @Test func otherFoodsAreSizedAsASide() throws {
+        let left = Nutrition(calories: 900, protein: 60, carbs: 0, fats: 0)
+        let cup = try #require(rice.units(for: .metric).first)
+        // A third of this meal's 900 kcal: 300 kcal is 1.46 cups, to the nearest half.
+        #expect(PortionSuggestion.suggest(rice, in: cup, left: left, hour: 19)?.quantity == 1.5)
+    }
+
+    @Test func nothingWhenTheDayIsDone() {
+        let left = Nutrition(calories: 40, protein: 0, carbs: 0, fats: 0)
+        #expect(PortionSuggestion.suggest(chicken, in: .gram, left: left, hour: 19) == nil)
+    }
+}
+
 struct FoodResultTests {
     @Test func usdaBrandedFoodsHaveARealServing() async throws {
-        let json = #"{"foods":[{"fdcId":2,"description":"GREEK YOGURT","brandOwner":"CHOBANI","dataType":"Branded","nutrition":{"calories":59,"protein":10,"carbs":3.6,"fats":0.4},"servingSize":150,"servingSizeUnit":"GRM"}]}"#
+        let json = #"{"foods":[{"fdcId":2,"description":"GREEK YOGURT","brandOwner":"CHOBANI","dataType":"Branded","nutrition":{"calories":59,"protein":10,"carbs":3.6,"fats":0.4},"servingSize":150,"servingSizeUnit":"GRM","householdServing":"1 Container"}]}"#
         let food = try #require(try await StubServer(status: 200, json: json).client.searchFoods("yogurt").items.first)
 
         #expect(food.id == "2")
-        #expect(food.portions.serving?.label == "1 serving (150 g)")
-        #expect(food.portions.nutrition(for: food.portions.defaultPortion).protein == 15)
+        #expect(food.portions.serving?.label == "1 container (150 g)")
+        #expect(food.portions.nutrition(for: food.portions.defaultPortion()).protein == 15)
     }
 
-    @Test func otherUsdaFoodsArePer100Grams() async throws {
-        let json = #"{"foods":[{"fdcId":3,"description":"Banana, raw","dataType":"Foundation","nutrition":{"calories":89,"protein":1.1,"carbs":23,"fats":0.3},"servingSize":100,"servingSizeUnit":"g"}]}"#
+    @Test func plainUsdaFoodsComeWithHouseholdMeasures() async throws {
+        let json = #"{"foods":[{"fdcId":3,"description":"Banana, raw","dataType":"Survey (FNDDS)","nutrition":{"calories":97,"protein":1.1,"carbs":23,"fats":0.3},"servingSize":100,"servingSizeUnit":"g","measures":[{"label":"banana","grams":126},{"label":"cup","grams":150}]}]}"#
         let food = try #require(try await StubServer(status: 200, json: json).client.searchFoods("banana").items.first)
 
         #expect(food.portions.serving == nil)
-        #expect(food.portions.describe(food.portions.defaultPortion) == "100 g")
+        #expect(food.portions.defaultPortion().description == "1 banana")
+        #expect(food.portions.nutrition(for: food.portions.defaultPortion()).calories.rounded() == 122)
     }
 
     /// When USDA is down the server suggests foods whose ids are text; they used to fail to load.
@@ -68,8 +130,21 @@ struct FoodResultTests {
 
         #expect(food.id == "fallback-food-1")
         #expect(food.portions.per100 == nil)
-        #expect(food.portions.nutrition(for: food.portions.defaultPortion).calories == 190)
+        #expect(food.portions.nutrition(for: food.portions.defaultPortion()).calories == 190)
         #expect(results.message != nil)
+    }
+
+    @Test func aDescribedMealComesBackAsItems() async throws {
+        let json = #"{"title":"Chicken burrito bowl","items":[{"name":"Grilled chicken","grams":113,"calories":180,"protein":32,"carbs":0,"fats":7},{"name":"White rice","grams":150,"calories":195,"protein":4,"carbs":43,"fats":0.4}]}"#
+        let server = StubServer(status: 200, json: json)
+        let estimate = try await server.client.estimateMeal("chicken bowl", token: "t")
+
+        #expect(server.lastRequest?.httpMethod == "POST")
+        #expect(server.lastRequest?.url?.path() == "/api/food/estimate")
+        #expect(try server.lastBody() == ["description": "chicken bowl"])
+        #expect(estimate.title == "Chicken burrito bowl")
+        #expect(estimate.items.map(\.grams) == [113, 150])
+        #expect(estimate.items[0].nutrition.protein == 32)
     }
 }
 
@@ -81,7 +156,7 @@ struct BarcodeTests {
 
         #expect(server.lastRequest?.url?.path() == "/api/food/barcode/038000138416")
         #expect(food.logName == "Pringles Original Potato Crisps")
-        #expect(food.portions.defaultPortion.mode == .servings)
+        #expect(food.portions.defaultPortion().unit.kind == .serving)
         #expect(food.portions.unit == "g")
     }
 
@@ -91,7 +166,7 @@ struct BarcodeTests {
 
         #expect(food.logName == "Nutella")
         #expect(food.displayBrand == "Nutella")
-        #expect(food.portions.defaultPortion.mode == .amount)
+        #expect(food.portions.defaultPortion(for: .metric) == Portion(unit: .gram, quantity: 100))
     }
 
     @Test func anUnknownBarcodeCarriesTheServersMessage() async {

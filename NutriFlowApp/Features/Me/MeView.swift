@@ -12,6 +12,7 @@ struct MeView: View {
     let user: User
 
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system.rawValue
+    @AppStorage(UnitSystem.storageKey) private var units = UnitSystem.current.rawValue
     @AppStorage(CheckInReminder.enabledKey) private var reminderOn = false
     @AppStorage(CheckInReminder.minutesKey) private var reminderMinutes = CheckInReminder.defaultMinutes
     @AppStorage(AppleHealth.connectedKey) private var healthOn = false
@@ -77,6 +78,12 @@ struct MeView: View {
                             ChoiceBar(label: "Appearance", options: Appearance.allCases,
                                       selection: Binding(get: { Appearance(rawValue: appearance) ?? .system },
                                                          set: { appearance = $0.rawValue }))
+                                .padding(.vertical, 12)
+                            RowDivider()
+                            ChoiceBar(label: "Units", options: UnitSystem.allCases,
+                                      selection: Binding(get: { UnitSystem(rawValue: units) ?? .metric },
+                                                         set: { units = $0.rawValue }),
+                                      title: { $0 == .us ? "US (oz, fl oz)" : "Metric (g, ml)" })
                                 .padding(.vertical, 12)
                             RowDivider()
                             reminder

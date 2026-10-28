@@ -10,9 +10,13 @@ struct FoodResult: Decodable, Identifiable, Equatable {
     let nutrition: Nutrition
     let servingSize: Double?
     let servingSizeUnit: String?
+    /// A packaged food's serving as its label words it ("2 Tbsp").
+    let householdServing: String?
+    /// Plain foods' household measures ("cup, cooked" = 158 g).
+    let measures: [FoodPortions.Measure]
 
     enum CodingKeys: String, CodingKey {
-        case fdcId, description, brandOwner, dataType, nutrition, servingSize, servingSizeUnit
+        case fdcId, description, brandOwner, dataType, nutrition, servingSize, servingSizeUnit, householdServing, measures
     }
 
     init(from decoder: any Decoder) throws {
@@ -27,6 +31,8 @@ struct FoodResult: Decodable, Identifiable, Equatable {
         nutrition = try container.decode(Nutrition.self, forKey: .nutrition)
         servingSize = try container.decodeIfPresent(Double.self, forKey: .servingSize)
         servingSizeUnit = try container.decodeIfPresent(String.self, forKey: .servingSizeUnit)
+        householdServing = try container.decodeIfPresent(String.self, forKey: .householdServing)
+        measures = try container.decodeIfPresent([FoodPortions.Measure].self, forKey: .measures) ?? []
     }
 
     /// USDA writes branded foods in capitals; show them in title case.
@@ -41,10 +47,11 @@ struct FoodResult: Decodable, Identifiable, Equatable {
         // Only branded foods have a real serving; the others come back with a placeholder 100 g.
         var serving: FoodPortions.Serving?
         if dataType == "Branded", let size = servingSize, size > 0 {
-            serving = .init(label: "1 serving (\(size.fieldText) \(unit))", amount: size,
+            let words = householdServing.map { $0.lowercased() } ?? "1 serving"
+            serving = .init(label: "\(words) (\(size.fieldText) \(unit))", amount: size,
                             nutrition: nutrition.scaled(by: size / 100))
         }
-        return FoodPortions(unit: unit, per100: nutrition, serving: serving)
+        return FoodPortions(unit: unit, per100: nutrition, serving: serving, measures: measures)
     }
 }
 
@@ -84,6 +91,24 @@ extension String {
     }
 }
 
+/// An AI estimate of a described meal, item by item, for the person to check before logging.
+struct MealEstimate: Decodable, Equatable {
+    struct Item: Decodable, Equatable {
+        let name: String
+        /// The amount the numbers are for.
+        let grams: Double
+        let calories: Double
+        let protein: Double
+        let carbs: Double
+        let fats: Double
+
+        var nutrition: Nutrition { Nutrition(calories: calories, protein: protein, carbs: carbs, fats: fats) }
+    }
+
+    let title: String
+    let items: [Item]
+}
+
 /// An exercise from the API Ninjas search, with an estimate of calories per minute.
 struct ExerciseResult: Decodable, Identifiable, Equatable {
     let name: String
@@ -121,6 +146,11 @@ extension APIClient {
     func lookUpBarcode(_ code: String) async throws -> BarcodeFood {
         let response: BarcodeResponse = try await send("GET", "api/food/barcode/\(code)")
         return response.food
+    }
+
+    /// "Chicken, rice and beans" as items with numbers. Needs an account (it costs a model call).
+    func estimateMeal(_ description: String, token: String) async throws -> MealEstimate {
+        try await send("POST", "api/food/estimate", body: ["description": description], token: token)
     }
 
     func searchExercises(_ query: String) async throws -> SearchResults<ExerciseResult> {

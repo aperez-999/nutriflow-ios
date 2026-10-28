@@ -1,0 +1,52 @@
+import XCTest
+
+/// Logging with real portions: a USDA food in its household measure, switched to ounces, and a
+/// meal described in words. Uses the test backend's live USDA search and AI estimate.
+final class PortionsUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor func testHouseholdMeasuresUnitsAndADescribedMeal() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Sam")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+
+        // A plain food starts at its household measure, with what fits today.
+        app.buttons["Log meal"].firstMatch.tap()
+        app.type("banana", into: app.textFields["search"])
+        let banana = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Banana, raw'")).firstMatch
+        XCTAssertTrue(banana.waitForExistence(timeout: 15))
+        banana.tap()
+        XCTAssertTrue(app.text(containing: "= 126 g").waitForExistence(timeout: 5), "1 banana is 126 g")
+        XCTAssertTrue(app.text(containing: "Fits your day").exists)
+
+        // In ounces, the same banana.
+        app.buttons["portionUnit"].tap()
+        app.buttons["Ounces"].tap()
+        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "4.5")
+        XCTAssertTrue(app.text(containing: "= 128 g").exists)
+        app.buttons["Close"].tap()
+
+        // Described in words: an estimate to check, then the form to log.
+        app.buttons["Log meal"].firstMatch.tap()
+        app.buttons["describeMeal"].tap()
+        app.type("two scrambled eggs and a slice of toast", into: app.textViews["describeText"].exists ? app.textViews["describeText"] : app.textFields["describeText"])
+        app.buttons["estimateMeal"].tap()
+        XCTAssertTrue(app.staticTexts["Estimate"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.text(containing: "Total").exists)
+        // Each item reads "<amount> g, <calories> kcal" (or oz): plain numbers, nothing left over.
+        let amount = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"^\d+(\.\d)? (g|oz), \d+ kcal$"#)).firstMatch
+        XCTAssertTrue(amount.exists, "An item's amount reads plainly")
+        app.buttons["useEstimate"].tap()
+        XCTAssertTrue(app.text(containing: "Estimated from your description").waitForExistence(timeout: 5))
+        let calories = app.textFields["calories"].value as? String ?? ""
+        XCTAssertGreaterThan(Int(calories) ?? 0, 100, "The totals filled the form")
+        app.buttons["saveMeal"].tap()
+        XCTAssertTrue(app.buttons["saveMeal"].waitForNonExistence(timeout: 10), "Logged")
+    }
+}

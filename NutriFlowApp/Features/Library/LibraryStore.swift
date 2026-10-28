@@ -85,7 +85,7 @@ final class LibraryStore {
         case .meal:
             var nutrition = item.fallbackNutrition
             if let food = try? await session.api.searchFoods(item.foodName).items.first {
-                nutrition = food.portions.nutrition(for: food.portions.defaultPortion)
+                nutrition = food.portions.nutrition(for: food.portions.defaultPortion())
             }
             let meal = NewMeal(date: noon, mealType: item.mealType, foodName: item.foodName,
                                calories: nutrition.calories.rounded(), protein: nutrition.protein.rounded(),

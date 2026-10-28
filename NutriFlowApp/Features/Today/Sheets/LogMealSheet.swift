@@ -1,11 +1,15 @@
 import SwiftUI
 
-/// Log a meal: one of your usual foods again, a barcode, a USDA search, or your own numbers.
+/// Log a meal: one of your usual foods again, a barcode, a USDA search, a description in your
+/// own words, or your own numbers.
 struct LogMealSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The foods logged most often, newest version of each.
     let usualFoods: [Meal]
+    /// What is left of today's calories and protein, for "fits your day".
+    let left: Nutrition
     let search: (String) async throws -> SearchResults<FoodResult>
+    let estimate: (String) async throws -> MealEstimate
     /// Closes this sheet and opens the barcode scanner.
     let onScan: () -> Void
     let onSave: (NewMeal) async throws -> Void
@@ -18,16 +22,22 @@ struct LogMealSheet: View {
     @State private var fats = ""
     @State private var day = Date.now
     @State private var picked: FoodResult?
-    @State private var portion = Portion(mode: .amount)
+    @State private var portion = Portion(unit: .gram, quantity: 100)
+    @State private var describing = false
+    /// The name an estimate filled in, while the form still shows it.
+    @State private var describedFrom: String?
     @State private var isSaving = false
     @State private var errorMessage: String?
 
     /// Starts on `initialKind` (from a meal's "+"), or the meal that fits the time of day.
-    init(initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal],
+    init(initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal], left: Nutrition,
          search: @escaping (String) async throws -> SearchResults<FoodResult>,
+         estimate: @escaping (String) async throws -> MealEstimate,
          onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void) {
         self.usualFoods = usualFoods
+        self.left = left
         self.search = search
+        self.estimate = estimate
         self.onScan = onScan
         self.onSave = onSave
         _mealType = State(initialValue: initialKind ?? .forHour(Calendar.current.component(.hour, from: .now)))
@@ -43,16 +53,23 @@ struct LogMealSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Log a meal", detail: "Search a food, scan it, or type what you ate.") {
+        SheetScaffold(title: "Log a meal", detail: "Search a food, scan it, or describe it in your own words.") {
             VStack(alignment: .leading, spacing: 20) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
 
-                Button(action: onScan) {
-                    Label("Scan a barcode", systemImage: "barcode.viewfinder")
+                HStack(spacing: 10) {
+                    Button(action: onScan) {
+                        Label("Scan", systemImage: "barcode.viewfinder")
+                    }
+                    .buttonStyle(OutlineButtonStyle())
+                    Button { describing = true } label: {
+                        Label("Describe it", systemImage: "text.bubble")
+                    }
+                    .buttonStyle(OutlineButtonStyle())
+                    .accessibilityIdentifier("describeMeal")
                 }
-                .buttonStyle(OutlineButtonStyle())
 
                 SearchPicker(
                     label: "Food",
@@ -64,8 +81,9 @@ struct LogMealSheet: View {
                     FoodResultRow(food: food)
                 } onPick: { food in
                     picked = food
-                    portion = food.portions.defaultPortion
+                    portion = food.portions.defaultPortion()
                     fill(with: food.portions.nutrition(for: portion))
+                    describedFrom = nil
                 }
 
                 if showsUsualFoods {
@@ -75,7 +93,8 @@ struct LogMealSheet: View {
 
                 if let picked {
                     VStack(alignment: .leading, spacing: 8) {
-                        PortionPicker(portions: picked.portions, portion: $portion)
+                        PortionPicker(portions: picked.portions, portion: $portion,
+                                      left: DayKey(day) == DayKey(.now) ? left : nil)
                         Text("Values filled from USDA. Adjust them if your portion is different.")
                             .font(.nfCaption)
                             .foregroundStyle(.inkMuted)
@@ -97,9 +116,24 @@ struct LogMealSheet: View {
                     }
                 }
 
+                if describedFrom != nil, describedFrom == foodName {
+                    Text("Estimated from your description. Change any number that looks off before logging.")
+                        .font(.nfCaption)
+                        .foregroundStyle(.inkMuted)
+                        .transition(.nfArrive)
+                }
+
                 DayPicker(day: $day, allowsFuture: true)
             }
             .animation(.nfBase, value: picked)
+            .sheet(isPresented: $describing) {
+                DescribeMealSheet(estimate: estimate) { name, nutrition in
+                    picked = nil
+                    foodName = name
+                    fill(with: nutrition)
+                    describedFrom = name
+                }
+            }
             .animation(.nfBase, value: showsUsualFoods)
             .errorFeedback(errorMessage)
             .onChange(of: foodName) {
@@ -236,13 +270,13 @@ private struct FoodResultRow: View {
             }
             Spacer(minLength: 8)
             // Per serving when the label has one, otherwise per 100 g, and say which.
-            let portion = food.portions.defaultPortion
+            let portion = food.portions.defaultPortion()
             let nutrition = food.portions.nutrition(for: portion)
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(Int(nutrition.calories.rounded())) kcal")
                     .font(.nfLabel)
                     .foregroundStyle(.ink)
-                Text("\(nutrition.protein.fieldText) g protein, \(food.portions.describe(portion))")
+                Text("\(nutrition.protein.fieldText) g protein, \(portion.description)")
                     .font(.nfCaption)
                     .foregroundStyle(Flow.fuel.text)
             }

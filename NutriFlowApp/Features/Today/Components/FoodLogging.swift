@@ -37,7 +37,9 @@ private struct FoodLoggingModifier: ViewModifier {
                     initialKind: request.kind,
                     initialDay: request.day,
                     usualFoods: UsualFoods.from(store.meals),
+                    left: leftToday,
                     search: { try await session.api.searchFoods($0) },
+                    estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },
                     onScan: { next = .scanner; entry = nil },
                     onSave: { try await store.log($0); onSaved() }
                 )
@@ -45,6 +47,7 @@ private struct FoodLoggingModifier: ViewModifier {
             .fullScreenCover(isPresented: scannerShown, onDismiss: openNext) {
                 ScanView(
                     lookUp: { try await session.api.lookUpBarcode($0) },
+                    left: leftToday,
                     fit: { food in
                         let summary = store.summary(goals: user.goals)
                         return FoodFit(adding: food, to: summary,
@@ -54,6 +57,14 @@ private struct FoodLoggingModifier: ViewModifier {
                     onTypeInstead: { next = .form(nil, on: nil); entry = nil }
                 )
             }
+    }
+
+    /// Today's calories and protein still to go, against today's targets.
+    private var leftToday: Nutrition {
+        let summary = store.summary(goals: user.goals)
+        let targets = FuelTargets.today(goals: user.goals, level: summary.readiness.level)
+        return Nutrition(calories: max(0, Double(targets.calories) - summary.calories),
+                         protein: max(0, Double(targets.protein) - summary.protein), carbs: 0, fats: 0)
     }
 
     private var formRequest: Binding<FormRequest?> {

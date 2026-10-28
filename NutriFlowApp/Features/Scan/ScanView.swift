@@ -15,6 +15,8 @@ struct ScanView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     let lookUp: (String) async throws -> BarcodeFood
+    /// What is left of today's calories and protein, for "fits your day".
+    let left: Nutrition
     let fit: (Nutrition) -> FoodFit
     let onSave: (NewMeal) async throws -> Void
     /// Closes the scanner and opens the meal form, for foods the databases don't know.
@@ -23,7 +25,7 @@ struct ScanView: View {
     @State private var stage = Stage.starting
     @State private var camera = BarcodeScanner.Availability.ready
     @State private var typedCode = ""
-    @State private var portion = Portion(mode: .servings)
+    @State private var portion = Portion(unit: .gram, quantity: 100)
     @State private var mealType = Meal.Kind.forHour(Calendar.current.component(.hour, from: .now))
     @State private var isSaving = false
     @State private var errorMessage: String?
@@ -166,7 +168,7 @@ struct ScanView: View {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
-                PortionPicker(portions: portions, portion: $portion)
+                PortionPicker(portions: portions, portion: $portion, left: left)
                 MacroStrip(nutrition: nutrition)
                 FoodFitCard(fit: fit(nutrition))
                 ChoiceBar(label: "Meal", options: Meal.Kind.allCases, selection: $mealType)
@@ -183,7 +185,7 @@ struct ScanView: View {
             Button {
                 save(food, nutrition: nutrition)
             } label: {
-                if isSaving { ProgressView().tint(.onInk) } else { Text("Log \(portions.describe(portion))") }
+                if isSaving { ProgressView().tint(.onInk) } else { Text("Log \(portion.description)") }
             }
             .buttonStyle(InkButtonStyle())
             .disabled(isSaving || nutrition.calories <= 0)
@@ -213,7 +215,7 @@ struct ScanView: View {
         Task {
             do {
                 let food = try await lookUp(code)
-                portion = food.portions.defaultPortion
+                portion = food.portions.defaultPortion()
                 stage = .found(food)
             } catch {
                 stage = .notFound((error as? APIError)?.message ?? APIError.genericMessage)
