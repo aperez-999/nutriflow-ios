@@ -19,10 +19,14 @@ struct RootView: View {
     }
 }
 
-/// The four tabs, and the stores behind them for as long as the account stays signed in.
+/// The five tabs, and the stores behind them for as long as the account stays signed in.
+/// Every store opens on this phone's cached copy and refreshes in the background, all at once,
+/// so the app opens on your day and switching tabs never waits.
 private struct SignedInView: View {
-    enum Tab: Hashable { case today, fuel, coach, library }
+    enum Tab: Hashable { case today, fuel, coach, library, me }
 
+    @Environment(SessionStore.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
     let user: User
     @State private var today: TodayStore
     @State private var library: LibraryStore
@@ -31,10 +35,11 @@ private struct SignedInView: View {
 
     init(session: SessionStore, user: User) {
         self.user = user
-        let library = LibraryStore(session: session)
-        _today = State(initialValue: TodayStore(session: session))
+        let cache = DiskCache.forAccount(user.id)
+        let library = LibraryStore(session: session, cache: cache)
+        _today = State(initialValue: TodayStore(session: session, cache: cache))
         _library = State(initialValue: library)
-        _coach = State(initialValue: CoachStore(session: session, library: library))
+        _coach = State(initialValue: CoachStore(session: session, library: library, cache: cache))
     }
 
     var body: some View {
@@ -48,37 +53,30 @@ private struct SignedInView: View {
             CoachView(user: user)
                 .tabItem { Label("Coach", systemImage: "bubble.left.and.text.bubble.right") }
                 .tag(Tab.coach)
-            LibraryView(user: user)
+            LibraryView()
                 .tabItem { Label("Library", systemImage: "books.vertical") }
                 .tag(Tab.library)
+            MeView(user: user)
+                .tabItem { Label("Me", systemImage: "person.crop.circle") }
+                .tag(Tab.me)
         }
         .tint(.ink)
         .environment(today)
         .environment(library)
         .environment(coach)
         .sensoryFeedback(.selection, trigger: tab)
-    }
-}
-
-/// The account menu every tab shows at the top right: who is signed in, and signing out.
-struct AccountMenu: ToolbarContent {
-    @Environment(SessionStore.self) private var session
-    let user: User
-    var extraItems: [(title: String, systemImage: String, action: () -> Void)] = []
-
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("Account", systemImage: "person.crop.circle") {
-                Text(user.email)
-                ForEach(extraItems.indices, id: \.self) { index in
-                    let item = extraItems[index]
-                    Button(item.title, systemImage: item.systemImage, action: item.action)
-                }
-                Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                    session.signOut()
-                }
-            }
-            .tint(.ink)
+        .task { await refreshAll() }
+        .onChange(of: scenePhase) { _, phase in
+            // Back after a while (or on a new day): bring everything up to date.
+            if phase == .active { Task { await today.refreshIfStale() } }
         }
+    }
+
+    private func refreshAll() async {
+        async let account: Void = session.refreshUser()
+        async let logs: Void = today.load()
+        async let plans: Void = library.load()
+        async let conversations: Void = coach.load()
+        _ = await (account, logs, plans, conversations)
     }
 }

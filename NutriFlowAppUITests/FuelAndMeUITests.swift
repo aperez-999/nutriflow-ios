@@ -1,0 +1,86 @@
+import XCTest
+
+/// Fuel's days and exact targets, and the Me tab, against a test backend.
+final class FuelAndMeUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor func testPastDaysAndExactTargets() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Days")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+        app.tabBars.buttons["Fuel"].tap()
+
+        // Yesterday: add a dinner, then log it again today from its menu.
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
+        app.buttons[yesterday.formatted(date: .complete, time: .omitted)].tap()
+        XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
+        app.buttons["Add to dinner"].tap()
+        app.type("Pasta bake\n", into: app.textFields["search"])
+        app.type("700", into: app.textFields["calories"])
+        app.buttons["saveMeal"].tap()
+        XCTAssertTrue(app.staticTexts["Pasta bake"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "700 kcal eaten.").exists)
+
+        app.buttons["More for Pasta bake"].tap()
+        app.buttons["Log again today"].tap()
+        app.buttons["jumpToToday"].tap()
+        XCTAssertTrue(app.staticTexts["Pasta bake"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "kcal left.").exists)
+
+        // An exact protein target, typed.
+        app.buttons["Edit targets"].tap()
+        app.buttons["Custom"].tap()
+        app.clearAndType("175", into: app.textFields["Protein"])
+        app.buttons["saveTargets"].tap()
+        XCTAssertTrue(app.text(containing: "0 of 175 g").waitForExistence(timeout: 10))
+    }
+
+    @MainActor func testMeTabAccountAndDeletion() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Me")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.staticTexts[email].waitForExistence(timeout: 5))
+
+        // Rename.
+        app.buttons["Name and email"].tap()
+        app.clearAndType("\(name) R", into: app.textFields["profileName"])
+        app.buttons["saveProfile"].tap()
+        XCTAssertTrue(app.staticTexts["\(name) R"].waitForExistence(timeout: 10))
+
+        // A wrong current password is refused without signing out.
+        app.buttons["Password"].tap()
+        // Return moves to the next field, and saves from the last one.
+        app.type("not-it\n", into: app.secureTextFields["currentPassword"])
+        app.typeText("newsecret1\n")
+        app.typeText("newsecret1\n")
+        XCTAssertTrue(app.staticTexts["Current password is incorrect"].waitForExistence(timeout: 10))
+        app.buttons["Close"].firstMatch.tap()
+
+        // Appearance switches at once.
+        app.buttons["Dark"].tap()
+        XCTAssertTrue(app.buttons["Dark"].isSelected)
+        app.buttons["Device"].tap()
+
+        // Deleting the account ends at the welcome screen, and the login is gone.
+        app.scrollTo(app.buttons["Delete account"]).tap()
+        app.type("secret12", into: app.secureTextFields["deletePassword"])
+        app.buttons["confirmDelete"].tap()
+        XCTAssertTrue(app.buttons["Create account"].waitForExistence(timeout: 15))
+        app.buttons["Log in"].tap()
+        app.type(email, into: app.textFields["email"])
+        app.type("secret12", into: app.secureTextFields["password"])
+        app.buttons["Log in"].tap()
+        XCTAssertTrue(app.staticTexts["Invalid email or password"].waitForExistence(timeout: 10))
+    }
+}

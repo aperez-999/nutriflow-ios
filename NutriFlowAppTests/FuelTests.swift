@@ -92,3 +92,104 @@ struct GoalsDecodingTests {
         #expect(object["fuelFollowsVerdict"] as? Bool == true)
     }
 }
+
+struct FuelAdviceTests {
+    let targets = FuelTargets(calories: 2200, protein: 160, carbs: 250, fats: 70)
+
+    @Test func anEmptyDayStartsWithTheMealOfTheHour() {
+        #expect(FuelAdvice.next(eaten: .zero, targets: targets, level: .moderate, hour: 8)
+                == "Start with breakfast: around 40 g of protein keeps you on pace for the day.")
+    }
+
+    @Test func proteinShortfallComesFirst() {
+        let eaten = Nutrition(calories: 900, protein: 40, carbs: 100, fats: 30)
+        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .moderate, hour: 13)
+                == "Still 120 g of protein to go: make your next meal protein-first. Split it over your next two meals.")
+    }
+
+    @Test func pushDaysPointAtCarbs() {
+        let eaten = Nutrition(calories: 1500, protein: 150, carbs: 120, fats: 50)
+        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 15).hasPrefix("Push day: 130 g of carbs left"))
+    }
+
+    @Test func overAndOnTarget() {
+        #expect(FuelAdvice.next(eaten: Nutrition(calories: 2500, protein: 170, carbs: 300, fats: 80), targets: targets, level: .moderate, hour: 20)
+                .hasPrefix("You’re past today’s calories."))
+        #expect(FuelAdvice.next(eaten: Nutrition(calories: 2150, protein: 158, carbs: 245, fats: 69), targets: targets, level: .moderate, hour: 20)
+                == "You’re on target for today. Nothing more needed.")
+    }
+}
+
+struct VerdictPercentTests {
+    @Test func usesTheAccountsOwnPercentages() {
+        let goals = User.Goals(dailyCalories: 2200, dailyProtein: 160, weeklyWorkouts: 4, dailyCarbs: 250, dailyFats: 70,
+                               pushCarbBoost: 30, recoveryCarbCut: 10)
+        #expect(FuelTargets.today(goals: goals, level: .high).carbs == 325)
+        #expect(FuelTargets.today(goals: goals, level: .low).carbs == 225)
+        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day: 25 g fewer carbs. Protein stays the same to help you recover.")
+    }
+
+    @Test func olderAccountsGetTheDefaults() throws {
+        let json = #"{"dailyCalories":2000,"dailyProtein":150,"weeklyWorkouts":5}"#
+        let goals = try JSONDecoder().decode(User.Goals.self, from: Data(json.utf8))
+        #expect(goals.pushCarbBoost == 20)
+        #expect(goals.recoveryCarbCut == 15)
+    }
+}
+
+struct PlannedMealsTests {
+    @Test func tomorrowsMealsDontCountToday() {
+        let now = date("2026-10-27T18:00:00.000Z")
+        let summary = DaySummary(
+            meals: [meal("2026-10-27T16:00:00.000Z", calories: 500), meal("2026-10-28T16:00:00.000Z", calories: 900)],
+            workouts: [], checkIns: [], goals: goals, now: now, calendar: newYork
+        )
+        #expect(summary.calories == 500)
+        #expect(summary.readiness.factors.todayMeals == 1)
+        #expect(summary.readiness.factors.averageCalories == 500)
+    }
+}
+
+struct DiskCacheTests {
+    let cache = DiskCache(directory: FileManager.default.temporaryDirectory.appending(path: "cache-tests-\(UUID().uuidString)"))
+    let vault = KeychainItem(service: "perezdev.NutriFlowApp.tests.\(UUID().uuidString)")
+    let defaults = UserDefaults(suiteName: "DiskCacheTests.\(UUID().uuidString)")!
+
+    @Test func savesAndLoadsWithDates() {
+        defer { cache.clear() }
+        let meals = [meal("2026-10-27T16:00:00.000Z", calories: 640, protein: 38.5, id: "m1")]
+        cache.save(meals, "meals")
+        #expect(cache.load([Meal].self, "meals") == meals)
+        #expect(cache.load([Meal].self, "workouts") == nil)
+        cache.clear()
+        #expect(cache.load([Meal].self, "meals") == nil)
+    }
+
+    /// The next launch opens on what the last one loaded, before the network answers.
+    @Test func aStoreOpensOnTheCachedLogs() async throws {
+        defer { cache.clear(); vault.delete() }
+        try vault.write(JSONEncoder().encode(Session(token: token(expiringAt: .now.addingTimeInterval(3600)), user: sam)))
+        let server = StubServer { request in
+            switch request.url?.path() {
+            case "/api/diets": (200, Data("[\(TodayStoreTests.mealJSON)]".utf8))
+            default: (200, Data("[]".utf8))
+            }
+        }
+        let session = SessionStore(api: server.client, vault: vault, defaults: defaults)
+        await TodayStore(session: session, cache: cache).load()
+
+        let reopened = TodayStore(session: SessionStore(api: StubServer(status: 500, json: "{}").client, vault: vault, defaults: defaults),
+                                  cache: cache)
+
+        #expect(reopened.phase == .loaded)
+        #expect(reopened.meals.map(\.foodName) == ["Rice bowl"])
+    }
+
+    @Test func plansAndConversationsRoundTrip() throws {
+        defer { cache.clear() }
+        let sessions = try #require(PlanParser.trainingSessions(in: planReply))
+        let plan = SavedPlan.new(kind: .training, title: "Week", items: sessions)
+        cache.save([plan], "plans")
+        #expect(cache.load([SavedPlan].self, "plans")?.first?.items == plan.items)
+    }
+}

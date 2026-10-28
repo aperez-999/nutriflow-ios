@@ -13,13 +13,21 @@ final class LibraryStore {
 
     private(set) var phase: Phase = .loading
     /// Newest first.
-    private(set) var plans: [SavedPlan] = []
-    private(set) var exercises: ExerciseLibrary?
+    private(set) var plans: [SavedPlan] = [] { didSet { cache?.save(plans, "plans") } }
+    private(set) var exercises: ExerciseLibrary? { didSet { if let exercises { cache?.save(exercises, "exercises") } } }
 
     private let session: SessionStore
+    private let cache: DiskCache?
 
-    init(session: SessionStore) {
+    /// With a cache, opens on the last plans and exercises loaded.
+    init(session: SessionStore, cache: DiskCache? = nil) {
         self.session = session
+        self.cache = cache
+        if let cache, let plans = cache.load([SavedPlan].self, "plans") {
+            self.plans = plans
+            exercises = cache.load(ExerciseLibrary.self, "exercises")
+            phase = .loaded
+        }
     }
 
     func plans(of kind: SavedPlan.Kind) -> [SavedPlan] {

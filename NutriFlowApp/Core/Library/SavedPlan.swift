@@ -3,7 +3,7 @@ import Foundation
 /// A training or meal plan the coach built, saved on the account so the website sees it too.
 /// Items keep every field the server sent (the website stores some the app doesn't show), and
 /// the app only changes the ones it owns, such as marking an item logged.
-struct SavedPlan: Identifiable, Equatable {
+struct SavedPlan: Codable, Identifiable, Equatable {
     enum Kind: String, Codable {
         case training, meal
     }
@@ -28,8 +28,21 @@ struct SavedPlan: Identifiable, Equatable {
 }
 
 /// One session of a training plan, or one meal of a meal plan.
-struct PlanItem: Equatable {
+struct PlanItem: Codable, Equatable {
     var fields: [String: JSONValue]
+
+    init(fields: [String: JSONValue]) {
+        self.fields = fields
+    }
+
+    init(from decoder: any Decoder) throws {
+        fields = try decoder.singleValueContainer().decode([String: JSONValue].self)
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(fields)
+    }
 
     var isCompleted: Bool { fields["completedRecordId"]?.string != nil }
 

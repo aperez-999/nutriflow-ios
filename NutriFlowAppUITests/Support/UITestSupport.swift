@@ -23,7 +23,7 @@ extension XCUIApplication {
         type(password, into: secureTextFields["password"])
         type(password, into: secureTextFields["confirmPassword"])
         buttons["Create account"].tap()
-        XCTAssertTrue(buttons["Account"].waitForExistence(timeout: 15), "Signed in")
+        XCTAssertTrue(tabBars.buttons["Today"].waitForExistence(timeout: 15), "Signed in")
     }
 
     @MainActor func type(_ text: String, into field: XCUIElement) {
@@ -43,6 +43,19 @@ extension XCUIApplication {
         let current = (field.value as? String) ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(current.count, 20)))
         field.typeText(text)
+    }
+
+    /// Signs out from the Me tab.
+    @MainActor func signOut() {
+        tabBars.buttons["Me"].tap()
+        scrollTo(buttons["Sign out"]).tap()
+    }
+
+    /// Scrolls down until `element` can be tapped, a few swipes at most.
+    @MainActor @discardableResult func scrollTo(_ element: XCUIElement) -> XCUIElement {
+        XCTAssertTrue(element.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !element.isHittable { swipeUp() }
+        return element
     }
 
     /// Any text containing `fragment`, for labels that combine several values.

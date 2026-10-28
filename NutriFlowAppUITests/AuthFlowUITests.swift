@@ -40,8 +40,7 @@ final class AuthFlowUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "\(name).").waitForExistence(timeout: 15))
 
         // Sign out: log in greets the account by name with its email filled in.
-        app.buttons["Account"].tap()
-        app.buttons["Sign out"].tap()
+        app.signOut()
         XCTAssertTrue(app.staticTexts["Welcome back, \(name)."].waitForExistence(timeout: 5))
         XCTAssertEqual(app.textFields["email"].value as? String, email)
 
@@ -52,17 +51,16 @@ final class AuthFlowUITests: XCTestCase {
 
         app.clearAndType("secret12", into: app.secureTextFields["password"])
         app.buttons["Log in"].tap()
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 10))
 
         // Relaunching keeps the session (it is in the Keychain).
         app.launchArguments = []
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
 
         // Someone else can't take the same name; the form says so at the name field.
-        app.buttons["Account"].tap()
-        app.buttons["Sign out"].tap()
+        app.signOut()
         app.buttons["Create an account"].tap()
         app.type(name, into: app.textFields["name"])
         app.type("other-\(email)", into: app.textFields["email"])

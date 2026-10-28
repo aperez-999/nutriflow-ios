@@ -35,6 +35,22 @@ struct APIClient {
         body: (any Encodable)? = nil,
         token: String? = nil
     ) async throws -> Response {
+        let data = try await data(method, path, query: query, body: body, token: token)
+        do {
+            return try Self.decoder.decode(Response.self, from: data)
+        } catch {
+            throw APIError.invalidResponse
+        }
+    }
+
+    /// The raw body of a successful answer, for responses that aren't decoded (a download).
+    func data(
+        _ method: String,
+        _ path: String,
+        query: [URLQueryItem] = [],
+        body: (any Encodable)? = nil,
+        token: String? = nil
+    ) async throws -> Data {
         var url = baseURL.appending(path: path)
         if !query.isEmpty { url.append(queryItems: query) }
         var request = URLRequest(url: url, timeoutInterval: 30)
@@ -60,10 +76,6 @@ struct APIClient {
         guard (200..<300).contains(http.statusCode) else {
             throw APIError(status: http.statusCode, body: data)
         }
-        do {
-            return try Self.decoder.decode(Response.self, from: data)
-        } catch {
-            throw APIError.invalidResponse
-        }
+        return data
     }
 }

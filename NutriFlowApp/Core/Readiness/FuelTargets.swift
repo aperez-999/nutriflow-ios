@@ -3,8 +3,8 @@ import Foundation
 /// Calorie and macro targets, and how the day's verdict moves them.
 ///
 /// The twist on fixed targets: fuel follows the day. On a push day there are more carbs to
-/// train on; on a recovery day fewer, since less is burned. Protein and fat stay put, because
-/// recovery needs protein either way.
+/// train on; on a recovery day fewer, since less is burned (by percentages the user picks).
+/// Protein and fat stay put, because recovery needs protein either way.
 struct FuelTargets: Equatable {
     var calories: Int
     var protein: Int
@@ -32,12 +32,12 @@ struct FuelTargets: Equatable {
     /// Calories the macros add up to (4 per gram of protein and carbs, 9 per gram of fat).
     var macroCalories: Int { protein * 4 + carbs * 4 + fats * 9 }
 
-    /// Today's targets: on a push day 20% more carbs, on a recovery day 15% fewer.
-    func adjusted(for level: Readiness.Level) -> FuelTargets {
+    /// Today's targets: on a push day `boost` percent more carbs, on a recovery day `cut` fewer.
+    func adjusted(for level: Readiness.Level, boost: Int = 20, cut: Int = 15) -> FuelTargets {
         let factor = switch level {
-        case .high: 1.2
+        case .high: 1 + Double(boost) / 100
         case .moderate: 1.0
-        case .low: 0.85
+        case .low: 1 - Double(cut) / 100
         }
         let change = Int((Double(carbs) * factor).rounded()) - carbs
         return FuelTargets(calories: calories + change * 4, protein: protein, carbs: carbs + change, fats: fats)
@@ -46,13 +46,13 @@ struct FuelTargets: Equatable {
     /// Today's targets for an account: adjusted to the verdict when the account wants that.
     static func today(goals: User.Goals, level: Readiness.Level) -> FuelTargets {
         let base = FuelTargets(goals: goals)
-        return goals.fuelFollowsVerdict ? base.adjusted(for: level) : base
+        return goals.fuelFollowsVerdict ? base.adjusted(for: level, boost: goals.pushCarbBoost, cut: goals.recoveryCarbCut) : base
     }
 
     /// What the verdict did to today's carbs, in a sentence; nil when nothing changed.
     static func note(goals: User.Goals, level: Readiness.Level) -> String? {
         guard goals.fuelFollowsVerdict else { return nil }
-        let change = FuelTargets(goals: goals).adjusted(for: level).carbs - FuelTargets(goals: goals).carbs
+        let change = today(goals: goals, level: level).carbs - FuelTargets(goals: goals).carbs
         switch level {
         case .high where change > 0:
             return "Push day: \(change) g more carbs to train on. Protein and fat stay the same."
@@ -124,5 +124,35 @@ struct FuelDay: Equatable {
     /// Calories and protein for each of the 7 days ending on `day`, oldest first.
     static func week(meals: [Meal], ending day: DayKey, calendar: Calendar = .current) -> [FuelDay] {
         (0..<7).reversed().map { FuelDay(meals: meals, day: day.adding(days: -$0, calendar: calendar), calendar: calendar) }
+    }
+}
+
+/// What to eat next, in one sentence, from what is left of today's targets. The point of Fuel
+/// is that you always know the next step, without reading numbers.
+enum FuelAdvice {
+    static func next(eaten: Nutrition, targets: FuelTargets, level: Readiness.Level, hour: Int) -> String {
+        let caloriesLeft = targets.calories - Int(eaten.calories.rounded())
+        let proteinLeft = targets.protein - Int(eaten.protein.rounded())
+        let carbsLeft = targets.carbs - Int(eaten.carbs.rounded())
+
+        if eaten.calories == 0 {
+            let meal = Meal.Kind.forHour(hour).rawValue.lowercased()
+            let share = Int((Double(targets.protein) / 4).rounded())
+            return "Start with \(meal): around \(share) g of protein keeps you on pace for the day."
+        }
+        if caloriesLeft < -100 {
+            return "You’re past today’s calories. If you’re still hungry, lean on vegetables and protein."
+        }
+        if proteinLeft >= 25 {
+            let perMeal = caloriesLeft > 900 ? " Split it over your next two meals." : ""
+            return "Still \(proteinLeft) g of protein to go: make your next meal protein-first.\(perMeal)"
+        }
+        if level == .high, carbsLeft >= 40 {
+            return "Push day: \(carbsLeft) g of carbs left to fuel your session. Rice, oats, fruit or bread."
+        }
+        if caloriesLeft >= 300 {
+            return "\(caloriesLeft.formatted()) kcal left. A balanced meal finishes the day well."
+        }
+        return "You’re on target for today. Nothing more needed."
     }
 }

@@ -56,9 +56,11 @@ NutriFlowApp/
 │   ├── Coach/     # Conversations, the coach's quick actions, and reading its plans
 │   ├── Library/   # Saved plans
 │   ├── Logs/      # Meals, workouts, check-ins, day keys, nutrition and portions, usual foods
-│   └── Readiness/ # Readiness, the day summary, fuel targets, and how a food fits the day
+│   ├── Readiness/ # Readiness, the day summary, fuel targets and advice, how a food fits the day
+│   ├── Settings/  # Appearance and the check-in reminder (kept on the phone)
+│   └── Store/     # The on-phone cache of the account's data
 ├── Design/        # Colors (Assets.xcassets), type, motion, components, controls, sheets
-├── Features/      # One folder per tab or flow: Auth, Today, Fuel, Coach, Library, Scan
+├── Features/      # One folder per tab or flow: Auth, Today, Fuel, Coach, Library, Me, Scan
 └── Resources/     # Fonts (Big Shoulders, Schibsted Grotesk; SIL Open Font License)
 NutriFlowAppTests/     # Swift Testing: API, session, readiness parity, Today, food, fuel, coach
 NutriFlowAppUITests/   # XCTest UI tests: sign-in, a first day, barcode to log, Fuel, coach to Library
@@ -78,5 +80,6 @@ turns the movement off.
 
 - Views stay thin: networking lives in `Core/API`, state in stores (`@Observable`).
 - Everything runs on the main actor by default (Swift 6); only test doubles opt out.
-- Secrets never go in `UserDefaults`: the session token is in the Keychain.
+- Secrets never go in `UserDefaults`: the session token is in the Keychain. The cache of the
+  account's data (Caches folder, file protection on) is deleted when the account signs out.
 - New screens use the `Design/` components and tokens rather than raw colors or system fonts.

@@ -12,17 +12,35 @@ final class TodayStore {
     }
 
     private(set) var phase: Phase = .loading
-    private(set) var meals: [Meal] = []
-    private(set) var workouts: [Workout] = []
+    private(set) var meals: [Meal] = [] { didSet { cache?.save(meals, "meals") } }
+    private(set) var workouts: [Workout] = [] { didSet { cache?.save(workouts, "workouts") } }
     /// Newest first.
-    private(set) var checkIns: [CheckIn] = []
+    private(set) var checkIns: [CheckIn] = [] { didSet { cache?.save(checkIns, "checkIns") } }
 
     private let session: SessionStore
+    private let cache: DiskCache?
     private let clock: () -> Date
+    private var loadedAt: Date?
 
-    init(session: SessionStore, clock: @escaping () -> Date = { .now }) {
+    /// With a cache, opens on the last logs loaded, so Today shows at once.
+    init(session: SessionStore, cache: DiskCache? = nil, clock: @escaping () -> Date = { .now }) {
         self.session = session
+        self.cache = cache
         self.clock = clock
+        if let cache, let meals = cache.load([Meal].self, "meals"), let workouts = cache.load([Workout].self, "workouts") {
+            self.meals = meals
+            self.workouts = workouts
+            checkIns = cache.load([CheckIn].self, "checkIns") ?? []
+            phase = .loaded
+        }
+    }
+
+    /// Reloads when the logs are a few minutes old or the day has changed since.
+    func refreshIfStale() async {
+        guard let loadedAt, clock().timeIntervalSince(loadedAt) < 300, DayKey(loadedAt) == DayKey(clock()) else {
+            await load()
+            return
+        }
     }
 
     func summary(goals: User.Goals) -> DaySummary {
@@ -42,6 +60,7 @@ final class TodayStore {
             async let checkIns = session.authorized { try await $0.checkIns(limit: 30, token: $1) }
             (self.meals, self.workouts, self.checkIns) = try await (meals, workouts, checkIns)
             phase = .loaded
+            loadedAt = clock()
         } catch {
             // Keep showing what we have; only an empty screen turns into an error.
             if phase != .loaded {

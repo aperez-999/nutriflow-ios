@@ -66,18 +66,55 @@ final class SessionStore {
         self.session = session
     }
 
+    /// Picks up changes made elsewhere (goals edited on the website). Failing quietly is fine:
+    /// the saved account stays until the next try.
+    func refreshUser() async {
+        guard let user = try? await authorized({ try await $0.me(token: $1) }) else { return }
+        update(user)
+    }
+
+    func updateProfile(name: String, email: String) async throws {
+        let user = try await authorized {
+            try await $0.updateProfile(name: name.trimmingCharacters(in: .whitespaces), email: normalized(email), token: $1)
+        }
+        update(user)
+        let account = RememberedAccount(name: user.username, email: user.email)
+        account.save(to: defaults)
+        remembered = account
+    }
+
+    func changePassword(current: String, new: String) async throws {
+        try await authorized { try await $0.changePassword(current: current, new: new, token: $1) }
+    }
+
+    func exportData() async throws -> Data {
+        try await authorized { try await $0.exportData(token: $1) }
+    }
+
+    /// Deletes the account on the server, then everything about it on this phone.
+    func deleteAccount(password: String) async throws {
+        try await authorized { try await $0.deleteAccount(password: password, token: $1) }
+        forgetRememberedAccount()
+        signOut()
+    }
+
     func signOut() {
-        vault.delete()
-        session = nil
+        clearAccountData()
         sessionEnded = false
     }
 
     private static let endedMessage = "Your session ended. Log in again to continue."
 
     private func endSession() {
+        clearAccountData()
+        sessionEnded = true
+    }
+
+    /// The session and this phone's cached copy of the account's data.
+    private func clearAccountData() {
+        if let id = session?.user.id { DiskCache.forAccount(id).clear() }
         vault.delete()
         session = nil
-        sessionEnded = true
     }
 
     /// "Not you?": stop greeting the last account on this device.

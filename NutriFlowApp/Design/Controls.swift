@@ -141,9 +141,11 @@ struct StepButton: View {
     }
 }
 
-/// Which day a log belongs to: today by default, never the future.
+/// Which day a log belongs to: today by default.
 struct DayPicker: View {
     @Binding var day: Date
+    /// Meals can be planned up to two weeks ahead; workouts are logged when done.
+    var allowsFuture = false
 
     var body: some View {
         HStack {
@@ -151,7 +153,8 @@ struct DayPicker: View {
                 .font(.nfLabel)
                 .foregroundStyle(.ink)
             Spacer()
-            DatePicker("Day", selection: $day, in: ...Date.now, displayedComponents: .date)
+            DatePicker("Day", selection: $day, in: ...(allowsFuture ? Date.now.addingTimeInterval(14 * 86_400) : .now),
+                       displayedComponents: .date)
                 .labelsHidden()
                 .tint(.ink)
         }

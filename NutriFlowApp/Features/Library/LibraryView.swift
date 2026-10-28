@@ -10,7 +10,6 @@ struct LibraryView: View {
     }
 
     @Environment(LibraryStore.self) private var store
-    let user: User
     @State private var section = Section.training
 
     var body: some View {
@@ -52,7 +51,6 @@ struct LibraryView: View {
             }
             .background(.canvas)
             .refreshable { await store.load() }
-            .toolbar { AccountMenu(user: user) }
             .navigationDestination(for: String.self) { id in
                 PlanDetailView(planID: id)
             }
@@ -60,7 +58,6 @@ struct LibraryView: View {
                 ExerciseDetailView(exercise: exercise)
             }
         }
-        .task { if store.phase != .loaded { await store.load() } }
     }
 
     private var subtitle: String {

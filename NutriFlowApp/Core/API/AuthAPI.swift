@@ -8,17 +8,22 @@ struct User: Codable, Equatable {
         /// Grams; nil means "split the rest of the calories" (see `FuelTargets`).
         var dailyCarbs: Int?
         var dailyFats: Int?
-        /// Whether the day's verdict moves the carb target.
+        /// Whether the day's verdict moves the carb target, and by how many percent.
         var fuelFollowsVerdict = true
+        var pushCarbBoost = 20
+        var recoveryCarbCut = 15
 
         init(dailyCalories: Int, dailyProtein: Int, weeklyWorkouts: Int,
-             dailyCarbs: Int? = nil, dailyFats: Int? = nil, fuelFollowsVerdict: Bool = true) {
+             dailyCarbs: Int? = nil, dailyFats: Int? = nil, fuelFollowsVerdict: Bool = true,
+             pushCarbBoost: Int = 20, recoveryCarbCut: Int = 15) {
             self.dailyCalories = dailyCalories
             self.dailyProtein = dailyProtein
             self.weeklyWorkouts = weeklyWorkouts
             self.dailyCarbs = dailyCarbs
             self.dailyFats = dailyFats
             self.fuelFollowsVerdict = fuelFollowsVerdict
+            self.pushCarbBoost = pushCarbBoost
+            self.recoveryCarbCut = recoveryCarbCut
         }
 
         // Sessions saved before carb and fat targets existed don't have them.
@@ -30,6 +35,8 @@ struct User: Codable, Equatable {
             dailyCarbs = try container.decodeIfPresent(Int.self, forKey: .dailyCarbs)
             dailyFats = try container.decodeIfPresent(Int.self, forKey: .dailyFats)
             fuelFollowsVerdict = try container.decodeIfPresent(Bool.self, forKey: .fuelFollowsVerdict) ?? true
+            pushCarbBoost = try container.decodeIfPresent(Int.self, forKey: .pushCarbBoost) ?? 20
+            recoveryCarbCut = try container.decodeIfPresent(Int.self, forKey: .recoveryCarbCut) ?? 15
         }
     }
 
@@ -58,7 +65,8 @@ struct AuthResponse: Decodable {
     }
 }
 
-private struct GoalsResponse: Decodable {
+/// The answers that carry the account: goals, profile and "me".
+private struct UserResponse: Decodable {
     let user: User
 }
 
@@ -85,7 +93,35 @@ extension APIClient {
     }
 
     func updateGoals(_ goals: User.Goals, token: String) async throws -> User {
-        let response: GoalsResponse = try await send("PUT", "api/auth/me/goals", body: goals, token: token)
+        let response: UserResponse = try await send("PUT", "api/auth/me/goals", body: goals, token: token)
         return response.user
+    }
+
+    /// The account as the server has it now (goals may have changed on the website).
+    func me(token: String) async throws -> User {
+        let response: UserResponse = try await send("GET", "api/auth/me", token: token)
+        return response.user
+    }
+
+    func updateProfile(name: String, email: String, token: String) async throws -> User {
+        struct Body: Encodable { let username, email: String }
+        let response: UserResponse = try await send("PUT", "api/auth/me", body: Body(username: name, email: email), token: token)
+        return response.user
+    }
+
+    func changePassword(current: String, new: String, token: String) async throws {
+        struct Body: Encodable { let currentPassword, newPassword: String }
+        let _: EmptyResponse = try await send("PUT", "api/auth/me/password", body: Body(currentPassword: current, newPassword: new), token: token)
+    }
+
+    /// Everything stored for the account, as the JSON file the website downloads.
+    func exportData(token: String) async throws -> Data {
+        try await data("GET", "api/auth/me/export", token: token)
+    }
+
+    /// Deletes the account and everything in it. A wrong password is a 400 with a message.
+    func deleteAccount(password: String, token: String) async throws {
+        struct Body: Encodable { let password: String }
+        let _: EmptyResponse = try await send("DELETE", "api/auth/me", body: Body(password: password), token: token)
     }
 }

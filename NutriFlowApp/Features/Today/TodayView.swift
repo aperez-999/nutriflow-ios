@@ -9,7 +9,6 @@ struct TodayView: View {
 
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var store
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let user: User
 
@@ -51,17 +50,11 @@ struct TodayView: View {
                         .tint(.ink)
                         .disabled(store.phase == .loading)
                 }
-                AccountMenu(user: user, extraItems: [("Training goal", "target", { sheet = .goals })])
             }
             .sheet(item: $sheet) { sheet in
                 sheetView(sheet, summary: summary)
             }
             .foodLogging($foodEntry, user: user) { savedCount += 1 }
-        }
-        .task { await store.load() }
-        .onChange(of: scenePhase) { _, phase in
-            // A new day may have started while the app was in the background.
-            if phase == .active { Task { await store.load() } }
         }
         .sensoryFeedback(.success, trigger: savedCount)
     }
@@ -264,7 +257,11 @@ struct TodayView: View {
                 checkIn: summary.checkIn ?? .starting(on: store.today),
                 isUpdate: summary.checkIn != nil,
                 preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
-                onSave: { try await store.save($0); savedCount += 1 }
+                onSave: {
+                    try await store.save($0)
+                    CheckInReminder.clearDelivered()
+                    savedCount += 1
+                }
             )
         case .workout:
             LogWorkoutSheet(

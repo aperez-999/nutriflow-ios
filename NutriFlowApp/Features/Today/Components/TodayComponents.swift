@@ -122,10 +122,18 @@ struct PlanRow: View {
 
 /// A logged meal or workout in today's list.
 struct LogRow: View {
+    struct Action {
+        let title: String
+        let systemImage: String
+        let run: () -> Void
+    }
+
     let flow: Flow
     let title: String
     let detail: String
     let figure: String
+    /// Another thing to do with the entry, such as logging it again today.
+    var extra: Action?
     let onDelete: () -> Void
 
     var body: some View {
@@ -147,7 +155,7 @@ struct LogRow: View {
                 .font(.nfLabel)
                 .foregroundStyle(.ink)
             Menu {
-                Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+                actions
             } label: {
                 Image(systemName: "ellipsis")
                     .foregroundStyle(.inkMuted)
@@ -158,8 +166,14 @@ struct LogRow: View {
         }
         .padding(.vertical, 6)
         .contentShape(.rect)
-        .contextMenu {
-            Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+        .contextMenu { actions }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        if let extra {
+            Button(extra.title, systemImage: extra.systemImage, action: extra.run)
         }
+        Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
     }
 }

@@ -26,6 +26,9 @@ struct DaySummary: Equatable {
     init(meals: [Meal], workouts: [Workout], checkIns: [CheckIn], goals: User.Goals,
          now: Date = .now, calendar: Calendar = .current) {
         let today = DayKey(now, calendar: calendar)
+        // Meals planned for later days don't count toward today.
+        let meals = meals.filter { DayKey($0.date, calendar: calendar) <= today }
+        let workouts = workouts.filter { DayKey($0.date, calendar: calendar) <= today }
         let checkIn = checkIns.first { $0.dayKey == today }
         let todaysMeals = meals.filter { DayKey($0.date, calendar: calendar) == today }.sorted { $0.date > $1.date }
         let readiness = Readiness(meals: meals, workouts: workouts, checkIn: checkIn, now: now, calendar: calendar)

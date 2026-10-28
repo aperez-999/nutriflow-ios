@@ -14,19 +14,30 @@ final class CoachStore {
 
     private(set) var phase: Phase = .loading
     /// Most recent first. A new, empty conversation is only on this phone until it has a message.
-    private(set) var conversations: [Conversation] = []
+    private(set) var conversations: [Conversation] = [] {
+        didSet { cache?.save(conversations.filter { !$0.messages.isEmpty }, "conversations") }
+    }
     private(set) var activeID: String?
     /// The conversation waiting for a reply, if any.
     private(set) var awaitingReplyIn: String?
 
     private let session: SessionStore
     private let library: LibraryStore
+    private let cache: DiskCache?
     private let clock: () -> Date
 
-    init(session: SessionStore, library: LibraryStore, clock: @escaping () -> Date = { .now }) {
+    /// With a cache, opens on the last conversations loaded.
+    init(session: SessionStore, library: LibraryStore, cache: DiskCache? = nil, clock: @escaping () -> Date = { .now }) {
         self.session = session
         self.library = library
+        self.cache = cache
         self.clock = clock
+        if let cache, let saved = cache.load([Conversation].self, "conversations") {
+            conversations = saved
+            activeID = saved.first?.id
+            if saved.isEmpty { startNew() }
+            phase = .loaded
+        }
     }
 
     var active: Conversation? {

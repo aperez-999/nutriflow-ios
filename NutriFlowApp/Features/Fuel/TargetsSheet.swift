@@ -16,6 +16,8 @@ struct TargetsSheet: View {
     @State private var calories: Int
     @State private var custom: FuelTargets
     @State private var followsVerdict: Bool
+    @State private var pushBoost: Int
+    @State private var recoveryCut: Int
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -33,6 +35,8 @@ struct TargetsSheet: View {
         _calories = State(initialValue: goals.dailyCalories)
         _custom = State(initialValue: current)
         _followsVerdict = State(initialValue: goals.fuelFollowsVerdict)
+        _pushBoost = State(initialValue: goals.pushCarbBoost)
+        _recoveryCut = State(initialValue: goals.recoveryCarbCut)
     }
 
     private var targets: FuelTargets {
@@ -97,19 +101,29 @@ struct TargetsSheet: View {
                 .panel(padding: 16)
                 .animation(.nfBase, value: choice)
 
-                Toggle(isOn: $followsVerdict) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Follow my verdict")
-                            .font(.nfHeadline)
-                            .foregroundStyle(.ink)
-                        Text("20% more carbs on push days, 15% fewer on recovery days. Protein and fat stay the same.")
-                            .font(.nfCaption)
-                            .foregroundStyle(.inkMuted)
-                            .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Toggle(isOn: $followsVerdict) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Follow my verdict")
+                                .font(.nfHeadline)
+                                .foregroundStyle(.ink)
+                            Text("Carbs move with the day: more to train on when you're ready to push, fewer when the day is for recovery. Protein and fat stay the same.")
+                                .font(.nfCaption)
+                                .foregroundStyle(.inkMuted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .tint(Flow.fuel.solid)
+                    .padding(.bottom, 8)
+                    if followsVerdict {
+                        Divider().overlay(Color.border)
+                        GoalStepper(flow: .train, label: "Push days", unit: "% more carbs", value: $pushBoost, range: 0...50, step: 5)
+                        Divider().overlay(Color.border)
+                        GoalStepper(flow: .recover, label: "Recovery days", unit: "% fewer carbs", value: $recoveryCut, range: 0...40, step: 5)
                     }
                 }
-                .tint(Flow.fuel.solid)
                 .panel(padding: 16)
+                .animation(.nfBase, value: followsVerdict)
             }
             .errorFeedback(errorMessage)
         } action: {
@@ -130,6 +144,8 @@ struct TargetsSheet: View {
         updated.dailyCarbs = targets.carbs
         updated.dailyFats = targets.fats
         updated.fuelFollowsVerdict = followsVerdict
+        updated.pushCarbBoost = pushBoost
+        updated.recoveryCarbCut = recoveryCut
         isSaving = true
         errorMessage = nil
         Task {

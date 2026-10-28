@@ -23,7 +23,7 @@ struct LogMealSheet: View {
     @State private var errorMessage: String?
 
     /// Starts on `initialKind` (from a meal's "+"), or the meal that fits the time of day.
-    init(initialKind: Meal.Kind? = nil, usualFoods: [Meal],
+    init(initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal],
          search: @escaping (String) async throws -> SearchResults<FoodResult>,
          onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void) {
         self.usualFoods = usualFoods
@@ -31,6 +31,7 @@ struct LogMealSheet: View {
         self.onScan = onScan
         self.onSave = onSave
         _mealType = State(initialValue: initialKind ?? .forHour(Calendar.current.component(.hour, from: .now)))
+        _day = State(initialValue: initialDay?.storedDate() ?? .now)
     }
 
     private var canSave: Bool {
@@ -96,7 +97,7 @@ struct LogMealSheet: View {
                     }
                 }
 
-                DayPicker(day: $day)
+                DayPicker(day: $day, allowsFuture: true)
             }
             .animation(.nfBase, value: picked)
             .animation(.nfBase, value: showsUsualFoods)

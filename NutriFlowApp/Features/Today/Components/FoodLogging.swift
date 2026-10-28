@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// How a meal gets logged: the meal form (optionally for one meal of the day), or the scanner.
+/// How a meal gets logged: the meal form (optionally for one meal, on one day), or the scanner.
 enum FoodEntry: Equatable {
-    case form(Meal.Kind?)
+    case form(Meal.Kind?, on: DayKey? = nil)
     case scanner
 }
 
@@ -26,7 +26,8 @@ private struct FoodLoggingModifier: ViewModifier {
 
     private struct FormRequest: Identifiable {
         let kind: Meal.Kind?
-        var id: String { kind?.rawValue ?? "any" }
+        let day: DayKey?
+        var id: String { "\(kind?.rawValue ?? "any")-\(day?.rawValue ?? "today")" }
     }
 
     func body(content: Content) -> some View {
@@ -34,6 +35,7 @@ private struct FoodLoggingModifier: ViewModifier {
             .sheet(item: formRequest, onDismiss: openNext) { request in
                 LogMealSheet(
                     initialKind: request.kind,
+                    initialDay: request.day,
                     usualFoods: UsualFoods.from(store.meals),
                     search: { try await session.api.searchFoods($0) },
                     onScan: { next = .scanner; entry = nil },
@@ -49,14 +51,14 @@ private struct FoodLoggingModifier: ViewModifier {
                                        targets: .today(goals: user.goals, level: summary.readiness.level))
                     },
                     onSave: { try await store.log($0); onSaved() },
-                    onTypeInstead: { next = .form(nil); entry = nil }
+                    onTypeInstead: { next = .form(nil, on: nil); entry = nil }
                 )
             }
     }
 
     private var formRequest: Binding<FormRequest?> {
         Binding {
-            if case .form(let kind) = entry { FormRequest(kind: kind) } else { nil }
+            if case .form(let kind, let day) = entry { FormRequest(kind: kind, day: day) } else { nil }
         } set: { request in
             if request == nil, case .form = entry { entry = nil }
         }

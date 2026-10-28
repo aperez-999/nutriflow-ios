@@ -45,13 +45,11 @@ struct CoachView: View {
                     .tint(.ink)
                     .disabled(store.isAwaitingReply)
                 }
-                AccountMenu(user: user)
             }
             .sheet(isPresented: $showingConversations) {
                 ConversationsSheet()
             }
         }
-        .task { if store.phase != .loaded { await store.load() } }
     }
 
     // MARK: Thread
@@ -59,7 +57,7 @@ struct CoachView: View {
     private var thread: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
+                LazyVStack(alignment: .leading, spacing: 26) {
                     if let conversation = store.active, !conversation.messages.isEmpty {
                         ForEach(conversation.messages) { message in
                             MessageView(message: message)
@@ -76,7 +74,8 @@ struct CoachView: View {
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 16)
+                .padding(.top, 20)
+                .padding(.bottom, 12)
                 .animation(.nfBase, value: store.active?.messages.count)
                 .animation(.nfBase, value: store.isAwaitingReply)
             }
@@ -172,17 +171,17 @@ struct ChatText: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .paragraph(let text):
-                    Text(text).font(.nfBody).foregroundStyle(.ink)
+                    Text(text).font(.nfBody).foregroundStyle(.ink).lineSpacing(3)
                 case .heading(let text):
-                    Text(text).font(.nfHeadline).foregroundStyle(.ink)
+                    Text(text).font(.nfHeadline).foregroundStyle(.ink).padding(.top, 4)
                 case .bullet(let marker, let text):
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(marker).font(.nfBody).foregroundStyle(.inkMuted)
-                        Text(text).font(.nfBody).foregroundStyle(.ink)
+                        Text(text).font(.nfBody).foregroundStyle(.ink).lineSpacing(3)
                     }
                 }
             }
@@ -243,29 +242,35 @@ private struct ThinkingIndicator: View {
     }
 }
 
-/// Up to four ways to continue, under the latest reply.
+/// Up to four ways to continue, under the latest reply. They wrap onto new lines, so a long
+/// one is never cut off.
 private struct FollowUps: View {
     let suggestions: [String]
     let onPick: (String) -> Void
 
     var body: some View {
         if !suggestions.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Keep going")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+                FlowLayout(spacing: 8) {
                     ForEach(suggestions, id: \.self) { suggestion in
-                        Button(CoachAction.label(for: suggestion)) { onPick(suggestion) }
-                            .font(.nfLabel)
-                            .foregroundStyle(.ink)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 36)
-                            .background(.surface, in: .capsule)
-                            .overlay(Capsule().strokeBorder(.border))
-                            .buttonStyle(PressableStyle())
+                        Button { onPick(suggestion) } label: {
+                            Text(CoachAction.label(for: suggestion))
+                                .font(.nfLabel)
+                                .foregroundStyle(.ink)
+                                .multilineTextAlignment(.leading)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 9)
+                                .background(.surface, in: .capsule)
+                                .overlay(Capsule().strokeBorder(.border))
+                        }
+                        .buttonStyle(PressableStyle())
                     }
                 }
-                .padding(.leading, 28)
             }
-            .scrollClipDisabled()
+            .padding(.leading, 28)
         }
     }
 }

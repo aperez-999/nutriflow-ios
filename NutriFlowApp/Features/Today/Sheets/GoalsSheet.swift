@@ -54,7 +54,7 @@ struct GoalsSheet: View {
     }
 }
 
-/// A number with a minus and plus, for goals and targets.
+/// A number with a minus and plus for quick changes, that can also be typed exactly.
 struct GoalStepper: View {
     let flow: Flow
     let label: String
@@ -63,6 +63,9 @@ struct GoalStepper: View {
     let range: ClosedRange<Int>
     let step: Int
 
+    @State private var text = ""
+    @FocusState private var isTyping: Bool
+
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -70,14 +73,28 @@ struct GoalStepper: View {
                     .font(.nfLabel)
                     .foregroundStyle(flow.text)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(value, format: .number)
+                    // The field is as wide as its digits: an invisible copy of the number sets
+                    // the size, so the unit sits right after it.
+                    Text(text.isEmpty ? "0" : text)
                         .font(.nfFigure)
-                        .foregroundStyle(.ink)
                         .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(value)))
+                        .hidden()
+                        .overlay(alignment: .leading) {
+                            TextField(label, text: $text)
+                                .font(.nfFigure)
+                                .foregroundStyle(.ink)
+                                .monospacedDigit()
+                                .keyboardType(.numberPad)
+                                .focused($isTyping)
+                                .accessibilityIdentifier(label)
+                        }
+                        .padding(.horizontal, isTyping ? 6 : 0)
+                        .background(isTyping ? Color.surfaceMuted : Color.clear, in: .rect(cornerRadius: Radius.control))
                     Text(unit)
                         .font(.nfCaption)
                         .foregroundStyle(.inkMuted)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
             }
             Spacer()
@@ -89,8 +106,17 @@ struct GoalStepper: View {
             }
         }
         .padding(.vertical, 6)
-        .animation(.nfFast, value: value)
-        .sensoryFeedback(.selection, trigger: value)
+        .animation(.nfFast, value: isTyping)
+        .sensoryFeedback(.selection, trigger: value) { _, _ in !isTyping }
         .accessibilityElement(children: .contain)
+        .onAppear { text = String(value) }
+        .onChange(of: value) { if !isTyping { text = String(value) } }
+        .onChange(of: text) {
+            // Typing is taken as it goes, kept within the range.
+            if let typed = Int(text.filter(\.isNumber)) { value = min(max(typed, range.lowerBound), range.upperBound) }
+        }
+        .onChange(of: isTyping) { _, typing in
+            if !typing { text = String(value) }
+        }
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// An exercise from the library, with the muscles it trains and how to do it well.
-struct LibraryExercise: Decodable, Identifiable, Hashable {
+struct LibraryExercise: Codable, Identifiable, Hashable {
     let slug: String
     let name: String
     let muscleGroup: String
@@ -17,8 +17,8 @@ struct LibraryExercise: Decodable, Identifiable, Hashable {
     var id: String { slug }
 }
 
-struct ExerciseLibrary: Decodable, Equatable {
-    struct Filters: Decodable, Equatable {
+struct ExerciseLibrary: Codable, Equatable {
+    struct Filters: Codable, Equatable {
         let muscleGroups: [String]
         let equipment: [String]
         let difficulty: [String]
