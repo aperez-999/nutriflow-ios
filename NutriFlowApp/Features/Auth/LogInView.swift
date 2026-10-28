@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LogInView: View {
     @Environment(SessionStore.self) private var store
+    @Environment(\.introPlaying) private var introPlaying
     let prefilledEmail: String?
     let onSignUp: () -> Void
     let onForgotPassword: (String) -> Void
@@ -81,8 +82,15 @@ struct LogInView: View {
             if email.isEmpty {
                 email = prefilledEmail ?? store.remembered?.email ?? ""
             }
-            focus = email.isEmpty ? .email : .password
+            if !introPlaying { focusFirstField() }
         }
+        .onChange(of: introPlaying) { _, playing in
+            if !playing { focusFirstField() }
+        }
+    }
+
+    private func focusFirstField() {
+        focus = email.isEmpty ? .email : .password
     }
 
     private var title: String {

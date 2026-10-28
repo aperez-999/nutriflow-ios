@@ -4,6 +4,9 @@ import SwiftUI
 struct NutriFlow: App {
     @State private var store: SessionStore
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system.rawValue
+    /// The launch intro plays once per cold launch, over the app as it loads.
+    @State private var showsIntro = true
+    @State private var holdsIntro = false
 
     init() {
         Font.registerNutriFlowFonts()
@@ -11,15 +14,26 @@ struct NutriFlow: App {
         if CommandLine.arguments.contains("-resetSession") {
             SessionStore.clearSavedState()
         }
+        // UI tests start straight in the app, or hold the intro to look at it.
+        _showsIntro = State(initialValue: !CommandLine.arguments.contains("-skipIntro"))
+        _holdsIntro = State(initialValue: CommandLine.arguments.contains("-holdIntro"))
         #endif
         _store = State(initialValue: SessionStore())
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(store)
-                .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
+            ZStack {
+                RootView()
+                    .environment(store)
+                    .environment(\.introPlaying, showsIntro)
+                if showsIntro {
+                    LaunchIntro(holds: holdsIntro) { withAnimation(.easeOut(duration: 0.35)) { showsIntro = false } }
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
+            }
+            .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
         }
     }
 }

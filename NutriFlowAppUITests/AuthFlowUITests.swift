@@ -7,6 +7,29 @@ final class AuthFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    @MainActor func testLaunchIntroGivesWayToTheApp() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetSession"]
+        app.launch()
+
+        let intro = app.descendants(matching: .any)["launchIntro"]
+        XCTAssertTrue(intro.waitForNonExistence(timeout: 8), "The intro ends on its own")
+        XCTAssertTrue(app.buttons["Create account"].isHittable)
+    }
+
+    @MainActor func testTappingSkipsTheLaunchIntro() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetSession", "-holdIntro"]
+        app.launch()
+
+        let intro = app.descendants(matching: .any)["launchIntro"]
+        XCTAssertTrue(intro.waitForExistence(timeout: 5), "The intro shows")
+        XCTAssertEqual(intro.label, "NutriFlow")
+        intro.tap()
+        XCTAssertTrue(intro.waitForNonExistence(timeout: 3), "A tap skips it")
+        XCTAssertTrue(app.buttons["Create account"].isHittable)
+    }
+
     @MainActor func testFreshInstallOffersBothWaysIn() {
         let app = XCUIApplication.fresh()
         app.launch()
