@@ -13,6 +13,8 @@ struct NutriFlow: App {
         #if DEBUG
         if CommandLine.arguments.contains("-resetSession") {
             SessionStore.clearSavedState()
+            // As on a fresh install, Apple Health starts off.
+            UserDefaults.standard.removeObject(forKey: AppleHealth.connectedKey)
         }
         // UI tests start straight in the app, or hold the intro to look at it.
         _showsIntro = State(initialValue: !CommandLine.arguments.contains("-skipIntro"))

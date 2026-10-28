@@ -39,6 +39,9 @@ function randomScenario(index) {
         energy: 1 + Math.floor(random() * 5),
         soreness: 1 + Math.floor(random() * 5),
         waterCups: Math.floor(random() * 12),
+        // Measured by Apple Health on some days, including the edges of each threshold.
+        hrvChange: pick([null, null, -31.6, -15, -14.9, -8, -7.9, 0, 7.9, 8, 22.4]),
+        restingHrChange: pick([null, null, -3, 4.9, 5, 9.2]),
       }
     : null;
   return { name: `random ${index}`, now: now.toISOString(), meals, workouts, checkIn };

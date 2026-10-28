@@ -13,7 +13,10 @@ struct ReadinessParityTests {
     struct Scenario: Decodable {
         struct MealInput: Decodable { let date: Date; let calories: Double; let protein: Double }
         struct WorkoutInput: Decodable { let date: Date; let duration: Double; let intensity: Workout.Intensity? }
-        struct CheckInInput: Decodable { let sleepHours: Double; let energy: Int; let soreness: Int; let waterCups: Int }
+        struct CheckInInput: Decodable {
+            let sleepHours: Double; let energy: Int; let soreness: Int; let waterCups: Int
+            let hrvChange: Double?; let restingHrChange: Double?
+        }
         struct Expected: Decodable {
             let score: Int
             let level: Readiness.Level
@@ -61,7 +64,8 @@ struct ReadinessParityTests {
                         duration: workout.duration, caloriesBurned: 0, intensity: workout.intensity)
             },
             checkIn: scenario.checkIn.map {
-                CheckIn(dayKey: day, sleepHours: $0.sleepHours, energy: $0.energy, soreness: $0.soreness, waterCups: $0.waterCups)
+                CheckIn(dayKey: day, sleepHours: $0.sleepHours, energy: $0.energy, soreness: $0.soreness, waterCups: $0.waterCups,
+                        hrvChange: $0.hrvChange, restingHrChange: $0.restingHrChange)
             },
             now: scenario.now,
             calendar: calendar

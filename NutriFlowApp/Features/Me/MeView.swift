@@ -14,6 +14,7 @@ struct MeView: View {
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system.rawValue
     @AppStorage(CheckInReminder.enabledKey) private var reminderOn = false
     @AppStorage(CheckInReminder.minutesKey) private var reminderMinutes = CheckInReminder.defaultMinutes
+    @AppStorage(AppleHealth.connectedKey) private var healthOn = false
 
     @State private var sheet: Sheet?
     @State private var export: ExportFile?
@@ -54,6 +55,12 @@ struct MeView: View {
                         SettingsRow(title: "Name and email", systemImage: "person", detail: nil) { sheet = .profile }
                         RowDivider()
                         SettingsRow(title: "Password", systemImage: "key", detail: nil) { sheet = .password }
+                    }
+
+                    if AppleHealth.isAvailable {
+                        SettingsSection(title: "Apple Health") {
+                            appleHealth
+                        }
                     }
 
                     SettingsSection(title: "On this phone") {
@@ -141,6 +148,50 @@ struct MeView: View {
         }
         .padding(.vertical, 12)
         .animation(.nfBase, value: reminderOn)
+    }
+
+    private var appleHealth: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle(isOn: Binding(get: { healthOn }, set: { setHealth($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Use Apple Health")
+                        .font(.nfHeadline)
+                        .foregroundStyle(.ink)
+                    Text("Your watch’s sleep and heart rate fill in the check-in and move the verdict, and so today’s carbs. Workouts it records log themselves.")
+                        .font(.nfCaption)
+                        .foregroundStyle(.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Flow.recover.solid)
+            .accessibilityIdentifier("healthToggle")
+            if healthOn {
+                Text("Choose what NutriFlow can read in the Health app, under Sharing. NutriFlow only reads; it never writes to Health.")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.nfArrive)
+            }
+        }
+        .padding(.vertical, 12)
+        .animation(.nfBase, value: healthOn)
+    }
+
+    private func setHealth(_ on: Bool) {
+        errorMessage = nil
+        guard on else {
+            healthOn = false
+            return
+        }
+        Task {
+            do {
+                try await AppleHealth.shared.requestAccess()
+                healthOn = true
+                await today.importFromHealth()
+            } catch {
+                errorMessage = "Apple Health isn’t available right now. Try again in a moment."
+            }
+        }
     }
 
     private var reminderTime: Binding<Date> {

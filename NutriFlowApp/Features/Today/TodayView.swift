@@ -214,7 +214,8 @@ struct TodayView: View {
                 LogRow(
                     flow: .train,
                     title: workout.title,
-                    detail: [workout.type.rawValue, workout.intensity.map { "\($0.rawValue) intensity" }]
+                    detail: [workout.type.rawValue, workout.intensity.map { "\($0.rawValue) intensity" },
+                             workout.isFromHealth ? "from Apple Health" : nil]
                         .compactMap { $0 }.joined(separator: ", "),
                     figure: "\(Int(workout.duration)) min"
                 ) { delete { try await store.delete(workout) } }
@@ -256,6 +257,7 @@ struct TodayView: View {
             CheckInSheet(
                 checkIn: summary.checkIn ?? .starting(on: store.today),
                 isUpdate: summary.checkIn != nil,
+                health: store.health,
                 preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
                 onSave: {
                     try await store.save($0)
@@ -279,7 +281,9 @@ struct TodayView: View {
         guard let checkIn = summary.checkIn else {
             return "From your logs only. Check in to add how you feel."
         }
-        return "Checked in: \(checkIn.sleepHours.fieldText) h sleep, energy \(checkIn.energy) of 5."
+        let heart = HealthSignals(hrvChange: checkIn.hrvChange, restingHrChange: checkIn.restingHrChange).summary
+        return (["Checked in: \(checkIn.sleepHours.fieldText) h sleep, energy \(checkIn.energy) of 5."] + [heart].compactMap { $0 })
+            .joined(separator: " ")
     }
 
     private func delete(_ action: @escaping () async throws -> Void) {

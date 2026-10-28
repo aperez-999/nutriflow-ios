@@ -37,7 +37,7 @@ private struct SignedInView: View {
         self.user = user
         let cache = DiskCache.forAccount(user.id)
         let library = LibraryStore(session: session, cache: cache)
-        _today = State(initialValue: TodayStore(session: session, cache: cache))
+        _today = State(initialValue: TodayStore(session: session, cache: cache, health: AppleHealth.isAvailable ? AppleHealth.shared : nil))
         _library = State(initialValue: library)
         _coach = State(initialValue: CoachStore(session: session, library: library, cache: cache))
     }
@@ -67,16 +67,27 @@ private struct SignedInView: View {
         .sensoryFeedback(.selection, trigger: tab)
         .task { await refreshAll() }
         .onChange(of: scenePhase) { _, phase in
-            // Back after a while (or on a new day): bring everything up to date.
-            if phase == .active { Task { await today.refreshIfStale() } }
+            // Back after a while (or on a new day): bring everything up to date, and pick up
+            // a workout the watch recorded while the app was closed.
+            if phase == .active {
+                Task {
+                    await today.refreshIfStale()
+                    await today.importFromHealth()
+                }
+            }
         }
     }
 
     private func refreshAll() async {
         async let account: Void = session.refreshUser()
-        async let logs: Void = today.load()
+        async let logs: Void = loadToday()
         async let plans: Void = library.load()
         async let conversations: Void = coach.load()
         _ = await (account, logs, plans, conversations)
+    }
+
+    private func loadToday() async {
+        await today.load()
+        await today.importFromHealth()
     }
 }

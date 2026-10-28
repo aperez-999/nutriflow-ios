@@ -49,17 +49,34 @@ struct FuelTargets: Equatable {
         return goals.fuelFollowsVerdict ? base.adjusted(for: level, boost: goals.pushCarbBoost, cut: goals.recoveryCarbCut) : base
     }
 
-    /// What the verdict did to today's carbs, in a sentence; nil when nothing changed.
-    static func note(goals: User.Goals, level: Readiness.Level) -> String? {
+    /// What the verdict did to today's carbs, in a sentence; nil when nothing changed. With a
+    /// check-in Apple Health measured, it starts with the heart number behind the day.
+    static func note(goals: User.Goals, level: Readiness.Level, checkIn: CheckIn? = nil) -> String? {
         guard goals.fuelFollowsVerdict else { return nil }
         let change = today(goals: goals, level: level).carbs - FuelTargets(goals: goals).carbs
+        let effect: String
         switch level {
         case .high where change > 0:
-            return "Push day: \(change) g more carbs to train on. Protein and fat stay the same."
+            effect = "Push day: \(change) g more carbs to train on. Protein and fat stay the same."
         case .low where change < 0:
-            return "Recovery day: \(-change) g fewer carbs. Protein stays the same to help you recover."
+            effect = "Recovery day: \(-change) g fewer carbs. Protein stays the same to help you recover."
         default:
             return nil
+        }
+        return [cause(of: level, checkIn), effect].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// The measured reason for a push or recovery day, when the heart numbers point that way.
+    private static func cause(of level: Readiness.Level, _ checkIn: CheckIn?) -> String? {
+        switch (level, checkIn?.hrvChange, checkIn?.restingHrChange) {
+        case (.low, let hrv?, _) where hrv <= -8:
+            "Your HRV is \(jsRound(abs(hrv)))% under your usual."
+        case (.low, _, let resting?) where resting >= 5:
+            "Your resting heart rate is \(jsRound(resting)) beats above your usual."
+        case (.high, let hrv?, _) where hrv >= 8:
+            "Your HRV is \(jsRound(hrv))% above your usual."
+        default:
+            nil
         }
     }
 }

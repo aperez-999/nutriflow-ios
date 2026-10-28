@@ -17,15 +17,20 @@ final class TodayStore {
     /// Newest first.
     private(set) var checkIns: [CheckIn] = [] { didSet { cache?.save(checkIns, "checkIns") } }
 
+    /// Apple Health, for the check-in and for workouts recorded elsewhere.
+    let health: HealthReading?
+
     private let session: SessionStore
     private let cache: DiskCache?
     private let clock: () -> Date
     private var loadedAt: Date?
+    private var isImporting = false
 
     /// With a cache, opens on the last logs loaded, so Today shows at once.
-    init(session: SessionStore, cache: DiskCache? = nil, clock: @escaping () -> Date = { .now }) {
+    init(session: SessionStore, cache: DiskCache? = nil, health: HealthReading? = nil, clock: @escaping () -> Date = { .now }) {
         self.session = session
         self.cache = cache
+        self.health = health
         self.clock = clock
         if let cache, let meals = cache.load([Meal].self, "meals"), let workouts = cache.load([Workout].self, "workouts") {
             self.meals = meals
@@ -66,6 +71,30 @@ final class TodayStore {
             if phase != .loaded {
                 phase = .failed((error as? APIError)?.message ?? APIError.genericMessage)
             }
+        }
+    }
+
+    // MARK: Apple Health
+
+    /// Logs the workouts Apple Health recorded since the last import (a run tracked on a
+    /// watch, a class in another app), so they count toward recovery and the week without
+    /// being typed in. Stops at the first one the server refuses and tries again next time.
+    func importFromHealth() async {
+        guard let health, !isImporting, phase == .loaded else { return }
+        isImporting = true
+        defer { isImporting = false }
+        guard let found = try? await health.newWorkouts(after: cache?.load(Data.self, "healthAnchor")) else { return }
+        for workout in found.workouts where !workouts.contains(where: { $0.externalId == workout.externalId }) {
+            guard let saved = try? await session.authorized({ try await $0.logWorkout(workout.newWorkout, token: $1) }) else {
+                return
+            }
+            // The server answers with the one it already has if another device imported it first.
+            if !workouts.contains(where: { $0.id == saved.id }) {
+                workouts.append(saved)
+            }
+        }
+        if let anchor = found.anchor {
+            cache?.save(anchor, "healthAnchor")
         }
     }
 

@@ -63,6 +63,10 @@ struct Workout: Codable, Identifiable, Equatable {
     var duration: Double
     var caloriesBurned: Double
     var intensity: Intensity?
+    /// Set when the workout came from Apple Health.
+    var externalId: String?
+
+    var isFromHealth: Bool { externalId?.hasPrefix("apple-health:") == true }
 
     /// The name to show: the exercise, or the kind of session when it has none.
     var title: String {
@@ -71,7 +75,7 @@ struct Workout: Codable, Identifiable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", date, type, workoutName, duration, caloriesBurned, intensity
+        case id = "_id", date, type, workoutName, duration, caloriesBurned, intensity, externalId
     }
 }
 
@@ -83,6 +87,8 @@ struct NewWorkout: Encodable, Equatable {
     var duration: Double
     var caloriesBurned: Double
     var intensity: Workout.Intensity
+    /// Where it was recorded, so importing it again doesn't log it twice.
+    var externalId: String?
 }
 
 /// The morning check-in: one per day.
@@ -95,6 +101,13 @@ struct CheckIn: Codable, Equatable {
     /// 1 (none) to 5 (very sore).
     var soreness: Int
     var waterCups: Int
+    /// Measured by Apple Health: HRV against the 30-day average (percent) and resting heart
+    /// rate against its average (beats per minute). Nil for a check-in typed by hand.
+    var hrvChange: Double?
+    var restingHrChange: Double?
+
+    /// What the sleep slider covers.
+    static let sleepRange = 3.0...12.0
 
     static func starting(on day: DayKey) -> CheckIn {
         CheckIn(dayKey: day, sleepHours: 7, energy: 3, soreness: 2, waterCups: 4)
@@ -106,9 +119,12 @@ struct CheckIn: Codable, Equatable {
         let energy: Int
         let soreness: Int
         let waterCups: Int
+        let hrvChange: Double?
+        let restingHrChange: Double?
     }
 
     var body: Body {
-        Body(sleepHours: sleepHours, energy: energy, soreness: soreness, waterCups: waterCups)
+        Body(sleepHours: sleepHours, energy: energy, soreness: soreness, waterCups: waterCups,
+             hrvChange: hrvChange, restingHrChange: restingHrChange)
     }
 }

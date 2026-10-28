@@ -1,21 +1,26 @@
 import SwiftUI
 
 /// The morning check-in. As the answers change, the verdict they lead to updates live,
-/// computed by the same formula the website uses.
+/// computed by the same formula the website uses. With Apple Health, sleep is already
+/// filled in and the heart numbers count too, so checking in is two taps.
 struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     let isUpdate: Bool
+    var health: HealthReading?
     /// The readiness today would have with this check-in.
     let preview: (CheckIn) -> Readiness
     let onSave: (CheckIn) async throws -> Void
 
     @State private var draft: CheckIn
+    @State private var measured: HealthSignals?
     @State private var isSaving = false
     @State private var errorMessage: String?
 
-    init(checkIn: CheckIn, isUpdate: Bool, preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void) {
+    init(checkIn: CheckIn, isUpdate: Bool, health: HealthReading? = nil,
+         preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void) {
         _draft = State(initialValue: checkIn)
         self.isUpdate = isUpdate
+        self.health = health
         self.preview = preview
         self.onSave = onSave
     }
@@ -25,6 +30,11 @@ struct CheckInSheet: View {
         SheetScaffold(title: "Morning check-in", detail: "Twenty seconds. It moves today’s verdict.") {
             VStack(alignment: .leading, spacing: 24) {
                 VerdictPreview(readiness: readiness)
+
+                if let summary = measured?.summary {
+                    MeasuredNote(summary: summary)
+                        .transition(.nfArrive)
+                }
 
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
@@ -41,7 +51,7 @@ struct CheckInSheet: View {
                             .foregroundStyle(Flow.recover.text)
                             .contentTransition(.numericText(value: draft.sleepHours))
                     }
-                    Slider(value: $draft.sleepHours, in: 3...12, step: 0.5)
+                    Slider(value: $draft.sleepHours, in: CheckIn.sleepRange, step: 0.5)
                         .tint(.recover)
                         .accessibilityLabel("Sleep last night")
                         .accessibilityValue("\(draft.sleepHours.fieldText) hours")
@@ -71,7 +81,9 @@ struct CheckInSheet: View {
                 .sensoryFeedback(.selection, trigger: draft.waterCups)
             }
             .animation(.nfBase, value: draft)
+            .animation(.nfBase, value: measured)
             .errorFeedback(errorMessage)
+            .task { await readHealth() }
         } action: {
             Button(action: save) {
                 if isSaving { ProgressView().tint(.onInk) } else { Text(isUpdate ? "Update check-in" : "Save check-in") }
@@ -80,6 +92,16 @@ struct CheckInSheet: View {
             .accessibilityIdentifier("saveCheckIn")
             .disabled(isSaving)
         }
+    }
+
+    /// A new check-in takes last night's sleep from Health; an edit keeps the sleep the
+    /// person set. Either way the heart numbers are the latest.
+    private func readHealth() async {
+        guard let health else { return }
+        let signals = await health.signals(now: .now)
+        guard !signals.isEmpty else { return }
+        measured = signals
+        draft = signals.applied(to: draft, keepingSleep: isUpdate)
     }
 
     private func save() {
@@ -94,6 +116,30 @@ struct CheckInSheet: View {
                 isSaving = false
             }
         }
+    }
+}
+
+/// What Apple Health measured, in a line: "7 h 20 min asleep. HRV 12% under your usual."
+private struct MeasuredNote: View {
+    let summary: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "heart.fill")
+                .font(.footnote)
+                .foregroundStyle(Flow.recover.solid)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("From Apple Health")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+                Text(summary)
+                    .font(.nfBody)
+                    .foregroundStyle(.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("measuredNote")
     }
 }
 

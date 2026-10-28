@@ -41,7 +41,8 @@ struct Readiness: Equatable {
 }
 
 extension Readiness {
-    /// 0 to 100 from a check-in: sleep matters most, then energy, soreness and water.
+    /// 0 to 100 from a check-in: sleep matters most, then energy, soreness and water; a
+    /// measured heart signal, when there is one, moves the result a little.
     static func bodyScore(_ checkIn: CheckIn?) -> Int? {
         guard let checkIn else { return nil }
         let hours = checkIn.sleepHours
@@ -55,7 +56,21 @@ extension Readiness {
         let energy = (clamp(Double(checkIn.energy), 1, 5) - 1) / 4
         let soreness = (5 - clamp(Double(checkIn.soreness), 1, 5)) / 4
         let water = clamp(Double(checkIn.waterCups) / 8, 0, 1)
-        return jsRound(sleep * 40 + energy * 30 + soreness * 20 + water * 10)
+        let felt = jsRound(sleep * 40 + energy * 30 + soreness * 20 + water * 10)
+        return clamp(felt + heartAdjustment(checkIn), 0, 100)
+    }
+
+    /// HRV well under the person's usual or a raised resting heart rate lowers the body score;
+    /// HRV above usual raises it a little.
+    private static func heartAdjustment(_ checkIn: CheckIn) -> Int {
+        var adjustment = 0
+        if let hrv = checkIn.hrvChange {
+            if hrv <= -15 { adjustment -= 10 } else if hrv <= -8 { adjustment -= 5 } else if hrv >= 8 { adjustment += 4 }
+        }
+        if let resting = checkIn.restingHrChange, resting >= 5 {
+            adjustment -= 5
+        }
+        return adjustment
     }
 
     init(meals: [Meal], workouts: [Workout], checkIn: CheckIn?, now: Date = .now, calendar: Calendar = .current) {
@@ -203,6 +218,12 @@ extension Readiness {
     private static func checkInRecommendations(_ checkIn: CheckIn?) -> [String] {
         guard let checkIn else { return [] }
         var notes: [String] = []
+        if let hrv = checkIn.hrvChange, hrv <= -15 {
+            notes.append("Your HRV is \(jsRound(abs(hrv)))% under your usual, a sign your body is still recovering. Keep today easy.")
+        }
+        if let resting = checkIn.restingHrChange, resting >= 5 {
+            notes.append("Your resting heart rate is \(jsRound(resting)) beats above your usual. That often comes before feeling run down, so go lighter.")
+        }
         if checkIn.sleepHours < 6 {
             notes.append("Sleep ran short last night, so keep intensity moderate and aim for an earlier night.")
         }

@@ -39,7 +39,7 @@ struct FuelView: View {
                             ErrorNote(message: errorMessage)
                         }
                         Group {
-                            header(fuel: fuel, targets: targets, today: today, level: summary.readiness.level)
+                            header(fuel: fuel, targets: targets, today: today, level: summary.readiness.level, checkIn: summary.checkIn)
                             actions(day: day, isToday: isToday)
                             NutritionLabel(title: isToday ? "Nutrition today" : "Nutrition", eaten: fuel.eaten, targets: targets) {
                                 editingTargets = true
@@ -74,7 +74,7 @@ struct FuelView: View {
 
     // MARK: Sections
 
-    private func header(fuel: FuelDay, targets: FuelTargets, today: DayKey, level: Readiness.Level) -> some View {
+    private func header(fuel: FuelDay, targets: FuelTargets, today: DayKey, level: Readiness.Level, checkIn: CheckIn?) -> some View {
         let eaten = Int(fuel.eaten.calories.rounded())
         let left = targets.calories - eaten
         let title: String
@@ -84,7 +84,7 @@ struct FuelView: View {
             lines = [
                 FuelAdvice.next(eaten: fuel.eaten, targets: targets, level: level,
                                 hour: Calendar.current.component(.hour, from: .now)),
-                FuelTargets.note(goals: user.goals, level: level),
+                FuelTargets.note(goals: user.goals, level: level, checkIn: checkIn),
             ].compactMap { $0 }
         } else if fuel.day < today {
             title = "\(eaten.formatted()) kcal eaten."
