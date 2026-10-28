@@ -25,7 +25,18 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["With this check-in"].waitForExistence(timeout: 5))
         app.buttons["saveCheckIn"].tap()
         XCTAssertTrue(app.buttons["Edit check-in"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "Checked in: 7 h sleep").exists)
+        XCTAssertTrue(app.text(containing: "Your logs and today’s check-in").exists)
+
+        // Why the score is what it is, part by part.
+        app.buttons["readinessCard"].tap()
+        XCTAssertTrue(app.text(containing: "From your logs:").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "Slept 7 h, energy 3 of 5").exists)
+        app.buttons["Close"].tap()
+
+        // The plan reads as one line per flow; a tap opens the rest.
+        app.scrollTo(app.buttons["plan-Recover"]).tap()
+        XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 5))
+        app.swipeDown()
 
         // Log a meal by hand.
         app.buttons["Log meal"].firstMatch.tap()

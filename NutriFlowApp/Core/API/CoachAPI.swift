@@ -1,18 +1,21 @@
 import Foundation
 
-/// The coach's answer: always `{ content, suggestions, source }`.
+/// The coach's answer: `{ content, suggestions, source }`, and `remembered` when it saved
+/// something the person told it.
 struct CoachReply: Decodable, Equatable {
     let content: String
     let suggestions: [String]
     /// "groq", "ollama", "readiness", ... or "fallback" when no model answered.
     let source: String
+    let remembered: String?
 
-    enum CodingKeys: String, CodingKey { case content, suggestions, source }
+    enum CodingKeys: String, CodingKey { case content, suggestions, source, remembered }
 
-    init(content: String, suggestions: [String], source: String) {
+    init(content: String, suggestions: [String], source: String, remembered: String? = nil) {
         self.content = content
         self.suggestions = suggestions
         self.source = source
+        self.remembered = remembered
     }
 
     init(from decoder: any Decoder) throws {
@@ -20,7 +23,29 @@ struct CoachReply: Decodable, Equatable {
         content = try container.decode(String.self, forKey: .content)
         suggestions = try container.decodeIfPresent([String].self, forKey: .suggestions) ?? []
         source = try container.decodeIfPresent(String.self, forKey: .source) ?? "unknown"
+        remembered = try container.decodeIfPresent(String.self, forKey: .remembered)
     }
+}
+
+/// What the app tells the coach besides the message: the person's time zone, so "today"
+/// is their day, and the verdict on their screen, so the coach talks about the same one.
+struct CoachContext: Encodable, Equatable {
+    struct Verdict: Encodable, Equatable {
+        let level: Readiness.Level
+        let score: Int
+    }
+
+    var userName: String
+    var timeZone = TimeZone.current.identifier
+    var verdict: Verdict?
+}
+
+/// Something the coach saved from a chat. The person can delete it.
+struct CoachNote: Decodable, Identifiable, Equatable {
+    let id: String
+    let text: String
+
+    enum CodingKeys: String, CodingKey { case id = "_id", text }
 }
 
 private struct ConversationsResponse: Decodable {
@@ -29,17 +54,25 @@ private struct ConversationsResponse: Decodable {
 
 extension APIClient {
     /// The latest 40 messages go along, so the coach knows the conversation. The token lets it
-    /// read the user's own logs.
-    func askCoach(_ message: String, userName: String, history: [Conversation.Message], token: String) async throws -> CoachReply {
+    /// read the user's own account.
+    func askCoach(_ message: String, context: CoachContext, history: [Conversation.Message], token: String) async throws -> CoachReply {
         struct Turn: Encodable { let type: String; let content: String }
         struct Body: Encodable {
             let message: String
-            let context: [String: String]
+            let context: CoachContext
             let history: [Turn]
         }
         let turns = history.suffix(40).map { Turn(type: $0.role.rawValue, content: String($0.content.prefix(4000))) }
-        let body = Body(message: message, context: ["userName": userName], history: turns)
-        return try await send("POST", "api/ai/chat", body: body, token: token)
+        return try await send("POST", "api/ai/chat", body: Body(message: message, context: context, history: turns), token: token)
+    }
+
+    /// Newest first.
+    func coachNotes(token: String) async throws -> [CoachNote] {
+        try await send("GET", "api/auth/me/notes", token: token)
+    }
+
+    func deleteCoachNote(id: String, token: String) async throws {
+        let _: EmptyResponse = try await send("DELETE", "api/auth/me/notes/\(id)", token: token)
     }
 
     /// Most recent first.

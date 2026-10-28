@@ -4,6 +4,7 @@ import SwiftUI
 /// Dictation works from the keyboard's microphone.
 struct CoachView: View {
     @Environment(CoachStore.self) private var store
+    @Environment(TodayStore.self) private var today
     let user: User
 
     @State private var draft = ""
@@ -66,6 +67,9 @@ struct CoachView: View {
                         if store.isAwaitingReply {
                             ThinkingIndicator().transition(.nfArrive)
                         } else if let last = conversation.messages.last, last.role == .assistant {
+                            if let remembered = store.remembered, remembered.conversationID == conversation.id {
+                                RememberedNote(text: remembered.text).transition(.nfArrive)
+                            }
                             FollowUps(suggestions: CoachAction.chips(from: last.suggestions), onPick: send)
                         }
                     } else {
@@ -127,7 +131,37 @@ struct CoachView: View {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         draft = ""
-        Task { await store.send(text) }
+        // The verdict on Today, once Today has loaded, so the coach talks about the same day.
+        let readiness = today.phase == .loaded ? today.summary(goals: user.goals).readiness : nil
+        Task { await store.send(text, verdict: readiness.map { .init(level: $0.level, score: $0.score) }) }
+    }
+}
+
+/// "Your coach will remember: Lactose intolerant." Every note is listed (and can be deleted)
+/// in Me, under Your coach.
+private struct RememberedNote: View {
+    let text: String
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Your coach will remember")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+                Text(text)
+                    .font(.nfLabel)
+                    .foregroundStyle(.ink)
+            }
+        } icon: {
+            Image(systemName: "bookmark.fill")
+                .font(.footnote)
+                .foregroundStyle(Flow.recover.solid)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(.surfaceMuted, in: .rect(cornerRadius: Radius.control))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("rememberedNote")
     }
 }
 

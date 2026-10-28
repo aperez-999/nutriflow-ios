@@ -2,11 +2,17 @@ import Foundation
 
 /// Everything Today shows, computed from the logs: the website's `dashboardUtils.js`.
 struct DaySummary: Equatable {
+    /// Today's plan for each flow: a headline that fits on one line, and the website's fuller advice.
     struct Plan: Equatable {
+        struct Advice: Equatable {
+            let headline: String
+            let detail: String
+        }
+
         let workoutIntensity: String
-        let workoutDetail: String
-        let nutritionSuggestion: String
-        let recoverySuggestion: String
+        let train: Advice
+        let fuel: Advice
+        let recover: Advice
     }
 
     let day: DayKey
@@ -80,36 +86,50 @@ struct DaySummary: Equatable {
         let score = readiness.score
         let factors = readiness.factors
 
+        typealias Advice = Plan.Advice
+
         var intensity = "Moderate"
-        var detail = "Keep today focused on quality reps, steady pacing, and leaving a little in reserve."
+        var train = Advice(headline: "Quality reps, a little in reserve",
+                           detail: "Keep today focused on quality reps, steady pacing, and leaving a little in reserve.")
         if score >= 75 {
             intensity = "High"
-            detail = "A harder session is a good fit today. Push your main lifts or intervals, then stop before form slips."
+            train = Advice(headline: "Go after your main lifts or intervals",
+                           detail: "A harder session is a good fit today. Push your main lifts or intervals, then stop before form slips.")
         } else if score < 45 {
             intensity = "Low"
-            detail = "Use today for light movement, mobility, or an easy walk so recovery keeps moving forward."
+            train = Advice(headline: "Light movement only",
+                           detail: "Use today for light movement, mobility, or an easy walk so recovery keeps moving forward.")
         }
 
-        var nutrition = "Keep meals balanced today with protein, carbs, and enough total intake to support training quality."
+        var fuel = Advice(headline: "Balanced meals, enough of them",
+                          detail: "Keep meals balanced today with protein, carbs, and enough total intake to support training quality.")
         if factors.todayMeals == 0 {
-            nutrition = "Eat before your main session today. A simple meal with protein and carbs will improve energy and output."
+            fuel = Advice(headline: "Eat before you train",
+                          detail: "Eat before your main session today. A simple meal with protein and carbs will improve energy and output.")
         } else if factors.averageProtein > 0, factors.averageProtein < 90 {
-            nutrition = "Anchor your next meal around 25-35g of protein to support recovery and make the day more productive."
+            fuel = Advice(headline: "25 to 35 g of protein next meal",
+                          detail: "Anchor your next meal around 25-35g of protein to support recovery and make the day more productive.")
         } else if calorieGoal > 0, calories < calorieGoal * 0.7 {
-            nutrition = "You are still light on calories today, so use the next meal to close the gap with a more substantial option."
+            fuel = Advice(headline: "Make the next meal a full one",
+                          detail: "You are still light on calories today, so use the next meal to close the gap with a more substantial option.")
         } else if factors.averageCalories > 0, factors.averageCalories < 1600 {
-            nutrition = "Recent intake looks low, so prioritize a more complete meal instead of another light snack."
+            fuel = Advice(headline: "A full meal, not another snack",
+                          detail: "Recent intake looks low, so prioritize a more complete meal instead of another light snack.")
         }
 
-        var recovery = "Protect recovery with hydration, a short walk after training, and a consistent bedtime tonight."
+        var recover = Advice(headline: "Water, a walk, a steady bedtime",
+                             detail: "Protect recovery with hydration, a short walk after training, and a consistent bedtime tonight.")
         if score < 45 {
-            recovery = "Bias toward recovery today: easy movement, extra fluids, and a slightly earlier night will pay off quickly."
+            recover = Advice(headline: "Easy day, extra fluids, early night",
+                             detail: "Bias toward recovery today: easy movement, extra fluids, and a slightly earlier night will pay off quickly.")
         } else if factors.workoutsLast7Days >= 5 {
-            recovery = "You have logged a solid week of work, so add cooldown time and keep sleep non-negotiable tonight."
+            recover = Advice(headline: "Cooldown and sleep come first",
+                             detail: "You have logged a solid week of work, so add cooldown time and keep sleep non-negotiable tonight.")
         } else if score >= 75 {
-            recovery = "You have room to train well today, but keep the cooldown and post-workout hydration in place so tomorrow stays strong."
+            recover = Advice(headline: "Cool down and drink after training",
+                             detail: "You have room to train well today, but keep the cooldown and post-workout hydration in place so tomorrow stays strong.")
         }
 
-        return Plan(workoutIntensity: intensity, workoutDetail: detail, nutritionSuggestion: nutrition, recoverySuggestion: recovery)
+        return Plan(workoutIntensity: intensity, train: train, fuel: fuel, recover: recover)
     }
 }

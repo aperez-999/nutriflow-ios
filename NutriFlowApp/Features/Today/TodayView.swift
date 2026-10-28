@@ -3,7 +3,7 @@ import SwiftUI
 /// Today: the verdict, the next step, and the three flows, as on the website's dashboard.
 struct TodayView: View {
     enum Sheet: String, Identifiable {
-        case checkIn, workout, goals
+        case checkIn, readiness, workout, goals
         var id: String { rawValue }
     }
 
@@ -113,7 +113,7 @@ struct TodayView: View {
     private func tiles(_ summary: DaySummary) -> some View {
         let goals = user.goals
         return VStack(spacing: 12) {
-            Button { sheet = .checkIn } label: {
+            Button { sheet = .readiness } label: {
                 HStack(spacing: 16) {
                     ScoreRing(score: summary.readiness.score)
                     VStack(alignment: .leading, spacing: 4) {
@@ -135,7 +135,8 @@ struct TodayView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Readiness \(summary.readiness.score) of 100, \(summary.readiness.level.verdict). Open check-in.")
+            .accessibilityLabel("Readiness \(summary.readiness.score) of 100, \(summary.readiness.level.verdict). See why.")
+            .accessibilityIdentifier("readinessCard")
 
             // Today's targets: the verdict may have moved them (see FuelTargets).
             let targets = FuelTargets.today(goals: goals, level: summary.readiness.level)
@@ -188,13 +189,13 @@ struct TodayView: View {
                     .underline()
             }
             .padding(.bottom, 4)
-            PlanRow(flow: .fuel, status: fuelStatus, advice: summary.plan.nutritionSuggestion)
-            Divider().overlay(Color.border)
-            PlanRow(flow: .train, status: trainStatus,
-                    advice: "\(summary.plan.workoutIntensity) intensity today. \(summary.plan.workoutDetail)")
-            Divider().overlay(Color.border)
-            PlanRow(flow: .recover, status: summary.checkIn == nil ? "Check-in pending" : "Checked in",
-                    advice: summary.plan.recoverySuggestion)
+            PlanRow(flow: .fuel, advice: summary.plan.fuel, status: fuelStatus)
+            RowDivider()
+            PlanRow(flow: .train, advice: summary.plan.train,
+                    status: "\(summary.plan.workoutIntensity) intensity today. \(trainStatus).")
+            RowDivider()
+            PlanRow(flow: .recover, advice: summary.plan.recover,
+                    status: summary.checkIn == nil ? "Check-in pending" : "Checked in")
         }
         .panel()
     }
@@ -253,6 +254,8 @@ struct TodayView: View {
     @ViewBuilder
     private func sheetView(_ sheet: Sheet, summary: DaySummary) -> some View {
         switch sheet {
+        case .readiness:
+            ReadinessSheet(readiness: summary.readiness, checkIn: summary.checkIn) { self.sheet = .checkIn }
         case .checkIn:
             CheckInSheet(
                 checkIn: summary.checkIn ?? .starting(on: store.today),
@@ -278,12 +281,7 @@ struct TodayView: View {
     // MARK: Helpers
 
     private func readinessDetail(_ summary: DaySummary) -> String {
-        guard let checkIn = summary.checkIn else {
-            return "From your logs only. Check in to add how you feel."
-        }
-        let heart = HealthSignals(hrvChange: checkIn.hrvChange, restingHrChange: checkIn.restingHrChange).summary
-        return (["Checked in: \(checkIn.sleepHours.fieldText) h sleep, energy \(checkIn.energy) of 5."] + [heart].compactMap { $0 })
-            .joined(separator: " ")
+        summary.checkIn == nil ? "Your logs only. Check in to add how you feel." : "Your logs and today’s check-in. See why."
     }
 
     private func delete(_ action: @escaping () async throws -> Void) {

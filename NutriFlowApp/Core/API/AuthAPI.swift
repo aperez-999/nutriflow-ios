@@ -40,13 +40,50 @@ struct User: Codable, Equatable {
         }
     }
 
+    /// What the person is training for and how they eat. The coach reads it before every answer.
+    struct About: Codable, Equatable {
+        /// The same lists the API accepts.
+        static let goals = ["Lose fat", "Build muscle", "Get stronger", "Train for an event", "Feel better"]
+        static let diets = ["Vegetarian", "Vegan", "Pescatarian", "Halal", "Kosher", "Gluten-free", "Dairy-free", "No nuts"]
+
+        var goal: String?
+        var diet: [String] = []
+        var injuries = ""
+        var note = ""
+
+        var isEmpty: Bool { goal == nil && diet.isEmpty && injuries.isEmpty && note.isEmpty }
+    }
+
     let id: String
     var username: String
     var email: String
     var goals: Goals
+    var about = About()
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", username, email, goals
+        case id = "_id", username, email, goals, about
+    }
+}
+
+// Sessions saved before About existed don't have it.
+extension User {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        username = try container.decode(String.self, forKey: .username)
+        email = try container.decode(String.self, forKey: .email)
+        goals = try container.decode(Goals.self, forKey: .goals)
+        about = try container.decodeIfPresent(About.self, forKey: .about) ?? About()
+    }
+}
+
+extension User.About {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        goal = try container.decodeIfPresent(String.self, forKey: .goal)
+        diet = try container.decodeIfPresent([String].self, forKey: .diet) ?? []
+        injuries = try container.decodeIfPresent(String.self, forKey: .injuries) ?? ""
+        note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
     }
 }
 
@@ -94,6 +131,11 @@ extension APIClient {
 
     func updateGoals(_ goals: User.Goals, token: String) async throws -> User {
         let response: UserResponse = try await send("PUT", "api/auth/me/goals", body: goals, token: token)
+        return response.user
+    }
+
+    func updateAbout(_ about: User.About, token: String) async throws -> User {
+        let response: UserResponse = try await send("PUT", "api/auth/me/about", body: about, token: token)
         return response.user
     }
 

@@ -3,7 +3,7 @@ import SwiftUI
 /// Me: the account, its goals, how the app behaves on this phone, and your data.
 struct MeView: View {
     enum Sheet: String, Identifiable {
-        case targets, training, profile, password, deleteAccount
+        case targets, training, about, profile, password, deleteAccount
         var id: String { rawValue }
     }
 
@@ -17,6 +17,7 @@ struct MeView: View {
     @AppStorage(AppleHealth.connectedKey) private var healthOn = false
 
     @State private var sheet: Sheet?
+    @State private var showingMemory = false
     @State private var export: ExportFile?
     @State private var isExporting = false
     @State private var errorMessage: String?
@@ -49,6 +50,14 @@ struct MeView: View {
                         RowDivider()
                         SettingsRow(title: "Training goal", systemImage: "figure.run",
                                     detail: "\(user.goals.weeklyWorkouts) sessions a week") { sheet = .training }
+                    }
+
+                    SettingsSection(title: "Your coach") {
+                        SettingsRow(title: "About you", systemImage: "person.text.rectangle",
+                                    detail: aboutDetail) { sheet = .about }
+                        RowDivider()
+                        SettingsRow(title: "What your coach remembers", systemImage: "bookmark",
+                                    detail: "From your chats. Remove anything.") { showingMemory = true }
                     }
 
                     SettingsSection(title: "Account") {
@@ -110,6 +119,8 @@ struct MeView: View {
                     TargetsSheet(goals: user.goals) { try await today.updateGoals($0); savedCount += 1 }
                 case .training:
                     GoalsSheet(goals: user.goals) { try await today.updateGoals($0); savedCount += 1 }
+                case .about:
+                    AboutSheet(about: user.about) { try await session.updateAbout($0); savedCount += 1 }
                 case .profile:
                     ProfileSheet(user: user) { name, email in try await session.updateProfile(name: name, email: email); savedCount += 1 }
                 case .password:
@@ -118,12 +129,21 @@ struct MeView: View {
                     DeleteAccountSheet { try await session.deleteAccount(password: $0) }
                 }
             }
+            .navigationDestination(isPresented: $showingMemory) { CoachMemoryView() }
             .sheet(item: $export) { file in
                 ShareSheet(items: [file.url])
                     .presentationDetents([.medium, .large])
             }
         }
         .sensoryFeedback(.success, trigger: savedCount)
+    }
+
+    /// "Build muscle, vegetarian", or a nudge when it is empty.
+    private var aboutDetail: String {
+        let about = user.about
+        let parts = [about.goal] + about.diet.map { $0.lowercased() }
+        let summary = parts.compactMap { $0 }.joined(separator: ", ")
+        return summary.isEmpty ? (about.isEmpty ? "Your goal, diet and injuries" : "Saved") : summary
     }
 
     private var reminder: some View {

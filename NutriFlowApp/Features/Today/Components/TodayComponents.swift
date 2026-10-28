@@ -87,36 +87,56 @@ struct FlowTile: View {
 }
 
 /// One flow in "Today's plan": its status, and the advice for today.
+/// One flow's plan for today: a one-line headline; tap for the fuller advice and where it stands.
 struct PlanRow: View {
     let flow: Flow
+    let advice: DaySummary.Plan.Advice
     let status: String
-    let advice: String
+
+    @State private var isOpen = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(flow.solid)
-                .frame(width: 10, height: 10)
-                .padding(.top, 5)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(flow.name)
-                        .font(.nfHeadline)
-                        .foregroundStyle(.ink)
-                    Spacer()
-                    Text(status)
-                        .font(.nfCaption)
-                        .foregroundStyle(.inkMuted)
-                        .multilineTextAlignment(.trailing)
+        Button {
+            withAnimation(.nfBase) { isOpen.toggle() }
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(flow.solid)
+                    .frame(width: 10, height: 10)
+                    .padding(.top, 6)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(flow.name)
+                            .font(.nfHeadline)
+                            .foregroundStyle(.ink)
+                        Text(advice.headline)
+                            .font(.nfBody)
+                            .foregroundStyle(.ink)
+                            .lineLimit(isOpen ? nil : 1)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.inkMuted)
+                            .rotationEffect(.degrees(isOpen ? 180 : 0))
+                    }
+                    if isOpen {
+                        Text(advice.detail)
+                            .font(.nfBody)
+                            .foregroundStyle(.inkMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(status)
+                            .font(.nfCaption)
+                            .foregroundStyle(flow.text)
+                    }
                 }
-                Text(advice)
-                    .font(.nfBody)
-                    .foregroundStyle(.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.vertical, 14)
+            .contentShape(.rect)
         }
-        .padding(.vertical, 14)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityHint(isOpen ? "Shows less" : "Shows the full advice")
+        .accessibilityIdentifier("plan-\(flow.name)")
     }
 }
 

@@ -60,9 +60,4 @@ enum CheckInReminder {
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
     }
 
-    /// "7:30 AM", in the phone's own clock style.
-    static func timeText(minutes: Int) -> String {
-        let date = Calendar.current.date(from: DateComponents(hour: minutes / 60, minute: minutes % 60)) ?? .now
-        return date.formatted(date: .omitted, time: .shortened)
-    }
 }

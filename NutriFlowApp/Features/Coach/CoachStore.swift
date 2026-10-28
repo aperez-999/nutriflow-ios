@@ -20,6 +20,8 @@ final class CoachStore {
     private(set) var activeID: String?
     /// The conversation waiting for a reply, if any.
     private(set) var awaitingReplyIn: String?
+    /// What the coach saved from the last message, shown under its reply until the next one.
+    private(set) var remembered: (conversationID: String, text: String)?
 
     private let session: SessionStore
     private let library: LibraryStore
@@ -95,23 +97,27 @@ final class CoachStore {
     }
 
     /// Sends typed text or a chip. Chips send the website's prompt but show their label.
-    func send(_ text: String) async {
+    /// `verdict` is the one on Today, so the coach talks about the same day.
+    func send(_ text: String, verdict: CoachContext.Verdict? = nil) async {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, let id = activeID, awaitingReplyIn == nil else { return }
         let prompt = CoachAction.prompt(for: text)
 
         append(.init(role: .user, content: CoachAction.label(for: text), createdAt: clock()), to: id)
         awaitingReplyIn = id
+        remembered = nil
         defer { awaitingReplyIn = nil }
 
         let history = conversations.first { $0.id == id }?.messages ?? []
+        let context = CoachContext(userName: session.user?.username ?? "there", verdict: verdict)
         let reply: Conversation.Message
         do {
             let answer = try await session.authorized {
-                try await $0.askCoach(prompt, userName: session.user?.username ?? "there", history: history, token: $1)
+                try await $0.askCoach(prompt, context: context, history: history, token: $1)
             }
             reply = .init(role: .assistant, content: await content(for: answer, prompt: prompt),
                           suggestions: answer.suggestions, createdAt: clock())
+            remembered = answer.remembered.map { (id, $0) }
         } catch {
             let message = (error as? APIError)?.message ?? APIError.genericMessage
             reply = .init(role: .assistant, content: "I couldn't answer just now. \(message)", createdAt: clock())
