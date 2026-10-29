@@ -74,6 +74,19 @@ final class TodayStore {
         }
     }
 
+    // MARK: Reminders
+
+    /// Re-plans the reminders from today's logs and the settings on this phone: a streak
+    /// reminder that knows the streak, and none for what is already done today.
+    func planReminders() async {
+        let now = clock()
+        let rhythm = Rhythm(meals: meals, workouts: workouts, checkIns: checkIns, today: DayKey(now))
+        let plan = ReminderPlan(settings: Reminders.settings(), rhythm: rhythm,
+                                checkedInToday: checkIns.contains { $0.dayKey == DayKey(now) }, now: now)
+        await Reminders.apply(plan)
+        if rhythm.activeDays.contains(DayKey(now)) { await Reminders.clearDelivered() }
+    }
+
     // MARK: Apple Health
 
     /// Logs the workouts Apple Health recorded since the last import (a run tracked on a

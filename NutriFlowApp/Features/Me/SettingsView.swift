@@ -14,11 +14,14 @@ struct SettingsView: View {
 
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system.rawValue
     @AppStorage(UnitSystem.storageKey) private var units = UnitSystem.current.rawValue
-    @AppStorage(CheckInReminder.enabledKey) private var reminderOn = false
-    @AppStorage(CheckInReminder.minutesKey) private var reminderMinutes = CheckInReminder.defaultMinutes
     @AppStorage(AppleHealth.connectedKey) private var healthOn = false
 
     @State private var sheet: Sheet?
+    @State private var showingNotifications = false
+    // Read here too, so the row's detail changes when a reminder is switched.
+    @AppStorage(Reminder.checkIn.enabledKey) private var checkInOn = false
+    @AppStorage(Reminder.streak.enabledKey) private var streakOn = false
+    @AppStorage(Reminder.weekly.enabledKey) private var weeklyOn = false
     @State private var export: ExportFile?
     @State private var isExporting = false
     @State private var errorMessage: String?
@@ -56,7 +59,10 @@ struct SettingsView: View {
                                   title: { $0 == .us ? "US (oz, lb)" : "Metric (g, kg)" })
                             .padding(.vertical, 12)
                         RowDivider()
-                        reminder
+                        SettingsRow(title: "Notifications", systemImage: "bell", detail: notificationsDetail) {
+                            showingNotifications = true
+                        }
+                        .accessibilityIdentifier("notifications")
                     }
                 }
 
@@ -103,6 +109,7 @@ struct SettingsView: View {
                 DeleteAccountSheet { try await session.deleteAccount(password: $0) }
             }
         }
+        .navigationDestination(isPresented: $showingNotifications) { NotificationsView() }
         .sheet(item: $export) { file in
             ShareSheet(items: [file.url])
                 .presentationDetents([.medium, .large])
@@ -110,28 +117,10 @@ struct SettingsView: View {
         .sensoryFeedback(.success, trigger: savedCount)
     }
 
-    private var reminder: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(isOn: Binding(get: { reminderOn }, set: { setReminder($0) })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Morning check-in reminder")
-                        .font(.nfHeadline)
-                        .foregroundStyle(.ink)
-                    Text("One nudge a day, so the verdict is ready when you are.")
-                        .font(.nfCaption)
-                        .foregroundStyle(.inkMuted)
-                }
-            }
-            .tint(Flow.recover.solid)
-            if reminderOn {
-                DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
-                    .font(.nfLabel)
-                    .tint(.ink)
-                    .transition(.nfArrive)
-            }
-        }
-        .padding(.vertical, 12)
-        .animation(.nfBase, value: reminderOn)
+    /// "Check-in, streak" or "Off".
+    private var notificationsDetail: String {
+        let on = [checkInOn ? "Check-in" : nil, streakOn ? "Streak" : nil, weeklyOn ? "Sundays" : nil].compactMap { $0 }
+        return on.isEmpty ? "Off" : on.joined(separator: ", ")
     }
 
     private var appleHealth: some View {
@@ -174,32 +163,6 @@ struct SettingsView: View {
                 await today.importFromHealth()
             } catch {
                 errorMessage = "Apple Health isn’t available right now. Try again in a moment."
-            }
-        }
-    }
-
-    private var reminderTime: Binding<Date> {
-        Binding {
-            Calendar.current.date(from: DateComponents(hour: reminderMinutes / 60, minute: reminderMinutes % 60)) ?? .now
-        } set: { date in
-            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-            reminderMinutes = (parts.hour ?? 7) * 60 + (parts.minute ?? 30)
-            Task { _ = await CheckInReminder.schedule(atMinutes: reminderMinutes) }
-        }
-    }
-
-    private func setReminder(_ on: Bool) {
-        errorMessage = nil
-        guard on else {
-            reminderOn = false
-            CheckInReminder.cancel()
-            return
-        }
-        Task {
-            if await CheckInReminder.schedule(atMinutes: reminderMinutes) {
-                reminderOn = true
-            } else {
-                errorMessage = "Notifications are off for NutriFlow. Turn them on in Settings to get the reminder."
             }
         }
     }

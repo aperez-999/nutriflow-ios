@@ -18,6 +18,12 @@ struct Rhythm: Equatable {
         best = max(current, Self.longestStreak(in: active, through: today, calendar: calendar))
     }
 
+    /// The streak days already behind `today` that logging today would keep: with one missed
+    /// day forgiven, a streak that reads 0 this evening can still be there tomorrow.
+    func atStake(today: DayKey, calendar: Calendar = .current) -> Int {
+        max(Self.streak(ending: today, in: activeDays.union([today]), calendar: calendar) - 1, 0)
+    }
+
     /// Days logged this calendar month, up to today.
     func daysThisMonth(today: DayKey) -> Int {
         let month = today.rawValue.prefix(7)

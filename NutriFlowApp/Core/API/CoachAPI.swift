@@ -8,14 +8,16 @@ struct CoachReply: Decodable, Equatable {
     /// "groq", "ollama", "readiness", ... or "fallback" when no model answered.
     let source: String
     let remembered: String?
+    let allowance: Allowance?
 
-    enum CodingKeys: String, CodingKey { case content, suggestions, source, remembered }
+    enum CodingKeys: String, CodingKey { case content, suggestions, source, remembered, allowance }
 
-    init(content: String, suggestions: [String], source: String, remembered: String? = nil) {
+    init(content: String, suggestions: [String], source: String, remembered: String? = nil, allowance: Allowance? = nil) {
         self.content = content
         self.suggestions = suggestions
         self.source = source
         self.remembered = remembered
+        self.allowance = allowance
     }
 
     init(from decoder: any Decoder) throws {
@@ -24,7 +26,17 @@ struct CoachReply: Decodable, Equatable {
         suggestions = try container.decodeIfPresent([String].self, forKey: .suggestions) ?? []
         source = try container.decodeIfPresent(String.self, forKey: .source) ?? "unknown"
         remembered = try container.decodeIfPresent(String.self, forKey: .remembered)
+        allowance = try container.decodeIfPresent(Allowance.self, forKey: .allowance)
     }
+}
+
+/// What is left of today's free AI requests of one kind (30 coach messages, 15 estimates).
+struct Allowance: Decodable, Equatable {
+    let limit: Int
+    let left: Int
+
+    /// Only worth mentioning when it is running low.
+    var isLow: Bool { left <= 5 }
 }
 
 /// What the app tells the coach besides the message: the person's time zone, so "today"

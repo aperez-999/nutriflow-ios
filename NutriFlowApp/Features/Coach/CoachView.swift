@@ -96,6 +96,21 @@ struct CoachView: View {
     }
 
     private var composer: some View {
+        VStack(spacing: 6) {
+            if let allowance = store.allowance, allowance.isLow {
+                Text(allowance.left == 0 ? "That was today’s last coach message. More tomorrow."
+                     : "\(allowance.left) coach \(allowance.left == 1 ? "message" : "messages") left today")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+                    .accessibilityIdentifier("allowanceNote")
+            }
+            composerField
+        }
+        .padding(.top, 4)
+        .background(.canvas)
+    }
+
+    private var composerField: some View {
         HStack(alignment: .bottom, spacing: 10) {
             TextField("Message", text: $draft, prompt: .placeholder("Ask about training, food or recovery"), axis: .vertical)
                 .font(.nfBody)

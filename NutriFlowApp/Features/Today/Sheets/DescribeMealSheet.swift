@@ -24,6 +24,7 @@ struct DescribeMealSheet: View {
     @State private var title = ""
     @State private var lines: [Line] = []
     @State private var isEstimating = false
+    @State private var allowance: Allowance?
     @State private var errorMessage: String?
     @FocusState private var isWriting: Bool
 
@@ -62,6 +63,12 @@ struct DescribeMealSheet: View {
                 .buttonStyle(OutlineButtonStyle())
                 .disabled(!canEstimate)
                 .accessibilityIdentifier("estimateMeal")
+
+                if let allowance, allowance.isLow {
+                    Text("\(allowance.left) \(allowance.left == 1 ? "estimate" : "estimates") left today")
+                        .font(.nfCaption)
+                        .foregroundStyle(.inkMuted)
+                }
 
                 if !lines.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
@@ -132,6 +139,7 @@ struct DescribeMealSheet: View {
                 let result = try await estimate(text.trimmingCharacters(in: .whitespacesAndNewlines))
                 title = result.title
                 lines = result.items.map { Line(item: $0) }
+                allowance = result.allowance
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }

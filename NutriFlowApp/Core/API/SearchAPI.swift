@@ -107,6 +107,7 @@ struct MealEstimate: Decodable, Equatable {
 
     let title: String
     let items: [Item]
+    var allowance: Allowance?
 }
 
 /// An exercise from the API Ninjas search, with an estimate of calories per minute.

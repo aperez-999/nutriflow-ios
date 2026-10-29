@@ -13,9 +13,18 @@ struct TodayView: View {
     let user: User
 
     @State private var sheet: Sheet?
+    @State private var tourStop: TourStop?
+    @AppStorage private var welcomed: Bool
+    @AppStorage private var toured: Bool
     @State private var foodEntry: FoodEntry?
     @State private var savedCount = 0
     @State private var errorMessage: String?
+
+    init(user: User) {
+        self.user = user
+        _welcomed = AppStorage(wrappedValue: false, Onboarding.doneKey(user.id))
+        _toured = AppStorage(wrappedValue: false, Onboarding.tourKey(user.id))
+    }
 
     var body: some View {
         let summary = store.summary(goals: user.goals)
@@ -43,6 +52,17 @@ struct TodayView: View {
                 .errorFeedback(errorMessage)
             }
             .background(.canvas)
+            .tour($tourStop)
+            .onChange(of: tourStop) { _, stop in
+                if stop == nil { toured = true }
+            }
+            .task(id: [welcomed, store.phase == .loaded]) {
+                // The tour follows the welcome, once Today has something to point at.
+                if welcomed && !toured && store.phase == .loaded && tourStop == nil {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    withAnimation(.nfBase) { tourStop = .checkIn }
+                }
+            }
             .refreshable { await store.load() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -98,7 +118,9 @@ struct TodayView: View {
         let buttons = Group {
             ActionButton(title: summary.checkIn == nil ? "Check in" : "Edit check-in", flow: .recover,
                          isPrimary: summary.nextStep == .checkIn) { sheet = .checkIn }
+                .tourStop(.checkIn)
             ActionButton(title: "Log meal", flow: .fuel, isPrimary: summary.nextStep == .meal) { foodEntry = .form(nil) }
+                .tourStop(.logMeal)
             ActionButton(title: "Log workout", flow: .train, isPrimary: summary.nextStep == .workout) { sheet = .workout }
         }
         return Group {
@@ -137,6 +159,7 @@ struct TodayView: View {
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Readiness \(summary.readiness.score) of 100, \(summary.readiness.level.verdict). See why.")
             .accessibilityIdentifier("readinessCard")
+            .tourStop(.readiness)
 
             // Today's targets: the verdict may have moved them (see FuelTargets).
             let targets = FuelTargets.today(goals: goals, level: summary.readiness.level)
@@ -266,7 +289,6 @@ struct TodayView: View {
                 preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
                 onSave: {
                     try await store.save($0)
-                    CheckInReminder.clearDelivered()
                     savedCount += 1
                 }
             )

@@ -27,11 +27,13 @@ private struct SignedInView: View {
 
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(NotificationRouter.self) private var notifications
     let user: User
     @State private var today: TodayStore
     @State private var library: LibraryStore
     @State private var coach: CoachStore
     @State private var tab = Tab.today
+    @State private var welcoming: Bool
 
     init(session: SessionStore, user: User) {
         self.user = user
@@ -40,6 +42,7 @@ private struct SignedInView: View {
         _today = State(initialValue: TodayStore(session: session, cache: cache, health: AppleHealth.isAvailable ? AppleHealth.shared : nil))
         _library = State(initialValue: library)
         _coach = State(initialValue: CoachStore(session: session, library: library, cache: cache))
+        _welcoming = State(initialValue: Onboarding.needsWelcome(user.id))
     }
 
     var body: some View {
@@ -65,17 +68,36 @@ private struct SignedInView: View {
         .environment(library)
         .environment(coach)
         .sensoryFeedback(.selection, trigger: tab)
+        .fullScreenCover(isPresented: $welcoming) {
+            OnboardingView(user: user) { welcoming = false }
+                .environment(today)
+        }
         .task { await refreshAll() }
+        // Whenever anything is logged (here or on the website), the reminders are re-planned:
+        // today's streak reminder goes once there is something to keep it.
+        .task(id: reminderInputs) { await today.planReminders() }
+        .onChange(of: notifications.opens, initial: true) { _, opens in
+            guard let opens else { return }
+            tab = opens == "me" ? .me : .today
+            notifications.opens = nil
+        }
         .onChange(of: scenePhase) { _, phase in
-            // Back after a while (or on a new day): bring everything up to date, and pick up
-            // a workout the watch recorded while the app was closed.
+            // Back after a while (or on a new day): bring everything up to date, pick up a
+            // workout the watch recorded while the app was closed, and re-read the account,
+            // which the website may have changed (a new photo, goals, a name).
             if phase == .active {
                 Task {
-                    await today.refreshIfStale()
+                    async let account: Void = session.refreshUser()
+                    async let logs: Void = today.refreshIfStale()
+                    _ = await (account, logs)
                     await today.importFromHealth()
                 }
             }
         }
+    }
+
+    private var reminderInputs: [String] {
+        [String(today.meals.count), String(today.workouts.count), String(today.checkIns.count), today.today.rawValue]
     }
 
     private func refreshAll() async {

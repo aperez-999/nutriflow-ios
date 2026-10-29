@@ -8,7 +8,7 @@ extension XCUIApplication {
     /// The app as on a fresh install (no saved session, no remembered account), on the test backend.
     @MainActor static func fresh() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetSession", "-skipIntro"]
+        app.launchArguments = ["-resetSession", "-skipIntro", "-skipOnboarding"]
         if let testBackend {
             app.launchEnvironment["NUTRIFLOW_API_URL"] = testBackend
         }

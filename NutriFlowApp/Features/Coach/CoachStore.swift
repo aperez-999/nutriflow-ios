@@ -22,6 +22,8 @@ final class CoachStore {
     private(set) var awaitingReplyIn: String?
     /// What the coach saved from the last message, shown under its reply until the next one.
     private(set) var remembered: (conversationID: String, text: String)?
+    /// Today's coach messages left, as of the last reply.
+    private(set) var allowance: Allowance?
 
     private let session: SessionStore
     private let library: LibraryStore
@@ -118,6 +120,7 @@ final class CoachStore {
             reply = .init(role: .assistant, content: await content(for: answer, prompt: prompt),
                           suggestions: answer.suggestions, createdAt: clock())
             remembered = answer.remembered.map { (id, $0) }
+            allowance = answer.allowance ?? allowance
         } catch {
             let message = (error as? APIError)?.message ?? APIError.genericMessage
             reply = .init(role: .assistant, content: "I couldn't answer just now. \(message)", createdAt: clock())
