@@ -30,7 +30,7 @@ struct TodayView: View {
         let summary = store.summary(goals: user.goals)
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: Space.section) {
                     if case .failed(let message) = store.phase {
                         failure(message)
                     } else {
@@ -44,8 +44,7 @@ struct TodayView: View {
                         log(summary)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+                .screenPadding()
                 .redacted(reason: store.phase == .loading ? .placeholder : [])
                 .allowsHitTesting(store.phase != .loading)
                 .animation(.nfBase, value: store.phase)
@@ -290,7 +289,9 @@ struct TodayView: View {
                 onSave: {
                     try await store.save($0)
                     savedCount += 1
-                }
+                },
+                savedWeightKg: store.todaysWeight?.kg,
+                onSaveWeight: { kg, fromHealth in try await store.saveWeight(kg: kg, fromHealth: fromHealth) }
             )
         case .workout:
             LogWorkoutSheet(

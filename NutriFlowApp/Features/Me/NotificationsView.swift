@@ -7,7 +7,7 @@ struct NotificationsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
                 Text("Reminders come from your phone, not a server, and stop on days they have nothing to say.")
                     .font(.nfBody)
@@ -23,7 +23,7 @@ struct NotificationsView: View {
                 .background(.surface, in: .rect(cornerRadius: Radius.panel))
                 .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(.border))
             }
-            .padding(20)
+            .screenPadding()
         }
         .background(.canvas)
         .navigationTitle("Notifications")

@@ -31,6 +31,8 @@ struct LogMealSheet: View {
     @State private var protein = ""
     @State private var carbs = ""
     @State private var fats = ""
+    /// From the food's data; there is no field for it, and Quick add leaves it out.
+    @State private var fiber: Double?
     @State private var day = Date.now
     @State private var portion = Portion(unit: .gram, quantity: 100)
     @State private var editingNumbers = false
@@ -138,7 +140,8 @@ struct LogMealSheet: View {
             if !usualFoods.isEmpty {
                 UsualFoodsList(foods: usualFoods, onPick: { meal in
                     choose(.usual, name: meal.foodName,
-                           nutrition: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fats: meal.fats))
+                           nutrition: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs,
+                                                fats: meal.fats, fiber: meal.fiber ?? 0))
                 }, onLogAgain: logAgain)
             }
         }
@@ -214,6 +217,7 @@ struct LogMealSheet: View {
         protein = blank ? "" : nutrition.protein.fieldText
         carbs = blank ? "" : nutrition.carbs.fieldText
         fats = blank ? "" : nutrition.fats.fieldText
+        fiber = blank || nutrition.fiber <= 0 ? nil : (nutrition.fiber * 10).rounded() / 10
     }
 
     /// "+" on a usual food logs it again straight away, as this meal, on the chosen day.
@@ -230,7 +234,8 @@ struct LogMealSheet: View {
             calories: kcal,
             protein: protein.number ?? 0,
             carbs: carbs.number ?? 0,
-            fats: fats.number ?? 0
+            fats: fats.number ?? 0,
+            fiber: fiber
         ))
     }
 

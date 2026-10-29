@@ -89,7 +89,8 @@ final class LibraryStore {
             }
             let meal = NewMeal(date: noon, mealType: item.mealType, foodName: item.foodName,
                                calories: nutrition.calories.rounded(), protein: nutrition.protein.rounded(),
-                               carbs: nutrition.carbs.rounded(), fats: nutrition.fats.rounded())
+                               carbs: nutrition.carbs.rounded(), fats: nutrition.fats.rounded(),
+                               fiber: nutrition.fiber > 0 ? nutrition.fiber.rounded() : nil)
             recordId = try await today.log(meal).id
         }
 

@@ -1,6 +1,27 @@
 import SwiftUI
 
 /// Corner radii from DESIGN.md: 6 on controls, 10 on panels.
+/// The spacing every screen uses, so pages feel the same and never crowd as they grow.
+enum Space {
+    /// From the screen's edges.
+    static let page: CGFloat = 20
+    /// Between the sections of a screen.
+    static let section: CGFloat = 24
+    /// Between things inside a section or a form.
+    static let group: CGFloat = 16
+    /// Below the last section, so it scrolls clear of the floating tab bar.
+    static let end: CGFloat = 48
+}
+
+extension View {
+    /// The edges every scrolling screen has: the sides, a little air at the top, room at the end.
+    func screenPadding() -> some View {
+        padding(.horizontal, Space.page)
+            .padding(.top, 8)
+            .padding(.bottom, Space.end)
+    }
+}
+
 enum Radius {
     static let control: CGFloat = 6
     static let panel: CGFloat = 10

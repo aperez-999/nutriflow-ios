@@ -28,7 +28,7 @@ struct MeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: Space.section) {
                     header
 
                     if let errorMessage {
@@ -61,8 +61,7 @@ struct MeView: View {
                         InviteRow(invites: invites)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+                .screenPadding()
                 .errorFeedback(errorMessage)
             }
             .background(.canvas)

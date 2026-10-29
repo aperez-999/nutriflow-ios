@@ -29,6 +29,9 @@ struct FuelTargets: Equatable {
         self.init(calories: goals.dailyCalories, protein: goals.dailyProtein, carbs: carbs, fats: fats)
     }
 
+    /// Fiber: 14 g for every 1,000 kcal, the US dietary guidelines' rule of thumb.
+    var fiber: Int { Int((Double(calories) * 14 / 1000).rounded()) }
+
     /// Calories the macros add up to (4 per gram of protein and carbs, 9 per gram of fat).
     var macroCalories: Int { protein * 4 + carbs * 4 + fats * 9 }
 
@@ -129,7 +132,7 @@ struct FuelDay: Equatable {
         self.day = day
         eaten = todays.reduce(.zero) {
             Nutrition(calories: $0.calories + $1.calories, protein: $0.protein + $1.protein,
-                      carbs: $0.carbs + $1.carbs, fats: $0.fats + $1.fats)
+                      carbs: $0.carbs + $1.carbs, fats: $0.fats + $1.fats, fiber: $0.fiber + ($1.fiber ?? 0))
         }
         byKind = Meal.Kind.allCases.map { kind in (kind, todays.filter { $0.mealType == kind }) }
     }

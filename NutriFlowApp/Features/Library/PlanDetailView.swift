@@ -31,7 +31,7 @@ struct PlanDetailView: View {
     private func content(_ plan: SavedPlan) -> some View {
         let flow: Flow = plan.kind == .training ? .train : .fuel
         return ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(plan.title)
                         .font(.nfTitle)
@@ -49,8 +49,7 @@ struct PlanDetailView: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 32)
+            .screenPadding()
             .animation(.nfBase, value: plan)
             .errorFeedback(errorMessage)
         }

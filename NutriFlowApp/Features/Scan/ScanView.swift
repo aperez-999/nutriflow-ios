@@ -233,7 +233,8 @@ struct ScanView: View {
             calories: nutrition.calories.rounded(),
             protein: (nutrition.protein * 10).rounded() / 10,
             carbs: (nutrition.carbs * 10).rounded() / 10,
-            fats: (nutrition.fats * 10).rounded() / 10
+            fats: (nutrition.fats * 10).rounded() / 10,
+            fiber: nutrition.fiber > 0 ? (nutrition.fiber * 10).rounded() / 10 : nil
         )
         Task {
             do {

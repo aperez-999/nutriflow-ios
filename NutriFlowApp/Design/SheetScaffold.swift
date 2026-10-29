@@ -12,7 +12,7 @@ struct SheetScaffold<Content: View, Action: View>: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: Space.section) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(title)
                             .font(.nfTitle)
@@ -24,14 +24,14 @@ struct SheetScaffold<Content: View, Action: View>: View {
                     }
                     content
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Space.page)
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(.canvas)
             .safeAreaInset(edge: .bottom) {
                 action
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Space.page)
                     .padding(.top, 12)
                     .padding(.bottom, 8)
                     .background(.canvas)

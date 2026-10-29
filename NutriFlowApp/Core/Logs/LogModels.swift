@@ -27,9 +27,11 @@ struct Meal: Codable, Identifiable, Equatable {
     var carbs: Double
     var fats: Double
     var notes: String?
+    /// Grams, when the food said.
+    var fiber: Double?
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes
+        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber
     }
 
     /// "22 g protein · 40 g carbs · 9 g fat", leaving out what is zero.
@@ -50,6 +52,8 @@ struct NewMeal: Encodable, Equatable {
     var protein: Double
     var carbs: Double
     var fats: Double
+    /// Grams, when known; left out otherwise.
+    var fiber: Double?
 }
 
 struct Workout: Codable, Identifiable, Equatable {

@@ -10,17 +10,29 @@ struct CheckInSheet: View {
     /// The readiness today would have with this check-in.
     let preview: (CheckIn) -> Readiness
     let onSave: (CheckIn) async throws -> Void
+    /// Today's weight, if already logged.
+    var savedWeightKg: Double?
+    /// Saves a weight in kilograms; true when it came from Apple Health unchanged.
+    var onSaveWeight: ((Double, Bool) async throws -> Void)?
 
+    @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
     @State private var draft: CheckIn
+    @State private var weightText = ""
+    @State private var healthWeightText: String?
     @State private var measured: HealthSignals?
     @State private var isSaving = false
     @State private var errorMessage: String?
 
     init(checkIn: CheckIn, isUpdate: Bool, health: HealthReading? = nil,
-         preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void) {
+         preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void,
+         savedWeightKg: Double? = nil, onSaveWeight: ((Double, Bool) async throws -> Void)? = nil) {
         _draft = State(initialValue: checkIn)
         self.isUpdate = isUpdate
         self.health = health
+        self.savedWeightKg = savedWeightKg
+        self.onSaveWeight = onSaveWeight
+        let units = UnitSystem.current
+        _weightText = State(initialValue: savedWeightKg.map { WeightUnit.typed(fromKilograms: $0, system: units).fieldText } ?? "")
         self.preview = preview
         self.onSave = onSave
     }
@@ -79,6 +91,29 @@ struct CheckInSheet: View {
                     }
                 }
                 .sensoryFeedback(.selection, trigger: draft.waterCups)
+
+                if onSaveWeight != nil {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Weight")
+                                .font(.nfLabel)
+                                .foregroundStyle(.ink)
+                            Text(healthWeightText != nil && weightText == healthWeightText ? "From Apple Health" : "Optional, for your weekly check-in")
+                                .font(.nfCaption)
+                                .foregroundStyle(.inkMuted)
+                        }
+                        Spacer()
+                        TextField("Weight", text: $weightText, prompt: .placeholder("0"))
+                            .font(.nfHeadline)
+                            .multilineTextAlignment(.trailing)
+                            .keyboardType(.decimalPad)
+                            .frame(width: 72)
+                            .accessibilityIdentifier("checkInWeight")
+                        Text(UnitSystem(rawValue: system) == .us ? "lb" : "kg")
+                            .font(.nfLabel)
+                            .foregroundStyle(.inkMuted)
+                    }
+                }
             }
             .animation(.nfBase, value: draft)
             .animation(.nfBase, value: measured)
@@ -102,14 +137,40 @@ struct CheckInSheet: View {
         guard !signals.isEmpty else { return }
         measured = signals
         draft = signals.applied(to: draft, keepingSleep: isUpdate)
+        if weightText.isEmpty, let kg = signals.weightKg {
+            let text = WeightUnit.typed(fromKilograms: kg, system: UnitSystem(rawValue: system) ?? .metric).fieldText
+            weightText = text
+            healthWeightText = text
+        }
+    }
+
+    /// A weight that was typed (or came from Health) and isn't already the saved one.
+    private func saveWeight() async throws {
+        guard let onSaveWeight, let typed = weightText.number, typed > 0 else { return }
+        let units = UnitSystem(rawValue: system) ?? .metric
+        let kg = WeightUnit.kilograms(from: typed, system: units)
+        if let savedWeightKg, abs(savedWeightKg - kg) < 0.05 { return }
+        try await onSaveWeight((kg * 10).rounded() / 10, weightText == healthWeightText)
+    }
+
+    /// A typed weight the server would refuse (25 to 350 kg), caught before anything is saved.
+    private var weightProblem: String? {
+        guard let typed = weightText.number else { return nil }
+        let kg = WeightUnit.kilograms(from: typed, system: UnitSystem(rawValue: system) ?? .metric)
+        return (25...350).contains(kg) ? nil : "That weight doesn’t look right. Check it, or leave it empty."
     }
 
     private func save() {
+        if let weightProblem {
+            errorMessage = weightProblem
+            return
+        }
         isSaving = true
         errorMessage = nil
         Task {
             do {
                 try await onSave(draft)
+                try await saveWeight()
                 dismiss()
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage

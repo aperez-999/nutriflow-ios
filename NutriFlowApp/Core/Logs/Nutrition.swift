@@ -6,11 +6,26 @@ struct Nutrition: Codable, Equatable {
     var protein: Double
     var carbs: Double
     var fats: Double
+    /// Grams; 0 when the food's data doesn't say.
+    var fiber: Double = 0
 
     static let zero = Nutrition(calories: 0, protein: 0, carbs: 0, fats: 0)
 
     func scaled(by factor: Double) -> Nutrition {
-        Nutrition(calories: calories * factor, protein: protein * factor, carbs: carbs * factor, fats: fats * factor)
+        Nutrition(calories: calories * factor, protein: protein * factor, carbs: carbs * factor, fats: fats * factor,
+                  fiber: fiber * factor)
+    }
+}
+
+// Fiber is optional in every source (and older entries don't have it).
+extension Nutrition {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        calories = try container.decode(Double.self, forKey: .calories)
+        protein = try container.decodeIfPresent(Double.self, forKey: .protein) ?? 0
+        carbs = try container.decodeIfPresent(Double.self, forKey: .carbs) ?? 0
+        fats = try container.decodeIfPresent(Double.self, forKey: .fats) ?? 0
+        fiber = try container.decodeIfPresent(Double.self, forKey: .fiber) ?? 0
     }
 }
 

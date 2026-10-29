@@ -12,8 +12,9 @@ enum HealthSamples {
     private static let resting = HKQuantityType(.restingHeartRate)
     private static let energy = HKQuantityType(.activeEnergyBurned)
     private static let sleep = HKCategoryType(.sleepAnalysis)
+    private static let weight = HKQuantityType(.bodyMass)
 
-    static let types: Set<HKSampleType> = [hrv, resting, energy, sleep, HKObjectType.workoutType()]
+    static let types: Set<HKSampleType> = [hrv, resting, energy, sleep, weight, HKObjectType.workoutType()]
 
     static func write(to store: HKHealthStore, now: Date = .now) async throws {
         let calendar = Calendar.current
@@ -35,6 +36,7 @@ enum HealthSamples {
         let thisMorning = min(at(0, hour: 3), now.addingTimeInterval(-60))
         samples.append(quantity(hrv, 47, milliseconds, thisMorning))
         samples.append(quantity(resting, 62, beats, thisMorning))
+        samples.append(quantity(weight, 76.4, .gramUnit(with: .kilo), max(today, now.addingTimeInterval(-120))))
         samples.append(HKCategorySample(type: sleep, value: HKCategoryValueSleepAnalysis.asleepCore.rawValue,
                                         start: at(-1, hour: 23 + 10.0 / 60), end: min(at(0, hour: 6 + 40.0 / 60), now)))
         try await store.save(samples)

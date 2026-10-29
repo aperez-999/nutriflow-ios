@@ -96,7 +96,7 @@ struct ExerciseDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(exercise.name)
                         .font(.nfTitle)
@@ -146,8 +146,7 @@ struct ExerciseDetailView: View {
                     .buttonStyle(OutlineButtonStyle())
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 32)
+            .screenPadding()
         }
         .background(.canvas)
         .navigationBarTitleDisplayMode(.inline)

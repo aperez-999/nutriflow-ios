@@ -29,7 +29,7 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
@@ -91,9 +91,7 @@ struct SettingsView: View {
                     .foregroundStyle(.inkMuted)
                     .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 32)
+            .screenPadding()
             .errorFeedback(errorMessage)
         }
         .background(.canvas)

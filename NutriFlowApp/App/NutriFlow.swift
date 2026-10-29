@@ -17,6 +17,10 @@ struct NutriFlow: App {
             SessionStore.clearSavedState()
             // As on a fresh install, Apple Health starts off.
             UserDefaults.standard.removeObject(forKey: AppleHealth.connectedKey)
+            // And reminders start off.
+            for reminder in Reminder.allCases {
+                UserDefaults.standard.removeObject(forKey: reminder.enabledKey)
+            }
         }
         // UI tests start straight in the app, or hold the intro to look at it.
         _showsIntro = State(initialValue: !CommandLine.arguments.contains("-skipIntro"))

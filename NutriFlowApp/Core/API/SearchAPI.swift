@@ -101,8 +101,9 @@ struct MealEstimate: Decodable, Equatable {
         let protein: Double
         let carbs: Double
         let fats: Double
+        var fiber: Double?
 
-        var nutrition: Nutrition { Nutrition(calories: calories, protein: protein, carbs: carbs, fats: fats) }
+        var nutrition: Nutrition { Nutrition(calories: calories, protein: protein, carbs: carbs, fats: fats, fiber: fiber ?? 0) }
     }
 
     let title: String

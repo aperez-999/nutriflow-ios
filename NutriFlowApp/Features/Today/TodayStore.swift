@@ -16,6 +16,10 @@ final class TodayStore {
     private(set) var workouts: [Workout] = [] { didSet { cache?.save(workouts, "workouts") } }
     /// Newest first.
     private(set) var checkIns: [CheckIn] = [] { didSet { cache?.save(checkIns, "checkIns") } }
+    /// Newest first.
+    private(set) var weighIns: [WeighIn] = [] { didSet { cache?.save(weighIns, "weighIns") } }
+    /// The weekly check-in; nil until it has loaded once.
+    private(set) var energy: EnergyBalance?
 
     /// Apple Health, for the check-in and for workouts recorded elsewhere.
     let health: HealthReading?
@@ -36,6 +40,7 @@ final class TodayStore {
             self.meals = meals
             self.workouts = workouts
             checkIns = cache.load([CheckIn].self, "checkIns") ?? []
+            weighIns = cache.load([WeighIn].self, "weighIns") ?? []
             phase = .loaded
         }
     }
@@ -66,12 +71,35 @@ final class TodayStore {
             (self.meals, self.workouts, self.checkIns) = try await (meals, workouts, checkIns)
             phase = .loaded
             loadedAt = clock()
+            await loadWeight()
         } catch {
             // Keep showing what we have; only an empty screen turns into an error.
             if phase != .loaded {
                 phase = .failed((error as? APIError)?.message ?? APIError.genericMessage)
             }
         }
+    }
+
+    // MARK: Weight
+
+    /// Weigh-ins and the weekly check-in. Extra to the day, so a failure here never fails Today.
+    func loadWeight() async {
+        async let weighIns = try? session.authorized { try await $0.weighIns(token: $1) }
+        async let energy = try? session.authorized { try await $0.energyBalance(token: $1) }
+        let (loadedWeighIns, loadedEnergy) = await (weighIns, energy)
+        if let loadedWeighIns { self.weighIns = loadedWeighIns }
+        if let loadedEnergy { self.energy = loadedEnergy }
+    }
+
+    /// Today's weigh-in, if there is one.
+    var todaysWeight: WeighIn? { weighIns.first { $0.dayKey == today } }
+
+    func saveWeight(kg: Double, on day: DayKey? = nil, fromHealth: Bool = false) async throws {
+        let saved = try await session.authorized { try await $0.saveWeighIn(kg: kg, on: day ?? today, fromHealth: fromHealth, token: $1) }
+        weighIns.removeAll { $0.dayKey == saved.dayKey }
+        weighIns.append(saved)
+        weighIns.sort { $0.dayKey > $1.dayKey }
+        energy = (try? await session.authorized { try await $0.energyBalance(token: $1) }) ?? energy
     }
 
     // MARK: Reminders

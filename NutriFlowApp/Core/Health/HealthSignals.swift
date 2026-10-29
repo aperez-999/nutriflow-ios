@@ -9,6 +9,8 @@ struct HealthSignals: Equatable {
     var hrvChange: Double?
     /// Resting heart rate against its 30-day average, in beats per minute.
     var restingHrChange: Double?
+    /// This morning's weight from a smart scale, in kilograms.
+    var weightKg: Double?
 
     static let none = HealthSignals()
 

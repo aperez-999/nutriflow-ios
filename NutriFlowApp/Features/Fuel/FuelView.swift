@@ -11,6 +11,7 @@ struct FuelView: View {
     @State private var selectedDay: DayKey?
     @State private var foodEntry: FoodEntry?
     @State private var editingTargets = false
+    @State private var loggingWeight = false
     @State private var savedCount = 0
     @State private var errorMessage: String?
 
@@ -25,7 +26,7 @@ struct FuelView: View {
 
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: Space.section) {
                     DayStrip(selected: day, today: today, loggedDays: Set(store.meals.map { DayKey($0.date) })) { picked in
                         withAnimation(.nfBase) { selectedDay = picked }
                     }
@@ -49,13 +50,18 @@ struct FuelView: View {
                         }
                         .id(day)
                         .transition(.nfArrive)
+                        if isToday {
+                            WeeklyCheckInPanel(energy: store.energy, weighIns: store.weighIns,
+                                               currentTarget: user.goals.dailyCalories,
+                                               onLogWeight: { loggingWeight = true },
+                                               onUseTarget: useTarget)
+                        }
                         WeekPanel(days: FuelDay.week(meals: store.meals, ending: day),
                                   calorieTarget: FuelTargets(goals: user.goals).calories,
                                   proteinTarget: targets.protein)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+                .screenPadding()
                 .redacted(reason: store.phase == .loading ? .placeholder : [])
                 .allowsHitTesting(store.phase != .loading)
                 .animation(.nfBase, value: store.phase)
@@ -63,6 +69,9 @@ struct FuelView: View {
             }
             .background(.canvas)
             .refreshable { await store.load() }
+            .sheet(isPresented: $loggingWeight) {
+                WeightSheet(current: store.todaysWeight?.kg) { try await store.saveWeight(kg: $0); savedCount += 1 }
+            }
             .sheet(isPresented: $editingTargets) {
                 TargetsSheet(goals: user.goals) { try await store.updateGoals($0); savedCount += 1 }
             }
@@ -132,10 +141,14 @@ struct FuelView: View {
                 .font(.nfHeadline)
                 .foregroundStyle(.ink)
                 .padding(.bottom, 6)
+            let dayBefore = FuelDay(meals: store.meals, day: fuel.day.adding(days: -1))
             ForEach(Array(fuel.byKind.enumerated()), id: \.offset) { index, group in
                 if index > 0 { Divider().overlay(Color.border) }
+                let before = dayBefore.byKind.first { $0.kind == group.kind }?.meals ?? []
                 MealGroup(kind: group.kind, meals: group.meals,
                           logAgainToday: fuel.day != today ? { logAgain($0, on: today) } : nil,
+                          sameAsDayBefore: group.meals.isEmpty && !before.isEmpty ? { copy(before, to: fuel.day) } : nil,
+                          dayBeforeCalories: before.reduce(0) { $0 + $1.calories },
                           onAdd: { foodEntry = .form(group.kind, on: fuel.day) },
                           onDelete: { delete($0) })
             }
@@ -151,6 +164,37 @@ struct FuelView: View {
         Task {
             do {
                 try await store.log(NewMeal(again: meal, as: meal.mealType, on: day))
+                savedCount += 1
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
+        }
+    }
+
+    /// A whole meal from the day before, logged again on this day ("same breakfast as yesterday").
+    private func copy(_ meals: [Meal], to day: DayKey) {
+        errorMessage = nil
+        Task {
+            do {
+                for meal in meals {
+                    try await store.log(NewMeal(again: meal, as: meal.mealType, on: day))
+                }
+                savedCount += 1
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
+        }
+    }
+
+    /// Takes the weekly check-in's calories as the everyday target.
+    private func useTarget(_ calories: Int) {
+        errorMessage = nil
+        var goals = user.goals
+        goals.dailyCalories = calories
+        Task {
+            do {
+                try await store.updateGoals(goals)
+                await store.loadWeight()
                 savedCount += 1
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
@@ -307,6 +351,8 @@ struct NutritionLabel: View {
             MacroRow(name: "Carbs", eaten: eaten.carbs, target: targets.carbs)
             Divider().overlay(Color.border)
             MacroRow(name: "Fat", eaten: eaten.fats, target: targets.fats)
+            Divider().overlay(Color.border)
+            MacroRow(name: "Fiber", eaten: eaten.fiber, target: targets.fiber)
 
             Rectangle().fill(.borderStrong).frame(height: 3)
         }
@@ -435,6 +481,9 @@ private struct MealGroup: View {
     let meals: [Meal]
     /// On other days, a meal can be logged again today.
     let logAgainToday: ((Meal) -> Void)?
+    /// When this meal is empty and the day before had it: log the same again.
+    var sameAsDayBefore: (() -> Void)?
+    var dayBeforeCalories: Double = 0
     let onAdd: () -> Void
     let onDelete: (Meal) -> Void
 
@@ -461,6 +510,19 @@ private struct MealGroup: View {
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Add to \(kind.rawValue.lowercased())")
+            }
+            if let sameAsDayBefore {
+                Button(action: sameAsDayBefore) {
+                    Label("Same as the day before, \(Int(dayBeforeCalories.rounded()).formatted()) kcal", systemImage: "arrow.uturn.forward")
+                        .font(.nfCaption)
+                        .foregroundStyle(Flow.fuel.text)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Flow.fuel.subtle, in: .capsule)
+                }
+                .buttonStyle(PressableStyle())
+                .padding(.bottom, 6)
+                .accessibilityIdentifier("sameAs-\(kind.rawValue)")
             }
             ForEach(meals) { meal in
                 LogRow(

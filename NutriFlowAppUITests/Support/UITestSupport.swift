@@ -39,7 +39,8 @@ extension XCUIApplication {
     }
 
     @MainActor func clearAndType(_ text: String, into field: XCUIElement) {
-        field.tap()
+        // At the end of the text, so the deletes reach it whichever way the field is aligned.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         let current = (field.value as? String) ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(current.count, 20)))
         field.typeText(text)
@@ -55,11 +56,21 @@ extension XCUIApplication {
     /// Logs a meal by name and numbers ("Quick add").
     @MainActor func quickAdd(_ name: String, calories: String, protein: String) {
         buttons["Log meal"].firstMatch.tap()
+        quickAddInOpenForm(name, calories: calories, protein: protein)
+    }
+
+    /// The same, in a meal form that is already open.
+    @MainActor func quickAddInOpenForm(_ name: String, calories: String, protein: String) {
         type(name + "\n", into: textFields["search"])
         buttons["quickAdd"].tap()
         type(calories, into: textFields["calories"])
         type(protein, into: textFields["protein"])
         buttons["saveMeal"].tap()
+    }
+
+    /// Back to the top of a scrolled screen.
+    @MainActor func scrollToTop() {
+        for _ in 0..<4 { swipeDown() }
     }
 
     /// Scrolls down until `element` can be tapped, a few swipes at most.

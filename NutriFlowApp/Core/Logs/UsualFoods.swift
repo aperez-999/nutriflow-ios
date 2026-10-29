@@ -26,6 +26,6 @@ extension NewMeal {
     /// The same food again, today.
     init(again meal: Meal, as kind: Meal.Kind, on day: DayKey) {
         self.init(date: day.storedDate(), mealType: kind, foodName: meal.foodName, calories: meal.calories,
-                  protein: meal.protein, carbs: meal.carbs, fats: meal.fats)
+                  protein: meal.protein, carbs: meal.carbs, fats: meal.fats, fiber: meal.fiber)
     }
 }

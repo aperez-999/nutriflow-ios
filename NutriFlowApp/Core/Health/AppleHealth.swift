@@ -50,6 +50,7 @@ final class AppleHealth: HealthReading {
         HKQuantityType(.heartRateVariabilitySDNN),
         HKQuantityType(.restingHeartRate),
         HKQuantityType(.activeEnergyBurned),
+        HKQuantityType(.bodyMass),
         HKObjectType.workoutType(),
     ]
 
@@ -78,7 +79,8 @@ final class AppleHealth: HealthReading {
         async let sleep = asleepHours(from: night, to: now)
         async let hrv = quantities(.heartRateVariabilitySDNN, unit: .secondUnit(with: .milli), from: month, to: now)
         async let resting = quantities(.restingHeartRate, unit: .count().unitDivided(by: .minute()), from: month, to: now)
-        let (hours, hrvSamples, restingSamples) = await (sleep, hrv, resting)
+        async let weights = quantities(.bodyMass, unit: .gramUnit(with: .kilo), from: calendar.startOfDay(for: now), to: now)
+        let (hours, hrvSamples, restingSamples, weightSamples) = await (sleep, hrv, resting, weights)
 
         func split(_ samples: [(Date, Double)]) -> (today: [Double], baseline: [Double]) {
             (samples.filter { $0.0 >= night }.map(\.1), samples.filter { $0.0 < night }.map(\.1))
@@ -88,7 +90,8 @@ final class AppleHealth: HealthReading {
         return HealthSignals(
             sleepHours: hours > 0 ? hours : nil,
             hrvChange: HealthMath.change(today: hrvDays.today, baseline: hrvDays.baseline, minimumBaseline: 10, relative: true),
-            restingHrChange: HealthMath.change(today: restingDays.today, baseline: restingDays.baseline, minimumBaseline: 5, relative: false)
+            restingHrChange: HealthMath.change(today: restingDays.today, baseline: restingDays.baseline, minimumBaseline: 5, relative: false),
+            weightKg: weightSamples.max { $0.0 < $1.0 }.map { ($0.1 * 10).rounded() / 10 }
         )
     }
 

@@ -15,7 +15,7 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: Space.section) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Library")
                             .font(.nfDisplay)
@@ -44,8 +44,7 @@ struct LibraryView: View {
                         .transition(.nfArrive)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+                .screenPadding()
                 .redacted(reason: store.phase == .loading ? .placeholder : [])
                 .animation(.nfBase, value: section)
             }
