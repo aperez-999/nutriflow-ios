@@ -39,8 +39,8 @@ struct FuelTargetsTests {
 
     @Test func theNoteSaysWhatChanged() {
         let goals = User.Goals(dailyCalories: 2200, dailyProtein: 160, weeklyWorkouts: 4, dailyCarbs: 250, dailyFats: 70)
-        #expect(FuelTargets.note(goals: goals, level: .high) == "Push day: 50 g more carbs to train on. Protein and fat stay the same.")
-        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day: 37 g fewer carbs. Protein stays the same to help you recover.")
+        #expect(FuelTargets.note(goals: goals, level: .high) == "Push day: 50 g more carbs to train on.")
+        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day: 37 g fewer carbs.")
         #expect(FuelTargets.note(goals: goals, level: .moderate) == nil)
     }
 
@@ -98,25 +98,25 @@ struct FuelAdviceTests {
 
     @Test func anEmptyDayStartsWithTheMealOfTheHour() {
         #expect(FuelAdvice.next(eaten: .zero, targets: targets, level: .moderate, hour: 8)
-                == "Start with breakfast: around 40 g of protein keeps you on pace for the day.")
+                == "Start with breakfast: about 40 g protein.")
     }
 
     @Test func proteinShortfallComesFirst() {
         let eaten = Nutrition(calories: 900, protein: 40, carbs: 100, fats: 30)
         #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .moderate, hour: 13)
-                == "Still 120 g of protein to go: make your next meal protein-first. Split it over your next two meals.")
+                == "120 g protein left. Lead your next meal with it.")
     }
 
     @Test func pushDaysPointAtCarbs() {
         let eaten = Nutrition(calories: 1500, protein: 150, carbs: 120, fats: 50)
-        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 15).hasPrefix("Push day: 130 g of carbs left"))
+        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 15) == "Push day: 130 g carbs left to train on.")
     }
 
     @Test func overAndOnTarget() {
         #expect(FuelAdvice.next(eaten: Nutrition(calories: 2500, protein: 170, carbs: 300, fats: 80), targets: targets, level: .moderate, hour: 20)
-                .hasPrefix("You’re past today’s calories."))
+                == "Over by 300 kcal. Keep the rest light.")
         #expect(FuelAdvice.next(eaten: Nutrition(calories: 2150, protein: 158, carbs: 245, fats: 69), targets: targets, level: .moderate, hour: 20)
-                == "You’re on target for today. Nothing more needed.")
+                == "On target for today.")
     }
 }
 
@@ -126,7 +126,7 @@ struct VerdictPercentTests {
                                pushCarbBoost: 30, recoveryCarbCut: 10)
         #expect(FuelTargets.today(goals: goals, level: .high).carbs == 325)
         #expect(FuelTargets.today(goals: goals, level: .low).carbs == 225)
-        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day: 25 g fewer carbs. Protein stays the same to help you recover.")
+        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day: 25 g fewer carbs.")
     }
 
     @Test func olderAccountsGetTheDefaults() throws {
@@ -191,5 +191,16 @@ struct DiskCacheTests {
         let plan = SavedPlan.new(kind: .training, title: "Week", items: sessions)
         cache.save([plan], "plans")
         #expect(cache.load([SavedPlan].self, "plans")?.first?.items == plan.items)
+    }
+}
+
+struct FuelNutrientTests {
+    @Test func theSummaryShowsThreeAndKeepsOne() {
+        #expect(FuelNutrient.list("") == [.protein, .carbs, .fat])
+        #expect(FuelNutrient.list("fiber,nonsense,sodium") == [.fiber, .sodium])
+        // A fourth pick takes the oldest one's place.
+        #expect(FuelNutrient.toggling(.fiber, in: [.protein, .carbs, .fat]) == [.carbs, .fat, .fiber])
+        #expect(FuelNutrient.toggling(.carbs, in: [.protein, .carbs, .fat]) == [.protein, .fat])
+        #expect(FuelNutrient.toggling(.sugar, in: [.sugar]) == [.sugar])
     }
 }

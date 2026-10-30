@@ -51,6 +51,9 @@ final class WeeklyCheckInUITests: XCTestCase {
         // The check-in keeps today's weight and can change it.
         app.tabBars.buttons["Today"].tap()
         app.buttons["Check in"].tap()
+        // The weight sits at the foot of the sheet, under the save button until scrolled.
+        XCTAssertTrue(app.textFields["checkInWeight"].waitForExistence(timeout: 5))
+        app.swipeUp()
         XCTAssertEqual(app.textFields["checkInWeight"].value as? String, "76.4")
         app.clearAndType("76", into: app.textFields["checkInWeight"])
         app.buttons["saveCheckIn"].tap()

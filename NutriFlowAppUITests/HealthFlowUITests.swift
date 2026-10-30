@@ -17,7 +17,7 @@ final class HealthFlowUITests: XCTestCase {
         app.launchArguments.append("-seedHealth")
         app.launch()
         app.signUp(name: name, email: email)
-        XCTAssertTrue(app.staticTexts["Nothing logged yet today. Meals and workouts show up here."].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["Nothing logged yet today."].waitForExistence(timeout: 10),
                       "Health is off until the user turns it on")
 
         // Turn it on in Me. Apple asks the first time on this Simulator.

@@ -31,6 +31,10 @@ struct FuelTargets: Equatable {
 
     /// Fiber: 14 g for every 1,000 kcal, the US dietary guidelines' rule of thumb.
     var fiber: Int { Int((Double(calories) * 14 / 1000).rounded()) }
+    /// Sugar: at most 10% of calories (US dietary guidelines' limit for added sugar).
+    var sugar: Int { Int((Double(calories) * 0.1 / 4).rounded()) }
+    /// Sodium: at most 2,300 mg a day.
+    var sodium: Int { 2300 }
 
     /// Calories the macros add up to (4 per gram of protein and carbs, 9 per gram of fat).
     var macroCalories: Int { protein * 4 + carbs * 4 + fats * 9 }
@@ -52,6 +56,11 @@ struct FuelTargets: Equatable {
         return goals.fuelFollowsVerdict ? base.adjusted(for: level, boost: goals.pushCarbBoost, cut: goals.recoveryCarbCut) : base
     }
 
+    /// A day's targets: today follows the verdict, any other day the everyday targets.
+    static func on(_ day: DayKey, today: DayKey, goals: User.Goals, level: Readiness.Level) -> FuelTargets {
+        day == today ? Self.today(goals: goals, level: level) : FuelTargets(goals: goals)
+    }
+
     /// What the verdict did to today's carbs, in a sentence; nil when nothing changed. With a
     /// check-in Apple Health measured, it starts with the heart number behind the day.
     static func note(goals: User.Goals, level: Readiness.Level, checkIn: CheckIn? = nil) -> String? {
@@ -60,9 +69,9 @@ struct FuelTargets: Equatable {
         let effect: String
         switch level {
         case .high where change > 0:
-            effect = "Push day: \(change) g more carbs to train on. Protein and fat stay the same."
+            effect = "Push day: \(change) g more carbs to train on."
         case .low where change < 0:
-            effect = "Recovery day: \(-change) g fewer carbs. Protein stays the same to help you recover."
+            effect = "Recovery day: \(-change) g fewer carbs."
         default:
             return nil
         }
@@ -73,11 +82,11 @@ struct FuelTargets: Equatable {
     private static func cause(of level: Readiness.Level, _ checkIn: CheckIn?) -> String? {
         switch (level, checkIn?.hrvChange, checkIn?.restingHrChange) {
         case (.low, let hrv?, _) where hrv <= -8:
-            "Your HRV is \(jsRound(abs(hrv)))% under your usual."
+            "HRV \(jsRound(abs(hrv)))% under your usual."
         case (.low, _, let resting?) where resting >= 5:
-            "Your resting heart rate is \(jsRound(resting)) beats above your usual."
+            "Resting heart rate \(jsRound(resting)) bpm above your usual."
         case (.high, let hrv?, _) where hrv >= 8:
-            "Your HRV is \(jsRound(hrv))% above your usual."
+            "HRV \(jsRound(hrv))% above your usual."
         default:
             nil
         }
@@ -132,7 +141,8 @@ struct FuelDay: Equatable {
         self.day = day
         eaten = todays.reduce(.zero) {
             Nutrition(calories: $0.calories + $1.calories, protein: $0.protein + $1.protein,
-                      carbs: $0.carbs + $1.carbs, fats: $0.fats + $1.fats, fiber: $0.fiber + ($1.fiber ?? 0))
+                      carbs: $0.carbs + $1.carbs, fats: $0.fats + $1.fats, fiber: $0.fiber + ($1.fiber ?? 0),
+                      sugar: $0.sugar + ($1.sugar ?? 0), sodium: $0.sodium + ($1.sodium ?? 0))
         }
         // The account's meals in order, then any meal name from before a rename, so nothing hides.
         let listed = Meal.Kind.allCases
@@ -162,21 +172,20 @@ enum FuelAdvice {
         if eaten.calories == 0 {
             let meal = Meal.Kind.forHour(hour).rawValue.lowercased()
             let share = Int((Double(targets.protein) / 4).rounded())
-            return "Start with \(meal): around \(share) g of protein keeps you on pace for the day."
+            return "Start with \(meal): about \(share) g protein."
         }
         if caloriesLeft < -100 {
-            return "You’re past today’s calories. If you’re still hungry, lean on vegetables and protein."
+            return "Over by \((-caloriesLeft).formatted()) kcal. Keep the rest light."
         }
         if proteinLeft >= 25 {
-            let perMeal = caloriesLeft > 900 ? " Split it over your next two meals." : ""
-            return "Still \(proteinLeft) g of protein to go: make your next meal protein-first.\(perMeal)"
+            return "\(proteinLeft) g protein left. Lead your next meal with it."
         }
         if level == .high, carbsLeft >= 40 {
-            return "Push day: \(carbsLeft) g of carbs left to fuel your session. Rice, oats, fruit or bread."
+            return "Push day: \(carbsLeft) g carbs left to train on."
         }
         if caloriesLeft >= 300 {
-            return "\(caloriesLeft.formatted()) kcal left. A balanced meal finishes the day well."
+            return "\(caloriesLeft.formatted()) kcal left. A balanced meal finishes the day."
         }
-        return "You’re on target for today. Nothing more needed."
+        return "On target for today."
     }
 }

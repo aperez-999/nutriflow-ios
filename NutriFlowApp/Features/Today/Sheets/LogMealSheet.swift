@@ -34,7 +34,7 @@ struct LogMealSheet: View {
     @State private var carbs = ""
     @State private var fats = ""
     /// From the food's data; there is no field for it, and Quick add leaves it out.
-    @State private var fiber: Double?
+    @State private var extras = Nutrition.zero
     @State private var day = Date.now
     @State private var portion = Portion(unit: .gram, quantity: 100)
     @State private var editingNumbers = false
@@ -150,7 +150,7 @@ struct LogMealSheet: View {
                 UsualFoodsList(foods: history == .recent && !recentFoods.isEmpty ? recentFoods : usualFoods, onPick: { meal in
                     choose(.usual, name: meal.foodName,
                            nutrition: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs,
-                                                fats: meal.fats, fiber: meal.fiber ?? 0))
+                                                fats: meal.fats, fiber: meal.fiber ?? 0, sugar: meal.sugar ?? 0, sodium: meal.sodium ?? 0))
                 }, onLogAgain: logAgain)
             }
         }
@@ -226,7 +226,7 @@ struct LogMealSheet: View {
         protein = blank ? "" : nutrition.protein.fieldText
         carbs = blank ? "" : nutrition.carbs.fieldText
         fats = blank ? "" : nutrition.fats.fieldText
-        fiber = blank || nutrition.fiber <= 0 ? nil : (nutrition.fiber * 10).rounded() / 10
+        extras = blank ? .zero : nutrition
     }
 
     /// "+" on a usual food logs it again straight away, as this meal, on the chosen day.
@@ -236,16 +236,18 @@ struct LogMealSheet: View {
 
     private func save() {
         guard canSave, let kcal = calories.number else { return }
-        submit(NewMeal(
+        var meal = NewMeal(
             date: DayKey(day).storedDate(),
             mealType: mealType,
             foodName: foodName.trimmingCharacters(in: .whitespaces),
             calories: kcal,
             protein: protein.number ?? 0,
             carbs: carbs.number ?? 0,
-            fats: fats.number ?? 0,
-            fiber: fiber
-        ))
+            fats: fats.number ?? 0
+        )
+        // Fiber, sugar and sodium come from the food's data, unless the numbers were typed.
+        if source != .typed { meal.setExtras(from: extras) }
+        submit(meal)
     }
 
     private func submit(_ meal: NewMeal) {

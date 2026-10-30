@@ -87,10 +87,10 @@ final class LibraryStore {
             if let food = try? await session.api.searchFoods(item.foodName).items.first {
                 nutrition = food.portions.nutrition(for: food.portions.defaultPortion())
             }
-            let meal = NewMeal(date: noon, mealType: item.mealType, foodName: item.foodName,
+            var meal = NewMeal(date: noon, mealType: item.mealType, foodName: item.foodName,
                                calories: nutrition.calories.rounded(), protein: nutrition.protein.rounded(),
-                               carbs: nutrition.carbs.rounded(), fats: nutrition.fats.rounded(),
-                               fiber: nutrition.fiber > 0 ? nutrition.fiber.rounded() : nil)
+                               carbs: nutrition.carbs.rounded(), fats: nutrition.fats.rounded())
+            meal.setExtras(from: nutrition)
             recordId = try await today.log(meal).id
         }
 

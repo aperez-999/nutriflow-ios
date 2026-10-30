@@ -93,12 +93,7 @@ struct TodayView: View {
                     .foregroundStyle(.inkMuted)
                 Spacer()
                 if summary.streak > 0 {
-                    Text("\(summary.streak)-day streak")
-                        .font(.nfCaption)
-                        .foregroundStyle(.ink)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .overlay(Capsule().strokeBorder(.border))
+                    StreakBadge(streak: summary.streak)
                 }
             }
             Text("\(level.verdict).")
@@ -119,12 +114,12 @@ struct TodayView: View {
     /// One row, stacked from the larger text sizes up.
     private func actions(_ summary: DaySummary) -> some View {
         let buttons = Group {
-            ActionButton(title: summary.checkIn == nil ? "Check in" : "Edit check-in", flow: .recover,
+            ActionButton(title: summary.checkIn == nil ? "Check in" : "Edit check-in", systemImage: "checklist",
                          isPrimary: summary.nextStep == .checkIn) { sheet = .checkIn }
                 .tourStop(.checkIn)
-            ActionButton(title: "Log meal", flow: .fuel, isPrimary: summary.nextStep == .meal) { foodEntry = .form(nil) }
+            ActionButton(title: "Log meal", systemImage: Flow.fuel.icon, isPrimary: summary.nextStep == .meal) { foodEntry = .form(nil) }
                 .tourStop(.logMeal)
-            ActionButton(title: "Log workout", flow: .train, isPrimary: summary.nextStep == .workout) { sheet = .workout }
+            ActionButton(title: "Log workout", systemImage: Flow.train.icon, isPrimary: summary.nextStep == .workout) { sheet = .workout }
         }
         return Group {
             if dynamicTypeSize >= .xxLarge {
@@ -228,42 +223,66 @@ struct TodayView: View {
         .panel()
     }
 
+    /// A glance at what's logged: the totals and the three latest entries.
     private func log(_ summary: DaySummary) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Today’s log")
-                .font(.nfHeadline)
-                .foregroundStyle(.ink)
-            if summary.meals.isEmpty && summary.workouts.isEmpty {
-                Text("Nothing logged yet today. Meals and workouts show up here.")
+        let entries = (summary.meals.map(LogEntry.meal) + summary.workouts.map(LogEntry.workout))
+            .sorted { $0.date > $1.date }
+        let minutes = Int(summary.workouts.reduce(0) { $0 + $1.duration })
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Today’s log")
+                    .font(.nfHeadline)
+                    .foregroundStyle(.ink)
+                Spacer()
+                if !entries.isEmpty {
+                    Text([summary.meals.isEmpty ? nil : count(summary.meals.count, "meal"),
+                          summary.workouts.isEmpty ? nil : "\(count(summary.workouts.count, "workout")), \(minutes) min"]
+                        .compactMap { $0 }.joined(separator: " · "))
+                        .font(.nfCaption)
+                        .foregroundStyle(.inkMuted)
+                        .accessibilityIdentifier("logTotals")
+                }
+            }
+            if entries.isEmpty {
+                Text("Nothing logged yet today.")
                     .font(.nfBody)
                     .foregroundStyle(.inkMuted)
                     .padding(.vertical, 6)
             }
-            ForEach(summary.workouts) { workout in
-                LogRow(
-                    flow: .train,
-                    title: workout.title,
-                    detail: [workout.type.rawValue, workout.intensity.map { "\($0.rawValue) intensity" },
-                             workout.isFromHealth ? "from Apple Health" : nil]
-                        .compactMap { $0 }.joined(separator: ", "),
-                    figure: "\(Int(workout.duration)) min"
-                ) { delete { try await store.delete(workout) } }
-                .transition(.nfArrive)
+            ForEach(entries.prefix(3)) { entry in
+                switch entry {
+                case .workout(let workout):
+                    LogRow(
+                        flow: .train,
+                        title: workout.title,
+                        detail: [workout.type.rawValue, workout.intensity.map { "\($0.rawValue) intensity" },
+                                 workout.isFromHealth ? "from Apple Health" : nil]
+                            .compactMap { $0 }.joined(separator: ", "),
+                        figure: "\(Int(workout.duration)) min"
+                    ) { delete { try await store.delete(workout) } }
+                    .transition(.nfArrive)
+                case .meal(let meal):
+                    LogRow(
+                        flow: .fuel,
+                        title: meal.foodName,
+                        detail: "\(meal.mealType.rawValue), \(meal.protein.rounded().fieldText) g protein",
+                        figure: "\(Int(meal.calories.rounded())) kcal"
+                    ) { delete { try await store.delete(meal) } }
+                    .transition(.nfArrive)
+                }
             }
-            ForEach(summary.meals) { meal in
-                LogRow(
-                    flow: .fuel,
-                    title: meal.foodName,
-                    detail: "\(meal.mealType.rawValue), \(meal.protein.rounded().fieldText) g protein",
-                    figure: "\(Int(meal.calories.rounded())) kcal"
-                ) { delete { try await store.delete(meal) } }
-                .transition(.nfArrive)
+            if entries.count > 3 {
+                Text("\(entries.count - 3) more today")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
             }
         }
         .panel()
         .animation(.nfBase, value: summary.meals)
         .animation(.nfBase, value: summary.workouts)
     }
+
+    private func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
 
     private func failure(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -288,6 +307,8 @@ struct TodayView: View {
             CheckInSheet(
                 checkIn: summary.checkIn ?? .starting(on: store.today),
                 isUpdate: summary.checkIn != nil,
+                goals: user.goals,
+                calories: summary.calories,
                 health: store.health,
                 preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
                 onSave: {
@@ -325,19 +346,18 @@ struct TodayView: View {
     }
 }
 
-/// One of Today's three quick actions: a dot in its flow's color, and ink fill for the next step.
+/// One of Today's three quick actions: its symbol and name, with ink fill for the next step.
 private struct ActionButton: View {
     let title: String
-    let flow: Flow
+    let systemImage: String
     let isPrimary: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(flow.solid)
-                    .frame(width: 8, height: 8)
+                Image(systemName: systemImage)
+                    .font(.system(size: 13, weight: .semibold))
                 Text(title)
                     .font(.nfLabel)
                     .lineLimit(1)
@@ -360,6 +380,26 @@ enum Greeting {
         case 5..<12: "Good morning"
         case 12..<18: "Good afternoon"
         default: "Good evening"
+        }
+    }
+}
+
+/// A meal or a workout in Today's log, newest first across both.
+private enum LogEntry: Identifiable {
+    case meal(Meal)
+    case workout(Workout)
+
+    var id: String {
+        switch self {
+        case .meal(let meal): "meal-\(meal.id)"
+        case .workout(let workout): "workout-\(workout.id)"
+        }
+    }
+
+    var date: Date {
+        switch self {
+        case .meal(let meal): meal.date
+        case .workout(let workout): workout.date
         }
     }
 }

@@ -60,7 +60,10 @@ struct WeightCard: View {
 }
 
 /// Places Fuel can open.
-enum FuelRoute: Hashable { case weight }
+enum FuelRoute: Hashable {
+    case weight
+    case overview(DayKey)
+}
 
 /// The last four weeks of weigh-ins as a small line.
 private struct WeightSparkline: View {

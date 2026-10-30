@@ -39,7 +39,7 @@ final class FuelAndMeUITests: XCTestCase {
         app.buttons["Custom"].tap()
         app.clearAndType("175", into: app.textFields["Protein"])
         app.buttons["saveTargets"].tap()
-        XCTAssertTrue(app.text(containing: "0 of 175 g").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "/ 175 g").waitForExistence(timeout: 10))
     }
 
     @MainActor func testMeTabAccountAndDeletion() throws {

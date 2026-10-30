@@ -8,12 +8,16 @@ struct Nutrition: Codable, Equatable {
     var fats: Double
     /// Grams; 0 when the food's data doesn't say.
     var fiber: Double = 0
+    /// Grams; 0 when unknown.
+    var sugar: Double = 0
+    /// Milligrams; 0 when unknown.
+    var sodium: Double = 0
 
     static let zero = Nutrition(calories: 0, protein: 0, carbs: 0, fats: 0)
 
     func scaled(by factor: Double) -> Nutrition {
         Nutrition(calories: calories * factor, protein: protein * factor, carbs: carbs * factor, fats: fats * factor,
-                  fiber: fiber * factor)
+                  fiber: fiber * factor, sugar: sugar * factor, sodium: sodium * factor)
     }
 }
 
@@ -26,6 +30,8 @@ extension Nutrition {
         carbs = try container.decodeIfPresent(Double.self, forKey: .carbs) ?? 0
         fats = try container.decodeIfPresent(Double.self, forKey: .fats) ?? 0
         fiber = try container.decodeIfPresent(Double.self, forKey: .fiber) ?? 0
+        sugar = try container.decodeIfPresent(Double.self, forKey: .sugar) ?? 0
+        sodium = try container.decodeIfPresent(Double.self, forKey: .sodium) ?? 0
     }
 }
 

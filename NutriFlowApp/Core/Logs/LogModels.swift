@@ -59,9 +59,17 @@ struct Meal: Codable, Identifiable, Equatable {
     var notes: String?
     /// Grams, when the food said.
     var fiber: Double?
+    var sugar: Double?
+    /// Milligrams.
+    var sodium: Double?
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber
+        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber, sugar, sodium
+    }
+
+    var nutrition: Nutrition {
+        Nutrition(calories: calories, protein: protein, carbs: carbs, fats: fats,
+                  fiber: fiber ?? 0, sugar: sugar ?? 0, sodium: sodium ?? 0)
     }
 
     /// "22 g protein · 40 g carbs · 9 g fat", leaving out what is zero.
@@ -82,8 +90,17 @@ struct NewMeal: Encodable, Equatable {
     var protein: Double
     var carbs: Double
     var fats: Double
-    /// Grams, when known; left out otherwise.
+    /// Grams (sodium in milligrams), when known; left out otherwise.
     var fiber: Double?
+    var sugar: Double?
+    var sodium: Double?
+
+    /// The extras from a food's numbers, rounded, leaving out what isn't known.
+    mutating func setExtras(from nutrition: Nutrition) {
+        fiber = nutrition.fiber > 0 ? (nutrition.fiber * 10).rounded() / 10 : nil
+        sugar = nutrition.sugar > 0 ? (nutrition.sugar * 10).rounded() / 10 : nil
+        sodium = nutrition.sodium > 0 ? nutrition.sodium.rounded() : nil
+    }
 }
 
 struct Workout: Codable, Identifiable, Equatable {

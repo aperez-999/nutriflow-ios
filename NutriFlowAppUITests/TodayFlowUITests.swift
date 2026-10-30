@@ -18,7 +18,7 @@ final class TodayFlowUITests: XCTestCase {
 
         // Nothing logged: the logs alone say recovery, and checking in is the next step.
         XCTAssertTrue(app.staticTexts["Recovery day."].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Nothing logged yet today. Meals and workouts show up here."].exists)
+        XCTAssertTrue(app.staticTexts["Nothing logged yet today."].exists)
 
         // Check in with the defaults; the sheet previews the verdict before saving.
         app.buttons["Check in"].tap()

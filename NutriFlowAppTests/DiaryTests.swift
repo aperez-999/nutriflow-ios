@@ -89,3 +89,12 @@ struct MuscleTests {
         #expect(chest.minX < 60 && chest.maxX > 60, "Mirrored across the middle")
     }
 }
+
+struct StreakBadgeTests {
+    @Test func theFlameGrowsWithTheStreak() {
+        #expect(StreakBadge.Tier(1) == .spark)
+        #expect(StreakBadge.Tier(3) == .flame)
+        #expect(StreakBadge.Tier(7) == .week)
+        #expect(StreakBadge.Tier(30) == .blaze)
+    }
+}

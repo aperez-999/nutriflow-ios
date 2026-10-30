@@ -226,16 +226,16 @@ struct ScanView: View {
     private func save(_ food: BarcodeFood, nutrition: Nutrition) {
         isSaving = true
         errorMessage = nil
-        let meal = NewMeal(
+        var meal = NewMeal(
             date: DayKey(.now).storedDate(),
             mealType: mealType,
             foodName: food.logName,
             calories: nutrition.calories.rounded(),
             protein: (nutrition.protein * 10).rounded() / 10,
             carbs: (nutrition.carbs * 10).rounded() / 10,
-            fats: (nutrition.fats * 10).rounded() / 10,
-            fiber: nutrition.fiber > 0 ? (nutrition.fiber * 10).rounded() / 10 : nil
+            fats: (nutrition.fats * 10).rounded() / 10
         )
+        meal.setExtras(from: nutrition)
         Task {
             do {
                 try await onSave(meal)

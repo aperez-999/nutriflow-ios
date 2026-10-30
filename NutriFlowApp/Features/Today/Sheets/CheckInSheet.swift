@@ -1,11 +1,15 @@
 import SwiftUI
 
-/// The morning check-in. As the answers change, the verdict they lead to updates live,
-/// computed by the same formula the website uses. With Apple Health, sleep is already
-/// filled in and the heart numbers count too, so checking in is two taps.
+/// The morning check-in. How you feel sets today's verdict, and the verdict sets how hard to
+/// train, how many carbs to eat and how to recover: the top of the sheet shows all three,
+/// live, as the answers change. With Apple Health, sleep is already filled in and the heart
+/// numbers count too, so checking in is two taps.
 struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     let isUpdate: Bool
+    let goals: User.Goals
+    /// Calories eaten so far today, for the plan.
+    var calories: Double = 0
     var health: HealthReading?
     /// The readiness today would have with this check-in.
     let preview: (CheckIn) -> Readiness
@@ -23,11 +27,13 @@ struct CheckInSheet: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
 
-    init(checkIn: CheckIn, isUpdate: Bool, health: HealthReading? = nil,
+    init(checkIn: CheckIn, isUpdate: Bool, goals: User.Goals, calories: Double = 0, health: HealthReading? = nil,
          preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void,
          savedWeightKg: Double? = nil, onSaveWeight: ((Double, Bool) async throws -> Void)? = nil) {
         _draft = State(initialValue: checkIn)
         self.isUpdate = isUpdate
+        self.goals = goals
+        self.calories = calories
         self.health = health
         self.savedWeightKg = savedWeightKg
         self.onSaveWeight = onSaveWeight
@@ -39,9 +45,12 @@ struct CheckInSheet: View {
 
     var body: some View {
         let readiness = preview(draft)
-        SheetScaffold(title: "Morning check-in", detail: "Twenty seconds. It moves today’s verdict.") {
+        SheetScaffold(title: "Morning check-in", detail: "How you feel sets today’s training, carbs and recovery.") {
             VStack(alignment: .leading, spacing: 24) {
-                VerdictPreview(readiness: readiness)
+                VerdictPreview(readiness: readiness,
+                               plan: DaySummary.plan(readiness: readiness, calories: calories, calorieGoal: Double(goals.dailyCalories)),
+                               carbs: FuelTargets.today(goals: goals, level: readiness.level).carbs,
+                               usualCarbs: FuelTargets(goals: goals).carbs)
 
                 if let summary = measured?.summary {
                     MeasuredNote(summary: summary)
@@ -204,29 +213,65 @@ private struct MeasuredNote: View {
     }
 }
 
-/// "With this check-in: Push day, 78", updating as the answers change.
+/// What this check-in does to today: the verdict and score, then what it means for training,
+/// carbs and recovery, updating as the answers change.
 private struct VerdictPreview: View {
     let readiness: Readiness
+    let plan: DaySummary.Plan
+    let carbs: Int
+    let usualCarbs: Int
+
+    private var carbsLine: String {
+        let change = carbs - usualCarbs
+        if change > 0 { return "\(carbs) g carbs, \(change) more than usual" }
+        if change < 0 { return "\(carbs) g carbs, \(-change) fewer than usual" }
+        return "\(carbs) g carbs, as usual"
+    }
 
     var body: some View {
-        HStack(spacing: 16) {
-            ScoreRing(score: readiness.score, size: 64)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("With this check-in")
-                    .font(.nfCaption)
-                    .foregroundStyle(.inkMuted)
-                Text("\(readiness.level.verdict).")
-                    .font(.nfTitle)
-                    .foregroundStyle(readiness.level.flow.text)
-                    .contentTransition(.opacity)
-                    .id(readiness.level)
-                    .transition(.nfArrive)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 16) {
+                ScoreRing(score: readiness.score, size: 64)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("With this check-in")
+                        .font(.nfCaption)
+                        .foregroundStyle(.inkMuted)
+                    Text("\(readiness.level.verdict).")
+                        .font(.nfTitle)
+                        .foregroundStyle(readiness.level.flow.text)
+                        .contentTransition(.opacity)
+                        .id(readiness.level)
+                        .transition(.nfArrive)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .accessibilityElement(children: .combine)
+
+            VStack(alignment: .leading, spacing: 10) {
+                effect(.train, "\(plan.workoutIntensity) intensity: \(plan.train.headline.lowercased())")
+                effect(.fuel, carbsLine)
+                effect(.recover, plan.recover.headline)
+            }
+            .accessibilityIdentifier("checkInEffects")
         }
         .padding(14)
         .background(readiness.level.flow.subtle, in: .rect(cornerRadius: Radius.panel))
         .animation(.nfBase, value: readiness.level)
+    }
+
+    private func effect(_ flow: Flow, _ text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: flow.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(flow.text)
+                .frame(width: 20)
+            Text(text)
+                .font(.nfLabel)
+                .foregroundStyle(.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+        }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(flow.name): \(text)")
     }
 }

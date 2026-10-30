@@ -24,7 +24,7 @@ final class TabsUITests: XCTestCase {
         app.buttons["Edit targets"].tap()
         app.buttons["High protein"].tap()
         app.buttons["saveTargets"].tap()
-        XCTAssertTrue(app.text(containing: "0 of 200 g").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "0 / 200 g").waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "Recovery day: 22 g fewer carbs").exists)
 
         // Lunch's + opens the form on lunch.
@@ -37,7 +37,20 @@ final class TabsUITests: XCTestCase {
         app.type("30", into: app.textFields["protein"])
         app.buttons["saveMeal"].tap()
         XCTAssertTrue(app.staticTexts["Rice bowl"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "30 of 200 g").exists)
+        XCTAssertTrue(app.text(containing: "30 / 200 g").exists)
+
+        // The summary swipes between rings and goal − food = remaining.
+        app.buttons["summaryPage-1"].tap()
+        XCTAssertTrue(app.buttons["summaryPage-1"].isSelected)
+
+        // More details: every nutrient, and fiber swapped onto the summary for protein.
+        app.scrollTo(app.buttons["fuelOverview"]).tap()
+        XCTAssertTrue(app.text(containing: "30 of 200 g").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Sodium"].exists)
+        app.scrollTo(app.buttons["show-fiber"]).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Fiber"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.text(containing: "30 / 200 g").exists, "Protein made way")
     }
 
     @MainActor func testCoachPlanLandsInLibraryAndLogs() throws {

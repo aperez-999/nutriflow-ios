@@ -100,10 +100,7 @@ struct PlanRow: View {
             withAnimation(.nfBase) { isOpen.toggle() }
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(flow.solid)
-                    .frame(width: 10, height: 10)
-                    .padding(.top, 6)
+                FlowIcon(flow: flow)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(flow.name)
@@ -195,5 +192,60 @@ struct LogRow: View {
             Button(extra.title, systemImage: extra.systemImage, action: extra.run)
         }
         Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+    }
+}
+
+/// A flow's symbol in a tinted circle.
+struct FlowIcon: View {
+    let flow: Flow
+    var systemImage: String?
+    var size: CGFloat = 28
+
+    var body: some View {
+        Image(systemName: systemImage ?? flow.icon)
+            .font(.system(size: size * 0.46, weight: .semibold))
+            .foregroundStyle(flow.text)
+            .frame(width: size, height: size)
+            .background(flow.subtle, in: .circle)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Days in a row, with a flame that grows with the streak: an outline to start, filled from
+/// three days, on a tint from a week, solid from two weeks.
+struct StreakBadge: View {
+    let streak: Int
+
+    enum Tier: Int, Comparable {
+        case spark, flame, week, blaze
+        init(_ streak: Int) {
+            self = switch streak {
+            case ..<3: .spark
+            case 3..<7: .flame
+            case 7..<14: .week
+            default: .blaze
+            }
+        }
+        static func < (a: Tier, b: Tier) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    var body: some View {
+        let tier = Tier(streak)
+        HStack(spacing: 4) {
+            Image(systemName: tier == .spark ? "flame" : "flame.fill")
+                .font(.system(size: tier >= .week ? 15 : 13, weight: .semibold))
+                .foregroundStyle(tier == .blaze ? Color.onInk : Flow.train.solid)
+                .symbolEffect(.bounce, value: streak)
+            Text("\(streak)-day streak")
+                .font(.nfCaption)
+                .foregroundStyle(tier == .blaze ? Color.onInk : Color.ink)
+                .contentTransition(.numericText(value: Double(streak)))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(tier == .blaze ? Flow.train.solid : tier == .week ? Flow.train.subtle : Color.clear, in: .capsule)
+        .overlay(Capsule().strokeBorder(tier >= .week ? Color.clear : Color.border))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("streak")
     }
 }

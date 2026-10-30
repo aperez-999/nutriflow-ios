@@ -12,6 +12,15 @@ enum Flow {
         }
     }
 
+    /// Its symbol, as on the tab bar where it has one.
+    var icon: String {
+        switch self {
+        case .fuel: "fork.knife"
+        case .train: "dumbbell.fill"
+        case .recover: "moon.zzz.fill"
+        }
+    }
+
     /// Data marks: bars, rings, map cells.
     var solid: Color {
         switch self {
