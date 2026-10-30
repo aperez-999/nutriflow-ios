@@ -18,4 +18,14 @@ enum AppConfig {
         return productionURL
         #endif
     }()
+
+    /// The iOS OAuth client ID from Google Cloud ("….apps.googleusercontent.com"), for Sign in
+    /// with Google. It isn't a secret. Empty turns the button off.
+    private static let bundledGoogleClientID = ""
+
+    /// `GOOGLE_IOS_CLIENT_ID` in the scheme's environment overrides the bundled one.
+    static let googleClientID: String? = {
+        let value = ProcessInfo.processInfo.environment["GOOGLE_IOS_CLIENT_ID"] ?? bundledGoogleClientID
+        return value.isEmpty ? nil : value
+    }()
 }

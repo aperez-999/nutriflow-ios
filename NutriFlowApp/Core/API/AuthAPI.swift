@@ -93,9 +93,15 @@ struct User: Codable, Equatable {
     var meals = Meal.Kind.defaults.map(\.rawValue)
     /// When the profile photo last changed; nil without one. The photo itself is fetched apart.
     var avatarUpdatedAt: String?
+    /// Whether the email link was opened. Unknown (older saved sessions) counts as confirmed
+    /// until the account is read again, so nobody is nagged by mistake.
+    var emailVerified = true
+    /// Accounts made with Google have no password until they add one.
+    var hasPassword = true
+    var google = false
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals
+        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals, emailVerified, hasPassword, google
     }
 }
 
@@ -111,6 +117,9 @@ extension User {
         body = try container.decodeIfPresent(Body.self, forKey: .body) ?? Body()
         avatarUpdatedAt = try container.decodeIfPresent(String.self, forKey: .avatarUpdatedAt)
         meals = try container.decodeIfPresent([String].self, forKey: .meals) ?? Meal.Kind.defaults.map(\.rawValue)
+        emailVerified = try container.decodeIfPresent(Bool.self, forKey: .emailVerified) ?? true
+        hasPassword = try container.decodeIfPresent(Bool.self, forKey: .hasPassword) ?? true
+        google = try container.decodeIfPresent(Bool.self, forKey: .google) ?? false
     }
 }
 
@@ -159,6 +168,11 @@ private struct MessageResponse: Decodable {
     let message: String
 }
 
+/// Answers that start a new session for this device (the old token stops working).
+private struct TokenResponse: Decodable {
+    let token: String
+}
+
 extension APIClient {
     func logIn(email: String, password: String) async throws -> AuthResponse {
         struct Body: Encodable { let email, password: String }
@@ -168,6 +182,11 @@ extension APIClient {
     func register(name: String, email: String, password: String) async throws -> AuthResponse {
         struct Body: Encodable { let username, email, password: String }
         return try await send("POST", "api/auth/register", body: Body(username: name, email: email, password: password))
+    }
+
+    /// Signs in, or up, with a Google ID token (see `GoogleSignIn`).
+    func signInWithGoogle(idToken: String) async throws -> AuthResponse {
+        try await send("POST", "api/auth/google", body: ["credential": idToken])
     }
 
     /// Returns the server's confirmation, which is the same whether or not the email has an account.
@@ -228,9 +247,23 @@ extension APIClient {
         return response.user
     }
 
-    func changePassword(current: String, new: String, token: String) async throws {
+    /// Every other session ends; the answer's token keeps this one going.
+    func changePassword(current: String, new: String, token: String) async throws -> String {
         struct Body: Encodable { let currentPassword, newPassword: String }
-        let _: EmptyResponse = try await send("PUT", "api/auth/me/password", body: Body(currentPassword: current, newPassword: new), token: token)
+        let response: TokenResponse = try await send("PUT", "api/auth/me/password", body: Body(currentPassword: current, newPassword: new), token: token)
+        return response.token
+    }
+
+    /// Signs out every other device and browser; returns this device's new token.
+    func signOutOtherDevices(token: String) async throws -> String {
+        let response: TokenResponse = try await send("POST", "api/auth/me/sessions/revoke", token: token)
+        return response.token
+    }
+
+    /// Emails the confirmation link again; returns what to tell the person.
+    func resendVerification(token: String) async throws -> String {
+        let response: MessageResponse = try await send("POST", "api/auth/me/verify-email", token: token)
+        return response.message
     }
 
     /// Everything stored for the account, as the JSON file the website downloads.
@@ -239,6 +272,7 @@ extension APIClient {
     }
 
     /// Deletes the account and everything in it. A wrong password is a 400 with a message.
+    /// An account without a password confirms with its email instead.
     func deleteAccount(password: String, token: String) async throws {
         struct Body: Encodable { let password: String }
         let _: EmptyResponse = try await send("DELETE", "api/auth/me", body: Body(password: password), token: token)

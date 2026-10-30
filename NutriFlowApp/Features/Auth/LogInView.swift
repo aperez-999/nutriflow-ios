@@ -26,6 +26,8 @@ struct LogInView: View {
                     ErrorNote(message: errorMessage)
                 }
 
+                GoogleSignInButton { errorMessage = $0 }
+
                 if let remembered = store.remembered, email == remembered.email {
                     Button("Not you? Use another account") {
                         store.forgetRememberedAccount()

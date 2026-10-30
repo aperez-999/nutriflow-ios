@@ -10,11 +10,13 @@ struct SettingsView: View {
 
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var today
+    @Environment(AppLock.self) private var lock
     let user: User
 
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system.rawValue
     @AppStorage(UnitSystem.storageKey) private var units = UnitSystem.current.rawValue
     @AppStorage(AppleHealth.connectedKey) private var healthOn = false
+    @AppStorage(AppLock.enabledKey) private var lockOn = false
 
     @State private var sheet: Sheet?
     @State private var showingNotifications = false
@@ -25,6 +27,9 @@ struct SettingsView: View {
     @State private var export: ExportFile?
     @State private var isExporting = false
     @State private var errorMessage: String?
+    @State private var notice: String?
+    @State private var isSendingLink = false
+    @State private var isSigningOutOthers = false
     @State private var savedCount = 0
 
     var body: some View {
@@ -33,11 +38,53 @@ struct SettingsView: View {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
+                if let notice {
+                    Text(notice)
+                        .font(.nfBody)
+                        .foregroundStyle(.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .panel(padding: 12)
+                        .accessibilityIdentifier("settingsNotice")
+                        .transition(.nfArrive)
+                }
 
                 SettingsSection(title: "Account") {
-                    SettingsRow(title: "Name and email", systemImage: "person", detail: user.email) { sheet = .profile }
+                    SettingsRow(title: "Name and email", systemImage: "person",
+                                detail: user.emailVerified ? user.email : "\(user.email), not confirmed") { sheet = .profile }
+                    if !user.emailVerified {
+                        RowDivider()
+                        SettingsRow(title: "Send the confirmation link", systemImage: "envelope",
+                                    detail: "Confirming your email means you can always reset your password",
+                                    isWorking: isSendingLink) { resendLink() }
+                            .accessibilityIdentifier("sendConfirmation")
+                    }
                     RowDivider()
-                    SettingsRow(title: "Password", systemImage: "key", detail: nil) { sheet = .password }
+                    SettingsRow(title: user.hasPassword ? "Password" : "Add a password", systemImage: "key",
+                                detail: user.google ? "You can also sign in with Google" : nil) { sheet = .password }
+                }
+
+                SettingsSection(title: "Security") {
+                    if AppLock.isAvailable {
+                        Toggle(isOn: Binding(get: { lockOn }, set: { on in Task { _ = await lock.setEnabled(on) } })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Lock with \(AppLock.methodName)")
+                                    .font(.nfHeadline)
+                                    .foregroundStyle(.ink)
+                                Text("NutriFlow asks for it each time you come back to the app.")
+                                    .font(.nfCaption)
+                                    .foregroundStyle(.inkMuted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .tint(Flow.fuel.solid)
+                        .padding(.vertical, 12)
+                        .accessibilityIdentifier("appLockToggle")
+                        RowDivider()
+                    }
+                    SettingsRow(title: "Sign out other devices", systemImage: "rectangle.portrait.and.arrow.right",
+                                detail: "Everywhere else you’re signed in, the website included",
+                                isWorking: isSigningOutOthers) { signOutOthers() }
+                        .accessibilityIdentifier("signOutOthers")
                 }
 
                 if AppleHealth.isAvailable {
@@ -93,6 +140,7 @@ struct SettingsView: View {
             }
             .screenPadding()
             .errorFeedback(errorMessage)
+            .animation(.nfBase, value: notice)
         }
         .background(.canvas)
         .navigationTitle("Settings")
@@ -102,9 +150,12 @@ struct SettingsView: View {
             case .profile:
                 ProfileSheet(user: user) { name, email in try await session.updateProfile(name: name, email: email); savedCount += 1 }
             case .password:
-                PasswordSheet { current, new in try await session.changePassword(current: current, new: new); savedCount += 1 }
+                PasswordSheet(hasPassword: user.hasPassword) { current, new in
+                    try await session.changePassword(current: current, new: new)
+                    savedCount += 1
+                }
             case .deleteAccount:
-                DeleteAccountSheet { try await session.deleteAccount(password: $0) }
+                DeleteAccountSheet(hasPassword: user.hasPassword) { try await session.deleteAccount(password: $0) }
             }
         }
         .navigationDestination(isPresented: $showingNotifications) { NotificationsView() }
@@ -162,6 +213,38 @@ struct SettingsView: View {
             } catch {
                 errorMessage = "Apple Health isn’t available right now. Try again in a moment."
             }
+        }
+    }
+
+    private func resendLink() {
+        guard !isSendingLink else { return }
+        isSendingLink = true
+        errorMessage = nil
+        notice = nil
+        Task {
+            do {
+                notice = try await session.resendVerification()
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
+            isSendingLink = false
+        }
+    }
+
+    private func signOutOthers() {
+        guard !isSigningOutOthers else { return }
+        isSigningOutOthers = true
+        errorMessage = nil
+        notice = nil
+        Task {
+            do {
+                try await session.signOutOtherDevices()
+                notice = "Signed out everywhere else. You’re still signed in here."
+                savedCount += 1
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
+            isSigningOutOthers = false
         }
     }
 

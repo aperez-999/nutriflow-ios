@@ -68,6 +68,8 @@ struct ProfileSheet: View {
 /// A new password, after the current one.
 struct PasswordSheet: View {
     @Environment(\.dismiss) private var dismiss
+    /// A Google account adds its first password without a current one.
+    var hasPassword = true
     let onSave: (String, String) async throws -> Void
 
     private enum Field { case current, new, confirmation }
@@ -81,19 +83,23 @@ struct PasswordSheet: View {
 
     private var mismatch: Bool { !confirmation.isEmpty && confirmation != new }
     private var canSave: Bool {
-        !current.isEmpty && new.count >= SignUpView.minimumPasswordLength && confirmation == new && !isSaving
+        (!current.isEmpty || !hasPassword) && new.count >= SignUpView.minimumPasswordLength && confirmation == new && !isSaving
     }
 
     var body: some View {
-        SheetScaffold(title: "Change password", detail: "You stay logged in on this phone.") {
+        SheetScaffold(title: hasPassword ? "Change password" : "Add a password",
+                      detail: hasPassword ? "Other devices are signed out. You stay logged in on this phone."
+                                          : "You sign in with Google. A password lets you log in with your email too.") {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
-                FormField(label: "Current password") {
-                    PasswordInput(placeholder: "Your current password", text: $current)
-                        .focused($focus, equals: .current)
-                        .submitLabel(.next)
-                        .onSubmit { focus = .new }
-                        .accessibilityIdentifier("currentPassword")
+                if hasPassword {
+                    FormField(label: "Current password") {
+                        PasswordInput(placeholder: "Your current password", text: $current)
+                            .focused($focus, equals: .current)
+                            .submitLabel(.next)
+                            .onSubmit { focus = .new }
+                            .accessibilityIdentifier("currentPassword")
+                    }
                 }
                 FormField(label: "New password", hint: "At least \(SignUpView.minimumPasswordLength) characters.") {
                     PasswordInput(placeholder: "Choose a new one", text: $new, contentType: .newPassword)
@@ -113,7 +119,7 @@ struct PasswordSheet: View {
             .errorFeedback(errorMessage)
         } action: {
             Button(action: save) {
-                if isSaving { ProgressView().tint(.onInk) } else { Text("Change password") }
+                if isSaving { ProgressView().tint(.onInk) } else { Text(hasPassword ? "Change password" : "Add password") }
             }
             .buttonStyle(InkButtonStyle())
             .disabled(!canSave)
@@ -136,8 +142,10 @@ struct PasswordSheet: View {
     }
 }
 
-/// Deleting the account, with what it means, behind the password.
+/// Deleting the account, with what it means, behind the password (or, for an account without
+/// one, its email typed out).
 struct DeleteAccountSheet: View {
+    var hasPassword = true
     let onDelete: (String) async throws -> Void
 
     @State private var password = ""
@@ -152,9 +160,19 @@ struct DeleteAccountSheet: View {
                     .font(.nfBody)
                     .foregroundStyle(.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                FormField(label: "Password") {
-                    PasswordInput(placeholder: "Your password", text: $password)
-                        .accessibilityIdentifier("deletePassword")
+                if hasPassword {
+                    FormField(label: "Password") {
+                        PasswordInput(placeholder: "Your password", text: $password)
+                            .accessibilityIdentifier("deletePassword")
+                    }
+                } else {
+                    FormField(label: "Your account’s email") {
+                        TextField("Email", text: $password, prompt: .placeholder("you@example.com"))
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("deletePassword")
+                    }
                 }
             }
             .errorFeedback(errorMessage)

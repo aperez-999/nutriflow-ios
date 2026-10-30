@@ -3,7 +3,17 @@ import Foundation
 /// Talks to the NutriFlow API (the website's Express backend) with JSON. Throws `APIError`.
 struct APIClient {
     var baseURL = AppConfig.apiBaseURL
-    var session = URLSession.shared
+    var session = Self.urlSession
+
+    /// The app signs every request with its bearer token, so it keeps no cookies: the website's
+    /// session cookie is never stored on the phone.
+    static let urlSession: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieStorage = nil
+        return URLSession(configuration: configuration)
+    }()
 
     /// Dates travel as ISO 8601 with milliseconds, the way JavaScript writes them.
     static let encoder: JSONEncoder = {

@@ -5,7 +5,7 @@ struct SignUpView: View {
     /// Switches to log in with this email, when it already has an account.
     let onLogIn: (String) -> Void
 
-    static let minimumPasswordLength = 6
+    static let minimumPasswordLength = 8
 
     private enum Field { case name, email, password, confirm }
 
@@ -50,6 +50,8 @@ struct SignUpView: View {
                     .panel(padding: 12)
                     .transition(.nfArrive)
                 }
+
+                GoogleSignInButton { errorMessage = $0 }
 
                 FormField(label: "Name", error: nameError, isFocused: focus == .name) {
                     TextField("Name", text: $name, prompt: .placeholder("What should the coach call you?"))

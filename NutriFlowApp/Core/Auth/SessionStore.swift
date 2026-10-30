@@ -42,6 +42,10 @@ final class SessionStore {
         start(try await api.register(name: name, email: normalized(email), password: password))
     }
 
+    func signInWithGoogle(idToken: String) async throws {
+        start(try await api.signInWithGoogle(idToken: idToken))
+    }
+
     func requestPasswordReset(email: String) async throws -> String {
         try await api.requestPasswordReset(email: normalized(email))
     }
@@ -103,8 +107,28 @@ final class SessionStore {
         remembered = account
     }
 
+    /// Other devices are signed out; this one carries on with the new token.
     func changePassword(current: String, new: String) async throws {
-        try await authorized { try await $0.changePassword(current: current, new: new, token: $1) }
+        replaceToken(try await authorized { try await $0.changePassword(current: current, new: new, token: $1) })
+        if var user, !user.hasPassword {
+            user.hasPassword = true
+            update(user)
+        }
+    }
+
+    func signOutOtherDevices() async throws {
+        replaceToken(try await authorized { try await $0.signOutOtherDevices(token: $1) })
+    }
+
+    func resendVerification() async throws -> String {
+        try await authorized { try await $0.resendVerification(token: $1) }
+    }
+
+    private func replaceToken(_ token: String) {
+        guard let session else { return }
+        let renewed = Session(token: token, user: session.user)
+        try? vault.write(JSONEncoder().encode(renewed))
+        self.session = renewed
     }
 
     func exportData() async throws -> Data {

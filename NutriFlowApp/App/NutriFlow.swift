@@ -9,6 +9,9 @@ struct NutriFlow: App {
     @State private var showsIntro = true
     @State private var holdsIntro = false
     @State private var notifications: NotificationRouter
+    @State private var lock = AppLock()
+    @AppStorage(AppLock.enabledKey) private var lockOn = false
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Font.registerNutriFlowFonts()
@@ -21,6 +24,8 @@ struct NutriFlow: App {
             for reminder in Reminder.allCases {
                 UserDefaults.standard.removeObject(forKey: reminder.enabledKey)
             }
+            // And the app lock starts off.
+            UserDefaults.standard.removeObject(forKey: AppLock.enabledKey)
         }
         // UI tests start straight in the app, or hold the intro to look at it.
         _showsIntro = State(initialValue: !CommandLine.arguments.contains("-skipIntro"))
@@ -40,6 +45,13 @@ struct NutriFlow: App {
                     .environment(store)
                     .environment(notifications)
                     .environment(\.introPlaying, showsIntro)
+                // Signed in with the lock on: covered while away (the app switcher shows this,
+                // not the day), and locked once it has left the screen.
+                if store.user != nil, lockOn, lock.isLocked || scenePhase != .active {
+                    LockScreen(lock: lock)
+                        .transition(.opacity)
+                        .zIndex(0.5)
+                }
                 if showsIntro {
                     LaunchIntro(holds: holdsIntro) { withAnimation(.easeOut(duration: 0.35)) { showsIntro = false } }
                         .transition(.opacity)
@@ -47,6 +59,17 @@ struct NutriFlow: App {
                 }
             }
             .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
+            .environment(lock)
+            .onChange(of: scenePhase) { _, phase in
+                switch phase {
+                case .background: lock.lockIfEnabled()
+                case .active: if lock.isLocked, store.user != nil { Task { await lock.unlock() } }
+                default: break
+                }
+            }
+            .task {
+                if lock.isLocked, store.user != nil { await lock.unlock() }
+            }
         }
     }
 }
