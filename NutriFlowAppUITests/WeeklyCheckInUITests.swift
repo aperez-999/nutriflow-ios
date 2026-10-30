@@ -22,9 +22,17 @@ final class WeeklyCheckInUITests: XCTestCase {
         app.scrollTo(app.buttons["logWeight"]).tap()
         app.type("76.4", into: app.textFields["weightField"])
         app.buttons["saveWeight"].tap()
-        XCTAssertTrue(app.text(containing: "76.4 kg").waitForExistence(timeout: 10), "The trend shows the weight")
-        XCTAssertTrue(app.text(containing: "In about two weeks").exists)
+        XCTAssertTrue(app.text(containing: "76.4 kg").waitForExistence(timeout: 10), "The card shows the weight")
+
+        // Its timeline: still learning, so it says what it needs; a goal weight can be set.
+        app.buttons["weightTimeline"].tap()
+        XCTAssertTrue(app.staticTexts["Still learning your trend."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.text(containing: "1 of 6").exists)
+        app.scrollTo(app.textFields["goalWeight"])
+        app.type("72", into: app.textFields["goalWeight"])
+        app.buttons["saveGoalWeight"].tap()
+        XCTAssertTrue(app.text(containing: "72 kg").waitForExistence(timeout: 10), "The goal shows in the stats")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // Yesterday's breakfast, then the same again today in one tap.
         app.swipeDown(); app.swipeDown()
@@ -48,6 +56,6 @@ final class WeeklyCheckInUITests: XCTestCase {
         app.buttons["saveCheckIn"].tap()
         XCTAssertTrue(app.buttons["Edit check-in"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Fuel"].tap()
-        XCTAssertTrue(app.text(containing: "Weight trend 76 kg").waitForExistence(timeout: 10), "The new weight replaced today’s")
+        XCTAssertTrue(app.scrollTo(app.text(containing: "Weight trend 76 kg")).waitForExistence(timeout: 10), "The new weight replaced today’s")
     }
 }

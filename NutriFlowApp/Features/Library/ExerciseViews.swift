@@ -114,6 +114,8 @@ struct ExerciseDetailView: View {
                     Text("What it trains")
                         .font(.nfHeadline)
                         .foregroundStyle(.ink)
+                    MuscleMap(primary: exercise.primary, secondary: exercise.secondary, height: 190)
+                        .padding(.vertical, 4)
                     MuscleChips(title: "Main", muscles: exercise.primary, emphasis: true)
                     if !exercise.secondary.isEmpty {
                         MuscleChips(title: "Helping", muscles: exercise.secondary, emphasis: false)

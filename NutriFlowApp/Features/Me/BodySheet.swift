@@ -30,7 +30,7 @@ struct BodySheet: View {
     private var isUS: Bool { UnitSystem(rawValue: system) == .us }
 
     private var draft: User.Body {
-        User.Body(heightCm: Double(heightCm), weightKg: Double(weightKg), birthYear: birthYear, sex: sex)
+        User.Body(heightCm: Double(heightCm), weightKg: Double(weightKg), birthYear: birthYear, sex: sex, goalKg: user.body.goalKg)
     }
 
     private var suggestion: TargetSuggestion? {

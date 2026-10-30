@@ -10,6 +10,7 @@ struct LibraryView: View {
     }
 
     @Environment(LibraryStore.self) private var store
+    @Environment(TodayStore.self) private var today
     @State private var section = Section.training
 
     var body: some View {
@@ -35,7 +36,9 @@ struct LibraryView: View {
                     default:
                         Group {
                             switch section {
-                            case .training: plans(.training)
+                            case .training:
+                                weekMuscles
+                                plans(.training)
                             case .meals: plans(.meal)
                             case .exercises: ExerciseList(library: store.exercises)
                             }
@@ -56,6 +59,17 @@ struct LibraryView: View {
             .navigationDestination(for: LibraryExercise.self) { exercise in
                 ExerciseDetailView(exercise: exercise)
             }
+        }
+    }
+
+    /// The muscles worked by the last seven days' workouts, matched to the exercise library.
+    @ViewBuilder
+    private var weekMuscles: some View {
+        let weekAgo = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .now
+        let names = today.workouts.filter { $0.date >= weekAgo && $0.date <= .now }.compactMap(\.workoutName)
+        if let library = store.exercises, case let load = library.muscleLoad(for: names), !load.levels.isEmpty {
+            TargetMusclesPanel(title: "Your week", detail: "Muscles your last 7 days of workouts trained",
+                               levels: load.levels, counts: load.exercises, countNoun: "session")
         }
     }
 

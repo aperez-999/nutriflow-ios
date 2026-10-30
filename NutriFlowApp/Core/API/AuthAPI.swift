@@ -65,8 +65,22 @@ struct User: Codable, Equatable {
         var weightKg: Double?
         var birthYear: Int?
         var sex: Sex?
+        /// Where they want their weight to be.
+        var goalKg: Double?
 
         var isEmpty: Bool { heightCm == nil && weightKg == nil && birthYear == nil && sex == nil }
+
+        enum CodingKeys: String, CodingKey { case heightCm, weightKg, birthYear, sex, goalKg }
+
+        // Every field is sent, null included, so clearing one clears it on the server.
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(heightCm, forKey: .heightCm)
+            try container.encode(weightKg, forKey: .weightKg)
+            try container.encode(birthYear, forKey: .birthYear)
+            try container.encode(sex, forKey: .sex)
+            try container.encode(goalKg, forKey: .goalKg)
+        }
     }
 
     let id: String

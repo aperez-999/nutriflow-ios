@@ -43,6 +43,12 @@ struct PlanDetailView: View {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
+                if plan.kind == .training, let library = store.exercises {
+                    let load = library.muscleLoad(for: plan.items.flatMap { $0.exercises.map(\.name) })
+                    if !load.levels.isEmpty {
+                        TargetMusclesPanel(title: "Target muscles", detail: "Across the whole plan", levels: load.levels, counts: load.exercises)
+                    }
+                }
                 ForEach(plan.items.indices, id: \.self) { index in
                     ItemCard(item: plan.items[index], kind: plan.kind, flow: flow, isLogging: logging == index) {
                         log(index, of: plan)
