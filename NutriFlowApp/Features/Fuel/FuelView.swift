@@ -40,12 +40,11 @@ struct FuelView: View {
                             ErrorNote(message: errorMessage)
                         }
                         Group {
-                            header(fuel: fuel, targets: targets, today: today, level: summary.readiness.level, checkIn: summary.checkIn)
-                            actions(day: day, isToday: isToday)
-                            NutritionLabel(title: isToday ? "Nutrition today" : "Nutrition", eaten: fuel.eaten, targets: targets) {
+                            DiarySummary(eaten: fuel.eaten, targets: targets,
+                                         lines: advice(fuel: fuel, targets: targets, today: today,
+                                                       level: summary.readiness.level, checkIn: summary.checkIn)) {
                                 editingTargets = true
                             }
-                            MacroDonut(eaten: fuel.eaten, targets: targets)
                             meals(fuel, today: today)
                         }
                         .id(day)
@@ -56,6 +55,9 @@ struct FuelView: View {
                                                onLogWeight: { loggingWeight = true },
                                                onUseTarget: useTarget)
                         }
+                        // The full label and the split, below the diary.
+                        NutritionLabel(title: "Nutrients", eaten: fuel.eaten, targets: targets) { editingTargets = true }
+                        MacroDonut(eaten: fuel.eaten, targets: targets)
                         WeekPanel(days: FuelDay.week(meals: store.meals, ending: day),
                                   calorieTarget: FuelTargets(goals: user.goals).calories,
                                   proteinTarget: targets.protein)
@@ -69,6 +71,12 @@ struct FuelView: View {
             }
             .background(.canvas)
             .refreshable { await store.load() }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Scan a barcode", systemImage: "barcode.viewfinder") { foodEntry = .scanner }
+                        .tint(.ink)
+                }
+            }
             .sheet(isPresented: $loggingWeight) {
                 WeightSheet(current: store.todaysWeight?.kg) { try await store.saveWeight(kg: $0); savedCount += 1 }
             }
@@ -83,67 +91,24 @@ struct FuelView: View {
 
     // MARK: Sections
 
-    private func header(fuel: FuelDay, targets: FuelTargets, today: DayKey, level: Readiness.Level, checkIn: CheckIn?) -> some View {
-        let eaten = Int(fuel.eaten.calories.rounded())
-        let left = targets.calories - eaten
-        let title: String
-        let lines: [String]
+    /// One or two lines under the summary: what to eat next today, or what the day was.
+    private func advice(fuel: FuelDay, targets: FuelTargets, today: DayKey, level: Readiness.Level, checkIn: CheckIn?) -> [String] {
         if fuel.day == today {
-            title = left >= 0 ? "\(left.formatted()) kcal left." : "\((-left).formatted()) kcal over."
-            lines = [
+            return [
                 FuelAdvice.next(eaten: fuel.eaten, targets: targets, level: level,
                                 hour: Calendar.current.component(.hour, from: .now)),
                 FuelTargets.note(goals: user.goals, level: level, checkIn: checkIn),
             ].compactMap { $0 }
-        } else if fuel.day < today {
-            title = "\(eaten.formatted()) kcal eaten."
-            lines = ["Against your everyday target of \(targets.calories.formatted()) kcal. Add anything you forgot with +."]
-        } else {
-            title = "Planning ahead."
-            lines = ["Meals you add here count on that day. Its targets follow that morning’s verdict."]
         }
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.nfHero)
-                .foregroundStyle(Flow.fuel.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .contentTransition(.numericText(value: Double(left)))
-                .animation(.nfFill, value: left)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                Text(line)
-                    .font(index == 0 ? .nfBody : .nfCaption)
-                    .foregroundStyle(index == 0 ? Color.ink : Color.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func actions(day: DayKey, isToday: Bool) -> some View {
-        HStack(spacing: 8) {
-            Button { foodEntry = .form(nil, on: day) } label: {
-                Label(isToday ? "Log a meal" : "Add a meal", systemImage: "plus")
-            }
-            .buttonStyle(InkButtonStyle())
-            if isToday {
-                Button { foodEntry = .scanner } label: {
-                    Label("Scan", systemImage: "barcode.viewfinder")
-                }
-                .buttonStyle(OutlineButtonStyle())
-            }
-        }
+        return fuel.day < today
+            ? ["Against your everyday targets. Add anything you forgot under its meal."]
+            : ["Planning ahead: meals added here count on that day."]
     }
 
     private func meals(_ fuel: FuelDay, today: DayKey) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Meals")
-                .font(.nfHeadline)
-                .foregroundStyle(.ink)
-                .padding(.bottom, 6)
+        VStack(alignment: .leading, spacing: Space.group) {
             let dayBefore = FuelDay(meals: store.meals, day: fuel.day.adding(days: -1))
-            ForEach(Array(fuel.byKind.enumerated()), id: \.offset) { index, group in
-                if index > 0 { Divider().overlay(Color.border) }
+            ForEach(Array(fuel.byKind.enumerated()), id: \.offset) { _, group in
                 let before = dayBefore.byKind.first { $0.kind == group.kind }?.meals ?? []
                 MealGroup(kind: group.kind, meals: group.meals,
                           logAgainToday: fuel.day != today ? { logAgain($0, on: today) } : nil,
@@ -151,9 +116,9 @@ struct FuelView: View {
                           dayBeforeCalories: before.reduce(0) { $0 + $1.calories },
                           onAdd: { foodEntry = .form(group.kind, on: fuel.day) },
                           onDelete: { delete($0) })
+                    .panel()
             }
         }
-        .panel()
         .animation(.nfBase, value: fuel)
     }
 
@@ -475,7 +440,8 @@ private struct MacroDonut: View {
 
 // MARK: - Meals
 
-/// One meal of the day: its subtotal, its foods, and a + to add to it.
+/// One meal of the day, as a food diary has it: its name and total, its macros, its foods, and
+/// "Add food" at the foot.
 private struct MealGroup: View {
     let kind: Meal.Kind
     let meals: [Meal]
@@ -487,56 +453,177 @@ private struct MealGroup: View {
     let onAdd: () -> Void
     let onDelete: (Meal) -> Void
 
+    private var total: Nutrition {
+        meals.reduce(.zero) {
+            Nutrition(calories: $0.calories + $1.calories, protein: $0.protein + $1.protein,
+                      carbs: $0.carbs + $1.carbs, fats: $0.fats + $1.fats)
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(kind.rawValue)
                     .font(.nfHeadline)
                     .foregroundStyle(.ink)
-                if !meals.isEmpty {
-                    Text("\(Int(meals.reduce(0) { $0 + $1.calories }.rounded()).formatted()) kcal")
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(meals.isEmpty ? "–" : "\(Int(total.calories.rounded()).formatted()) kcal")
+                    .font(.nfLabel)
+                    .foregroundStyle(meals.isEmpty ? Color.inkMuted : Color.ink)
+                    .monospacedDigit()
+            }
+            if !meals.isEmpty {
+                Text("P \(total.protein.rounded().fieldText) g · C \(total.carbs.rounded().fieldText) g · F \(total.fats.rounded().fieldText) g")
+                    .font(.nfCaption)
+                    .foregroundStyle(.inkMuted)
+                    .padding(.top, 2)
+                VStack(spacing: 0) {
+                    ForEach(meals) { meal in
+                        RowDivider()
+                        LogRow(
+                            flow: .fuel,
+                            title: meal.foodName,
+                            detail: meal.macroLine,
+                            figure: "\(Int(meal.calories.rounded())) kcal",
+                            extra: logAgainToday.map { run in .init(title: "Log again today", systemImage: "arrow.uturn.forward") { run(meal) } }
+                        ) { onDelete(meal) }
+                        .transition(.nfArrive)
+                    }
+                }
+                .padding(.top, 8)
+            }
+
+            RowDivider().padding(.top, meals.isEmpty ? 10 : 0)
+            HStack(spacing: 10) {
+                Button(action: onAdd) {
+                    Label("Add food", systemImage: "plus")
+                        .font(.nfLabel)
+                        .foregroundStyle(Flow.fuel.text)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add to \(kind.rawValue.lowercased())")
+                Spacer(minLength: 4)
+                if let sameAsDayBefore {
+                    Button(action: sameAsDayBefore) {
+                        Label("Same as yesterday · \(Int(dayBeforeCalories.rounded()).formatted()) kcal", systemImage: "arrow.uturn.forward")
+                            .font(.nfCaption)
+                            .foregroundStyle(Flow.fuel.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Flow.fuel.subtle, in: .capsule)
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityIdentifier("sameAs-\(kind.rawValue)")
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+}
+
+/// The top of the diary: calories as goal − food = remaining, then protein, carbs and fat
+/// against their targets, and one line on what to do next.
+private struct DiarySummary: View {
+    let eaten: Nutrition
+    let targets: FuelTargets
+    let lines: [String]
+    let onEdit: () -> Void
+
+    var body: some View {
+        let food = Int(eaten.calories.rounded())
+        let remaining = targets.calories - food
+        VStack(alignment: .leading, spacing: Space.group) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Calories remaining")
+                    .font(.nfHeadline)
+                    .foregroundStyle(.ink)
+                Spacer()
+                Button("Edit targets", action: onEdit)
+                    .font(.nfLabel)
+                    .foregroundStyle(.ink)
+                    .underline()
+            }
+
+            HStack(alignment: .lastTextBaseline, spacing: 0) {
+                figure(targets.calories.formatted(), "Goal")
+                sign("−")
+                figure(food.formatted(), "Food")
+                sign("=")
+                VStack(spacing: 2) {
+                    Text(remaining >= 0 ? remaining.formatted() : "−\((-remaining).formatted())")
+                        .font(.nfFigure)
+                        .foregroundStyle(remaining >= 0 ? Flow.fuel.text : Color.danger)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText(value: Double(remaining)))
+                    Text(remaining >= 0 ? "Remaining" : "Over")
                         .font(.nfCaption)
                         .foregroundStyle(.inkMuted)
                 }
-                Spacer()
-                Button(action: onAdd) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.ink)
-                        .frame(width: 30, height: 30)
-                        .overlay(Circle().strokeBorder(.border))
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel("Add to \(kind.rawValue.lowercased())")
+                .frame(maxWidth: .infinity)
             }
-            if let sameAsDayBefore {
-                Button(action: sameAsDayBefore) {
-                    Label("Same as the day before, \(Int(dayBeforeCalories.rounded()).formatted()) kcal", systemImage: "arrow.uturn.forward")
-                        .font(.nfCaption)
-                        .foregroundStyle(Flow.fuel.text)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(Flow.fuel.subtle, in: .capsule)
-                }
-                .buttonStyle(PressableStyle())
-                .padding(.bottom, 6)
-                .accessibilityIdentifier("sameAs-\(kind.rawValue)")
+            .animation(.nfFill, value: remaining)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Goal \(targets.calories), food \(food), \(remaining >= 0 ? "remaining \(remaining)" : "over by \(-remaining)") calories")
+
+            HStack(spacing: 12) {
+                macro("Protein", eaten.protein, targets.protein)
+                macro("Carbs", eaten.carbs, targets.carbs)
+                macro("Fat", eaten.fats, targets.fats)
             }
-            ForEach(meals) { meal in
-                LogRow(
-                    flow: .fuel,
-                    title: meal.foodName,
-                    // Non-breaking spaces keep each number with its unit when the line wraps.
-                    detail: meal.macroLine,
-                    figure: "\(Int(meal.calories.rounded())) kcal",
-                    extra: logAgainToday.map { run in .init(title: "Log again today", systemImage: "arrow.uturn.forward") { run(meal) } }
-                ) { onDelete(meal) }
-                .transition(.nfArrive)
+
+            if !lines.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                        Text(line)
+                            .font(index == 0 ? .nfBody : .nfCaption)
+                            .foregroundStyle(index == 0 ? Color.ink : Color.inkMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
-        .padding(.vertical, 6)
+        .panel()
+    }
+
+    private func figure(_ value: String, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.nfHeadline)
+                .foregroundStyle(.ink)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .font(.nfCaption)
+                .foregroundStyle(.inkMuted)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func sign(_ text: String) -> some View {
+        Text(text).font(.nfLabel).foregroundStyle(.inkMuted)
+    }
+
+    private func macro(_ name: String, _ value: Double, _ target: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(name).font(.nfCaption).foregroundStyle(.inkMuted)
+            Text("\(Int(value.rounded())) / \(target) g")
+                .font(.nfLabel)
+                .foregroundStyle(.ink)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            FillBar(fraction: target > 0 ? value / Double(target) : 0, color: Flow.fuel.solid, track: Color.ink.opacity(0.08), height: 5)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 

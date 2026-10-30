@@ -75,11 +75,13 @@ struct User: Codable, Equatable {
     var goals: Goals
     var about = About()
     var body = Body()
+    /// The day's meals, in order (the usual four by default).
+    var meals = Meal.Kind.defaults.map(\.rawValue)
     /// When the profile photo last changed; nil without one. The photo itself is fetched apart.
     var avatarUpdatedAt: String?
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", username, email, goals, about, body, avatarUpdatedAt
+        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals
     }
 }
 
@@ -94,6 +96,7 @@ extension User {
         about = try container.decodeIfPresent(About.self, forKey: .about) ?? About()
         body = try container.decodeIfPresent(Body.self, forKey: .body) ?? Body()
         avatarUpdatedAt = try container.decodeIfPresent(String.self, forKey: .avatarUpdatedAt)
+        meals = try container.decodeIfPresent([String].self, forKey: .meals) ?? Meal.Kind.defaults.map(\.rawValue)
     }
 }
 
@@ -187,6 +190,11 @@ extension APIClient {
 
     func invites(token: String) async throws -> Invites {
         try await send("GET", "api/auth/me/invites", token: token)
+    }
+
+    func updateMeals(_ meals: [String], token: String) async throws -> User {
+        let response: UserResponse = try await send("PUT", "api/auth/me/meals", body: ["meals": meals], token: token)
+        return response.user
     }
 
     func updateAbout(_ about: User.About, token: String) async throws -> User {

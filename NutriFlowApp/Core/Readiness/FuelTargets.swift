@@ -134,7 +134,11 @@ struct FuelDay: Equatable {
             Nutrition(calories: $0.calories + $1.calories, protein: $0.protein + $1.protein,
                       carbs: $0.carbs + $1.carbs, fats: $0.fats + $1.fats, fiber: $0.fiber + ($1.fiber ?? 0))
         }
-        byKind = Meal.Kind.allCases.map { kind in (kind, todays.filter { $0.mealType == kind }) }
+        // The account's meals in order, then any meal name from before a rename, so nothing hides.
+        let listed = Meal.Kind.allCases
+        let others = todays.map(\.mealType).filter { !listed.contains($0) }
+        let kinds = listed + others.reduce(into: [Meal.Kind]()) { if !$0.contains($1) { $0.append($1) } }
+        byKind = kinds.map { kind in (kind, todays.filter { $0.mealType == kind }) }
     }
 
     static func == (lhs: FuelDay, rhs: FuelDay) -> Bool {

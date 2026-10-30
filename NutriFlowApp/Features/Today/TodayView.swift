@@ -20,8 +20,12 @@ struct TodayView: View {
     @State private var savedCount = 0
     @State private var errorMessage: String?
 
-    init(user: User) {
+    /// The tour of Today went to the end (not skipped): the tour of the tabs follows.
+    var onTourFinished: () -> Void = {}
+
+    init(user: User, onTourFinished: @escaping () -> Void = {}) {
         self.user = user
+        self.onTourFinished = onTourFinished
         _welcomed = AppStorage(wrappedValue: false, Onboarding.doneKey(user.id))
         _toured = AppStorage(wrappedValue: false, Onboarding.tourKey(user.id))
     }
@@ -51,7 +55,7 @@ struct TodayView: View {
                 .errorFeedback(errorMessage)
             }
             .background(.canvas)
-            .tour($tourStop)
+            .tour($tourStop, onFinish: onTourFinished)
             .onChange(of: tourStop) { _, stop in
                 if stop == nil { toured = true }
             }

@@ -171,7 +171,7 @@ struct ScanView: View {
                 PortionPicker(portions: portions, portion: $portion, left: left)
                 MacroStrip(nutrition: nutrition)
                 FoodFitCard(fit: fit(nutrition))
-                ChoiceBar(label: "Meal", options: Meal.Kind.allCases, selection: $mealType)
+                MenuChip(label: "Meal", options: Meal.Kind.allCases, selection: $mealType, title: \.rawValue)
                 Button("Scan something else") {
                     errorMessage = nil
                     stage = camera == .ready ? .scanning : .typing

@@ -5,7 +5,7 @@ import SwiftUI
 /// and friends. Everything about the app itself is in Settings, behind the gear.
 struct MeView: View {
     enum Sheet: String, Identifiable {
-        case targets, training, body, about
+        case targets, training, meals, body, about
         var id: String { rawValue }
     }
 
@@ -45,6 +45,9 @@ struct MeView: View {
                         RowDivider()
                         SettingsRow(title: "Training goal", systemImage: "figure.run",
                                     detail: "\(user.goals.weeklyWorkouts) sessions a week") { sheet = .training }
+                        RowDivider()
+                        SettingsRow(title: "Meals", systemImage: "list.bullet", detail: user.meals.joined(separator: ", ")) { sheet = .meals }
+                            .accessibilityIdentifier("mealsSetting")
                         RowDivider()
                         SettingsRow(title: "Your body", systemImage: "ruler", detail: bodyDetail) { sheet = .body }
                     }
@@ -92,6 +95,8 @@ struct MeView: View {
                         try await today.updateGoals(goals)
                         savedCount += 1
                     }
+                case .meals:
+                    MealsSheet(meals: user.meals) { try await session.updateMeals($0); await today.load(); savedCount += 1 }
                 case .about:
                     AboutSheet(about: user.about) { try await session.updateAbout($0); savedCount += 1 }
                 }

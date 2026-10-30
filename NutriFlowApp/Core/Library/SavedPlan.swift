@@ -122,7 +122,7 @@ struct PlanItem: Codable, Equatable {
         switch mealType {
         case .breakfast: Nutrition(calories: 350, protein: 20, carbs: 35, fats: 12)
         case .lunch, .dinner: Nutrition(calories: 520, protein: 32, carbs: 45, fats: 18)
-        case .snack: Nutrition(calories: 200, protein: 10, carbs: 20, fats: 8)
+        default: Nutrition(calories: 200, protein: 10, carbs: 20, fats: 8)
         }
     }
 }

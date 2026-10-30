@@ -35,13 +35,16 @@ extension View {
         anchorPreference(key: TourAnchors.self, value: .bounds) { [stop: $0] }
     }
 
-    /// Shows the tour over this view while `stop` is set; Next moves on, and the last one ends it.
-    func tour(_ stop: Binding<TourStop?>) -> some View {
+    /// Shows the tour over this view while `stop` is set; Next moves on. Next on the last stop
+    /// calls `onFinish` (the tour of the tabs follows); Skip just ends it.
+    func tour(_ stop: Binding<TourStop?>, onFinish: @escaping () -> Void = {}) -> some View {
         overlayPreferenceValue(TourAnchors.self) { anchors in
             GeometryReader { proxy in
                 if let current = stop.wrappedValue, let anchor = anchors[current] {
                     TourSpotlight(stop: current, frame: proxy[anchor]) {
-                        withAnimation(.nfBase) { stop.wrappedValue = TourStop(rawValue: current.rawValue + 1) }
+                        let next = TourStop(rawValue: current.rawValue + 1)
+                        withAnimation(.nfBase) { stop.wrappedValue = next }
+                        if next == nil { onFinish() }
                     } onEnd: {
                         withAnimation(.nfBase) { stop.wrappedValue = nil }
                     }
@@ -58,7 +61,6 @@ private struct TourSpotlight: View {
     let onNext: () -> Void
     let onEnd: () -> Void
 
-    private var isLast: Bool { stop == TourStop.allCases.last }
 
     var body: some View {
         GeometryReader { proxy in
@@ -108,13 +110,11 @@ private struct TourSpotlight: View {
                 .foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                if !isLast {
-                    Button("Skip tour", action: onEnd)
-                        .font(.nfLabel)
-                        .foregroundStyle(.inkMuted)
-                }
+                Button("Skip tour", action: onEnd)
+                    .font(.nfLabel)
+                    .foregroundStyle(.inkMuted)
                 Spacer()
-                Button(isLast ? "Got it" : "Next", action: isLast ? onEnd : onNext)
+                Button("Next", action: onNext)
                     .font(.nfLabel)
                     .foregroundStyle(.onInk)
                     .padding(.horizontal, 18)
@@ -128,5 +128,73 @@ private struct TourSpotlight: View {
         .shadow(color: .black.opacity(0.2), radius: 16, y: 6)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tourCard")
+    }
+}
+
+/// After Today, a card on each tab saying what it is for, on the real tab.
+enum TabTourStop: Int, CaseIterable {
+    case fuel, coach, library, me
+
+    var title: String {
+        switch self {
+        case .fuel: "Fuel: your food diary"
+        case .coach: "Coach: ask anything"
+        case .library: "Library: plans and exercises"
+        case .me: "Me: you and your settings"
+        }
+    }
+
+    var line: String {
+        switch self {
+        case .fuel: "Every meal of the day with what’s left of your calories and macros. Add food under a meal, log your weight, and see your week."
+        case .coach: "A coach that knows your day, your goals and what you told it. Ask what to eat, how to train, or for a plan."
+        case .library: "Plans your coach makes land here, ready to log one session or meal at a time, with an exercise library and form cues."
+        case .me: "Your streak, goals, meals and body, what your coach remembers, inviting friends, and every setting behind the gear."
+        }
+    }
+}
+
+/// The card for one tab, above the tab bar.
+struct TabTourCard: View {
+    let stop: TabTourStop
+    let onNext: () -> Void
+    let onEnd: () -> Void
+
+    private var isLast: Bool { stop == TabTourStop.allCases.last }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Your tabs, \(stop.rawValue + 1) of \(TabTourStop.allCases.count)")
+                .font(.nfCaption)
+                .foregroundStyle(.inkMuted)
+            Text(stop.title)
+                .font(.nfHeadline)
+                .foregroundStyle(.ink)
+            Text(stop.line)
+                .font(.nfBody)
+                .foregroundStyle(.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                if !isLast {
+                    Button("Skip", action: onEnd)
+                        .font(.nfLabel)
+                        .foregroundStyle(.inkMuted)
+                }
+                Spacer()
+                Button(isLast ? "Start using NutriFlow" : "Next", action: isLast ? onEnd : onNext)
+                    .font(.nfLabel)
+                    .foregroundStyle(.onInk)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 9)
+                    .background(.ink, in: .capsule)
+                    .accessibilityIdentifier("tabTourNext")
+            }
+        }
+        .padding(16)
+        .background(.surface, in: .rect(cornerRadius: Radius.panel))
+        .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(.borderStrong))
+        .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tabTourCard")
     }
 }

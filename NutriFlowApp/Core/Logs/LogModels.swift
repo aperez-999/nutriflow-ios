@@ -2,19 +2,49 @@ import Foundation
 
 /// A logged meal (the backend calls it a diet entry).
 struct Meal: Codable, Identifiable, Equatable {
-    enum Kind: String, Codable, CaseIterable, Identifiable {
-        case breakfast = "Breakfast", lunch = "Lunch", dinner = "Dinner", snack = "Snack"
+    /// One of the day's meals. The usual four, unless the account renamed them or added more
+    /// (up to six, in Me → Meals); the list is kept on this phone from the account.
+    struct Kind: Hashable, Codable, Identifiable {
+        let rawValue: String
+
+        init(_ name: String) { rawValue = name }
+
+        init(from decoder: any Decoder) throws {
+            rawValue = try decoder.singleValueContainer().decode(String.self)
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(rawValue)
+        }
 
         var id: String { rawValue }
 
-        /// The meal that fits the time of day, as on the website.
+        static let breakfast = Kind("Breakfast")
+        static let lunch = Kind("Lunch")
+        static let dinner = Kind("Dinner")
+        static let snack = Kind("Snack")
+        static let defaults = [breakfast, lunch, dinner, snack]
+        static let storageKey = "meals.names"
+
+        /// This account's meals, in order.
+        static var allCases: [Kind] {
+            UserDefaults.standard.stringArray(forKey: storageKey).map { $0.map(Kind.init) } ?? defaults
+        }
+
+        /// The meal that fits the time of day, as on the website: the usual one if the account
+        /// has it, otherwise the meal in the same place in the day.
         static func forHour(_ hour: Int) -> Kind {
-            switch hour {
+            let usual: Kind = switch hour {
             case ..<11: .breakfast
             case 11..<15: .lunch
             case 17..<21: .dinner
             default: .snack
             }
+            let meals = allCases
+            if meals.contains(usual) { return usual }
+            let position = defaults.firstIndex(of: usual) ?? 0
+            return meals[min(position, meals.count - 1)]
         }
     }
 

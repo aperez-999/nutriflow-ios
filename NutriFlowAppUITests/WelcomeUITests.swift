@@ -50,7 +50,10 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Why the day is what it is"].waitForExistence(timeout: 3))
         app.buttons["tourNext"].tap()
         XCTAssertTrue(app.staticTexts["Log what you eat"].waitForExistence(timeout: 3))
-        app.buttons["Got it"].tap()
+        app.buttons["tourNext"].tap()
+        // Then a card on each tab.
+        XCTAssertTrue(app.staticTexts["Fuel: your food diary"].waitForExistence(timeout: 3))
+        app.buttons["Skip"].tap()
         XCTAssertTrue(card.waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Check in"].isHittable, "Today works once the tour is over")
 
