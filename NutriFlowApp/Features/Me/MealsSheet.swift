@@ -35,13 +35,12 @@ struct MealsSheet: View {
             VStack(alignment: .leading, spacing: Space.group) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
                 VStack(spacing: 0) {
-                    ForEach($rows) { $row in
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         HStack(spacing: 12) {
-                            TextField("Meal name", text: $row.name, prompt: .placeholder("Meal name"))
+                            TextField("Meal name", text: name(at: index), prompt: .placeholder("Meal name"))
                                 .font(.nfHeadline)
                                 .foregroundStyle(.ink)
-                                .onChange(of: row.name) { _, text in row.name = String(text.prefix(30)) }
-                                .accessibilityIdentifier("mealName-\(rows.firstIndex(of: row) ?? 0)")
+                                .accessibilityIdentifier("mealName-\(index)")
                             if rows.count > 1 {
                                 Button { rows.removeAll { $0.id == row.id } } label: {
                                     Image(systemName: "minus.circle")
@@ -81,6 +80,15 @@ struct MealsSheet: View {
             .buttonStyle(InkButtonStyle())
             .disabled(isSaving || problem != nil)
             .accessibilityIdentifier("saveMeals")
+        }
+    }
+
+    /// Row `index`'s name, at most 30 characters.
+    private func name(at index: Int) -> Binding<String> {
+        Binding {
+            rows.indices.contains(index) ? rows[index].name : ""
+        } set: { text in
+            if rows.indices.contains(index) { rows[index].name = String(text.prefix(30)) }
         }
     }
 

@@ -26,13 +26,13 @@ final class FuelAndMeUITests: XCTestCase {
         app.type("700", into: app.textFields["calories"])
         app.buttons["saveMeal"].tap()
         XCTAssertTrue(app.staticTexts["Pasta bake"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "700 kcal eaten.").exists)
+        XCTAssertTrue(app.text(containing: "food 700").exists, "The diary summary counts it")
 
         app.buttons["More for Pasta bake"].tap()
         app.buttons["Log again today"].tap()
         app.buttons["jumpToToday"].tap()
         XCTAssertTrue(app.staticTexts["Pasta bake"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "kcal left.").exists)
+        XCTAssertTrue(app.text(containing: "remaining").exists)
 
         // An exact protein target, typed.
         app.buttons["Edit targets"].tap()

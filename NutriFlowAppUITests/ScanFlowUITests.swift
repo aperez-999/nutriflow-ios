@@ -33,7 +33,7 @@ final class ScanFlowUITests: XCTestCase {
 
         // It is now a usual food: one tap logs it again.
         app.buttons["Log meal"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Your usual foods"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["foodHistory"].waitForExistence(timeout: 5))
         app.buttons["Log Pringles Original Potato Crisps again"].tap()
         XCTAssertTrue(app.staticTexts["Pringles Original Potato Crisps"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts.matching(identifier: "Pringles Original Potato Crisps").count, 2)

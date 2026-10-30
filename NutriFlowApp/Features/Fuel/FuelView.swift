@@ -56,7 +56,7 @@ struct FuelView: View {
                                                onUseTarget: useTarget)
                         }
                         // The full label and the split, below the diary.
-                        NutritionLabel(title: "Nutrients", eaten: fuel.eaten, targets: targets) { editingTargets = true }
+                        NutritionLabel(title: "Nutrients", eaten: fuel.eaten, targets: targets)
                         MacroDonut(eaten: fuel.eaten, targets: targets)
                         WeekPanel(days: FuelDay.week(meals: store.meals, ending: day),
                                   calorieTarget: FuelTargets(goals: user.goals).calories,
@@ -274,7 +274,8 @@ struct NutritionLabel: View {
     var title = "Nutrition today"
     let eaten: Nutrition
     let targets: FuelTargets
-    let onEdit: () -> Void
+    /// Shows "Edit targets" when given.
+    var onEdit: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -283,10 +284,12 @@ struct NutritionLabel: View {
                     .font(.nfHeadline)
                     .foregroundStyle(.ink)
                 Spacer()
-                Button("Edit targets", action: onEdit)
-                    .font(.nfLabel)
-                    .foregroundStyle(.ink)
-                    .underline()
+                if let onEdit {
+                    Button("Edit targets", action: onEdit)
+                        .font(.nfLabel)
+                        .foregroundStyle(.ink)
+                        .underline()
+                }
             }
             .padding(.bottom, 10)
 

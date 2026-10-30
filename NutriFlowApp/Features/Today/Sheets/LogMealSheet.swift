@@ -7,6 +7,8 @@ struct LogMealSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The foods logged most often, newest version of each.
     let usualFoods: [Meal]
+    /// The last foods logged, newest first.
+    let recentFoods: [Meal]
     /// What is left of today's calories and protein, for "fits your day".
     let left: Nutrition
     let search: (String) async throws -> SearchResults<FoodResult>
@@ -37,15 +39,20 @@ struct LogMealSheet: View {
     @State private var portion = Portion(unit: .gram, quantity: 100)
     @State private var editingNumbers = false
     @State private var describing = false
+    @State private var history = History.recent
+
+    /// Like a food diary: the foods logged lately, or the ones logged most.
+    private enum History: String, CaseIterable, Hashable { case recent = "Recent", frequent = "Frequent" }
     @State private var isSaving = false
     @State private var errorMessage: String?
 
     /// Starts on `initialKind` (from a meal's "+"), or the meal that fits the time of day.
-    init(initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal], left: Nutrition,
+    init(initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal], recentFoods: [Meal] = [], left: Nutrition,
          search: @escaping (String) async throws -> SearchResults<FoodResult>,
          estimate: @escaping (String) async throws -> MealEstimate,
          onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void) {
         self.usualFoods = usualFoods
+        self.recentFoods = recentFoods
         self.left = left
         self.search = search
         self.estimate = estimate
@@ -137,8 +144,10 @@ struct LogMealSheet: View {
                 choose(.food(food), name: food.displayName, nutrition: food.portions.nutrition(for: portion))
             }
 
-            if !usualFoods.isEmpty {
-                UsualFoodsList(foods: usualFoods, onPick: { meal in
+            if !usualFoods.isEmpty || !recentFoods.isEmpty {
+                ChoiceBar(label: "History", options: History.allCases, selection: $history, title: \.rawValue)
+                    .accessibilityIdentifier("foodHistory")
+                UsualFoodsList(foods: history == .recent && !recentFoods.isEmpty ? recentFoods : usualFoods, onPick: { meal in
                     choose(.usual, name: meal.foodName,
                            nutrition: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs,
                                                 fats: meal.fats, fiber: meal.fiber ?? 0))
@@ -369,9 +378,6 @@ private struct UsualFoodsList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Your usual foods")
-                .font(.nfLabel)
-                .foregroundStyle(.ink)
             VStack(spacing: 0) {
                 ForEach(foods) { meal in
                     HStack(spacing: 12) {

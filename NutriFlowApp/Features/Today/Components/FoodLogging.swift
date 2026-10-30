@@ -37,6 +37,7 @@ private struct FoodLoggingModifier: ViewModifier {
                     initialKind: request.kind,
                     initialDay: request.day,
                     usualFoods: UsualFoods.from(store.meals),
+                    recentFoods: UsualFoods.recent(store.meals.filter { $0.date <= .now }),
                     left: leftToday,
                     search: { try await session.api.searchFoods($0) },
                     estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },
