@@ -159,6 +159,26 @@ struct AuthResponse: Decodable {
     }
 }
 
+/// A Google account NutriFlow doesn't know yet: signing up finishes with this (15 minutes),
+/// once the person has chosen their name. Nothing is made before that.
+struct GoogleSignUpOffer: Decodable, Hashable {
+    let token: String
+    let email: String
+    /// A free name to start from, from their Google first name.
+    let name: String
+}
+
+/// Continue with Google: signed in, or an account still to be made.
+enum GoogleSignInResult {
+    case signedIn(AuthResponse)
+    case needsSignUp(GoogleSignUpOffer)
+}
+
+private struct GoogleAnswer: Decodable {
+    let needsSignUp: Bool?
+    let signUp: GoogleSignUpOffer?
+}
+
 /// The answers that carry the account: goals, profile and "me".
 private struct UserResponse: Decodable {
     let user: User
@@ -184,9 +204,19 @@ extension APIClient {
         return try await send("POST", "api/auth/register", body: Body(username: name, email: email, password: password))
     }
 
-    /// Signs in, or up, with a Google ID token (see `GoogleSignIn`).
-    func signInWithGoogle(idToken: String) async throws -> AuthResponse {
-        try await send("POST", "api/auth/google", body: ["credential": idToken])
+    /// Signs in with a Google ID token (see `GoogleSignIn`), or says the account is still to be made.
+    func signInWithGoogle(idToken: String) async throws -> GoogleSignInResult {
+        let data = try await data("POST", "api/auth/google", body: ["credential": idToken])
+        if let answer = try? Self.decoder.decode(GoogleAnswer.self, from: data), answer.needsSignUp == true, let offer = answer.signUp {
+            return .needsSignUp(offer)
+        }
+        guard let response = try? Self.decoder.decode(AuthResponse.self, from: data) else { throw APIError.invalidResponse }
+        return .signedIn(response)
+    }
+
+    func registerWithGoogle(_ offer: GoogleSignUpOffer, name: String) async throws -> AuthResponse {
+        struct Body: Encodable { let signUpToken, username: String }
+        return try await send("POST", "api/auth/google/register", body: Body(signUpToken: offer.token, username: name))
     }
 
     /// Returns the server's confirmation, which is the same whether or not the email has an account.

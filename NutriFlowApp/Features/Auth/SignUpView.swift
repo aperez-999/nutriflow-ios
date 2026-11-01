@@ -4,6 +4,8 @@ struct SignUpView: View {
     @Environment(SessionStore.self) private var store
     /// Switches to log in with this email, when it already has an account.
     let onLogIn: (String) -> Void
+    /// Continue with Google found no account: finish signing up.
+    let onGoogleSignUp: (GoogleSignUpOffer) -> Void
 
     static let minimumPasswordLength = 8
 
@@ -51,7 +53,7 @@ struct SignUpView: View {
                     .transition(.nfArrive)
                 }
 
-                GoogleSignInButton { errorMessage = $0 }
+                GoogleSignInButton(onNeedsSignUp: onGoogleSignUp) { errorMessage = $0 }
 
                 FormField(label: "Name", error: nameError, isFocused: focus == .name) {
                     TextField("Name", text: $name, prompt: .placeholder("What should the coach call you?"))

@@ -4,6 +4,7 @@ enum AuthRoute: Hashable {
     case logIn(email: String?)
     case signUp
     case forgotPassword(email: String)
+    case googleSignUp(GoogleSignUpOffer)
 }
 
 /// Welcome → log in / sign up / forgot password. A returning user on this device (or one whose
@@ -24,10 +25,13 @@ struct AuthFlow: View {
                     LogInView(
                         prefilledEmail: email,
                         onSignUp: { path = [.signUp] },
-                        onForgotPassword: { path.append(.forgotPassword(email: $0)) }
+                        onForgotPassword: { path.append(.forgotPassword(email: $0)) },
+                        onGoogleSignUp: { path.append(.googleSignUp($0)) }
                     )
                 case .signUp:
-                    SignUpView(onLogIn: { path = [.logIn(email: $0)] })
+                    SignUpView(onLogIn: { path = [.logIn(email: $0)] }, onGoogleSignUp: { path.append(.googleSignUp($0)) })
+                case .googleSignUp(let offer):
+                    GoogleSignUpView(offer: offer, onLogIn: { path = [.logIn(email: $0)] })
                 case .forgotPassword(let email):
                     ForgotPasswordView(email: email, onDone: { path.removeLast() })
                 }

@@ -79,3 +79,41 @@ struct AccountSecurityTests {
         #expect(!lock.isEnabled)
     }
 }
+
+struct GoogleSignUpTests {
+    let vault = KeychainItem(service: "perezdev.NutriFlowApp.tests.\(UUID().uuidString)")
+    let defaults = UserDefaults(suiteName: "GoogleSignUpTests.\(UUID().uuidString)")!
+
+    @Test func anUnknownGoogleAccountIsNotSignedInButOfferedSignUp() async throws {
+        let server = StubServer(status: 200, json: #"{"needsSignUp":true,"signUp":{"token":"s1","email":"new@example.com","name":"Nova"}}"#)
+        let store = SessionStore(api: server.client, vault: vault, defaults: defaults)
+        defer { vault.delete() }
+
+        let offer = try await store.signInWithGoogle(idToken: "google-id-token")
+
+        #expect(offer == GoogleSignUpOffer(token: "s1", email: "new@example.com", name: "Nova"))
+        #expect(store.user == nil)
+        #expect(vault.read() == nil)
+    }
+
+    @Test func aKnownGoogleAccountSignsIn() async throws {
+        let server = StubServer(status: 200, json: #"{"user":\#(userJSON),"token":"t0k"}"#)
+        let store = SessionStore(api: server.client, vault: vault, defaults: defaults)
+        defer { vault.delete() }
+
+        #expect(try await store.signInWithGoogle(idToken: "google-id-token") == nil)
+        #expect(store.user?.username == "Sam")
+    }
+
+    @Test func finishingSignUpSendsTheChosenNameWithTheOffer() async throws {
+        let server = StubServer(status: 201, json: #"{"result":\#(userJSON),"token":"t0k"}"#)
+        let store = SessionStore(api: server.client, vault: vault, defaults: defaults)
+        defer { vault.delete() }
+
+        try await store.signUpWithGoogle(GoogleSignUpOffer(token: "s1", email: "sam@example.com", name: "Sam"), name: "  Sammy ")
+
+        #expect(store.user?.username == "Sam")
+        #expect(try server.lastBody() == ["signUpToken": "s1", "username": "Sammy"])
+        #expect(server.lastRequest?.url?.path == "/api/auth/google/register")
+    }
+}

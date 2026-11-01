@@ -6,6 +6,8 @@ struct LogInView: View {
     let prefilledEmail: String?
     let onSignUp: () -> Void
     let onForgotPassword: (String) -> Void
+    /// Continue with Google found no account: finish signing up.
+    let onGoogleSignUp: (GoogleSignUpOffer) -> Void
 
     private enum Field { case email, password }
 
@@ -26,7 +28,7 @@ struct LogInView: View {
                     ErrorNote(message: errorMessage)
                 }
 
-                GoogleSignInButton { errorMessage = $0 }
+                GoogleSignInButton(onNeedsSignUp: onGoogleSignUp) { errorMessage = $0 }
 
                 if let remembered = store.remembered, email == remembered.email {
                     Button("Not you? Use another account") {

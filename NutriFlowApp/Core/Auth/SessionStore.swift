@@ -42,8 +42,19 @@ final class SessionStore {
         start(try await api.register(name: name, email: normalized(email), password: password))
     }
 
-    func signInWithGoogle(idToken: String) async throws {
-        start(try await api.signInWithGoogle(idToken: idToken))
+    /// Signs in with Google; returns the offer to finish signing up when there's no account yet.
+    func signInWithGoogle(idToken: String) async throws -> GoogleSignUpOffer? {
+        switch try await api.signInWithGoogle(idToken: idToken) {
+        case .signedIn(let response):
+            start(response)
+            return nil
+        case .needsSignUp(let offer):
+            return offer
+        }
+    }
+
+    func signUpWithGoogle(_ offer: GoogleSignUpOffer, name: String) async throws {
+        start(try await api.registerWithGoogle(offer, name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
 
     func requestPasswordReset(email: String) async throws -> String {
