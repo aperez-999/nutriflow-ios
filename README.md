@@ -1,31 +1,30 @@
 # NutriFlow for iPhone
 
-**Know what today needs.** NutriFlow reads what you ate, how you trained and how you slept, and
-every morning gives you one call for the day: **Push day**, **Steady day** or **Recovery day**.
-Then it tells you what to eat and how hard to train around it.
+The iPhone app for [NutriFlow](https://nutriflowdev.vercel.app), a fitness and nutrition
+tracker that looks at your meals, workouts and sleep together and gives you a call for the day
+each morning: push, hold steady, or recover.
 
-This is the native SwiftUI app. It shares one account, one database and the same readiness
-formula with the website, [nutriflowdev.vercel.app](https://nutriflowdev.vercel.app), so
-anything logged on one shows up on the other.
+It's written in SwiftUI and uses the same account, database and readiness formula as the
+website, so anything you log on one shows up on the other.
 
-## What the app adds
+## What the app does beyond the website
 
-- **A check-in that fills itself.** With Apple Health on, last night's sleep and your heart-rate
-  variability and resting heart rate (against your own 30-day average) are already filled in.
-  Checking in is energy and soreness, two taps, and the sheet shows what it changes: training
-  intensity, today's carbs and the recovery focus.
-- **Scan and see if it fits.** Scan a barcode and NutriFlow says what the food does to *today*,
-  not just its calories. Or describe a meal in your own words and get an estimate to check.
-- **Portions people actually say.** A food's label serving, its household measures ("1 cup,
-  cooked"), grams or ounces, and a suggested amount that fits what's left of your day.
-- **Targets that follow the verdict.** More carbs on a push day, fewer on a recovery day, with
-  the reason in plain numbers ("HRV 18% under your usual. Recovery day: 30 g fewer carbs.").
-- **It learns your real burn.** Weigh-ins from the check-in, Fuel or a smart scale through
-  Apple Health feed a weekly check-in that works out what you actually burn and suggests your
-  calories.
-- **Workouts log themselves.** Sessions your Apple Watch records are imported once, never twice.
-- **Reminders on the phone.** The morning check-in, an evening nudge only when a streak is at
-  stake, and your week on Sundays. No server needed.
+- With Apple Health connected, the morning check-in starts with last night's sleep and your
+  heart-rate variability and resting heart rate, compared with your own 30-day average. You
+  only add energy and soreness. The check-in also shows what your answers change today:
+  training intensity, the carb target and what to focus on for recovery.
+- You can scan a barcode to see how a packaged food fits into the rest of your day, or describe
+  a meal in a sentence and get an estimate you can adjust before logging.
+- Portions can be entered the way the label or the USDA lists them ("1 cup, cooked"), in grams
+  or in ounces, and the app suggests an amount that fits what you have left.
+- The carb target moves with the day's verdict and says why, for example "HRV 18% under your
+  usual. Recovery day: 30 g fewer carbs."
+- Weigh-ins can come from the check-in, the Fuel tab or a smart scale through Apple Health.
+  After about two weeks the weekly check-in estimates what you burn and suggests a calorie
+  target.
+- Workouts recorded on an Apple Watch are imported automatically, without duplicates.
+- Reminders run on the phone: the morning check-in, an evening reminder on days your streak is
+  at risk, and a summary of your week on Sundays.
 
 ## Tabs
 
@@ -33,8 +32,8 @@ anything logged on one shows up on the other.
 | --- | --- |
 | **Today** | The verdict and readiness ring (tap for why), the check-in, quick actions, today's plan for fuel, training and recovery, the streak and today's log |
 | **Fuel** | A food diary by meal, with a summary you swipe between rings and goal − food = remaining, three nutrients of your choice, and an overview with fiber, sugar, sodium and the week. Weight and its timeline at the foot |
-| **Coach** | Chat that has read your account: goals, today's targets and verdict, what you've eaten, what you've told it. It remembers lasting facts and builds plans for the Library |
-| **Library** | Saved training and meal plans, logged in one tap, and an exercise library with front and back muscle maps |
+| **Coach** | Chat that can see your goals, today's targets and verdict, what you've eaten and what you've told it. It remembers things you mention, like allergies, and builds plans for the Library |
+| **Library** | Saved training and meal plans you can log from directly, and an exercise library with front and back muscle maps |
 | **Me** | Your photo, rhythm and week card, goals with body details and suggested targets, your coach's notes, and Settings |
 
 ## Privacy and security
@@ -44,7 +43,7 @@ anything logged on one shows up on the other.
   deleted when you sign out. The app keeps no cookies.
 - Sign in with email and password or with Google (the system browser sheet with PKCE, no
   Google SDK). A new Google account finishes signing up before anything is created.
-- Optional Face ID lock: the app covers itself when you leave and asks again when you return.
+- An optional Face ID lock hides the app when you leave it and asks for Face ID when you come back.
 - Changing your password signs out every other device, and Settings can sign them out at any
   time. Settings shows whether your email is confirmed and can send the link again.
 

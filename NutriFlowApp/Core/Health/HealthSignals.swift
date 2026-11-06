@@ -5,7 +5,7 @@ import Foundation
 struct HealthSignals: Equatable {
     /// Hours asleep last night.
     var sleepHours: Double?
-    /// Heart rate variability against the person's own 30-day average, in percent.
+    /// Heart rate variability against the user's own 30-day average, in percent.
     var hrvChange: Double?
     /// Resting heart rate against its 30-day average, in beats per minute.
     var restingHrChange: Double?
@@ -16,7 +16,7 @@ struct HealthSignals: Equatable {
 
     var isEmpty: Bool { self == .none }
 
-    /// Fills a check-in with what was measured. Sleep only goes in when the person hasn't
+    /// Fills a check-in with what was measured. Sleep only goes in when the user hasn't
     /// set it themselves; the heart numbers are always the latest.
     func applied(to checkIn: CheckIn, keepingSleep: Bool) -> CheckIn {
         var filled = checkIn
@@ -72,7 +72,7 @@ enum HealthMath {
         return total / 3600
     }
 
-    /// How far today's readings sit from the person's usual. Nil without enough history to
+    /// How far today's readings sit from the user's usual. Nil without enough history to
     /// know what usual is.
     static func change(today: [Double], baseline: [Double], minimumBaseline: Int, relative: Bool) -> Double? {
         guard !today.isEmpty, baseline.count >= minimumBaseline else { return nil }

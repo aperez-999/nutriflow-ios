@@ -165,7 +165,7 @@ struct FoodPortions: Equatable {
     private var isDrink: Bool { unit == "ml" }
 
     /// Every way this food can be measured: its serving, its household measures, then weight
-    /// (or volume) in the system the person uses first.
+    /// (or volume) in the system the user uses first.
     func units(for system: UnitSystem = .current) -> [PortionUnit] {
         var units: [PortionUnit] = []
         if let serving {

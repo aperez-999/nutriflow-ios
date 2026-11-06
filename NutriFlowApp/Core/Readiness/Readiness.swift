@@ -60,7 +60,7 @@ extension Readiness {
         return clamp(felt + heartAdjustment(checkIn), 0, 100)
     }
 
-    /// HRV well under the person's usual or a raised resting heart rate lowers the body score;
+    /// HRV well under the user's usual or a raised resting heart rate lowers the body score;
     /// HRV above usual raises it a little.
     private static func heartAdjustment(_ checkIn: CheckIn) -> Int {
         var adjustment = 0

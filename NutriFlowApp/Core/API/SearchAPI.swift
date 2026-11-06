@@ -91,7 +91,7 @@ extension String {
     }
 }
 
-/// An AI estimate of a described meal, item by item, for the person to check before logging.
+/// An AI estimate of a described meal, item by item, for the user to check before logging.
 struct MealEstimate: Decodable, Equatable {
     struct Item: Decodable, Equatable {
         let name: String

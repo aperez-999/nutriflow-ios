@@ -46,7 +46,7 @@ enum Reminder: String, CaseIterable, Identifiable {
     var opens: String { self == .weekly ? "me" : "today" }
 }
 
-/// What the reminders should be, from the person's settings and their logs. Pure, so it can be
+/// What the reminders should be, from the user's settings and their logs. Pure, so it can be
 /// tested; `Reminders.apply` turns it into notifications.
 struct ReminderPlan: Equatable {
     struct Item: Equatable {
@@ -121,7 +121,7 @@ struct ReminderPlan: Equatable {
 
 /// Puts a plan on the phone's notification center.
 enum Reminders {
-    /// Asks for permission (only the first time shows a prompt); false when the person said no.
+    /// Asks for permission (only the first time shows a prompt); false when the user said no.
     static func requestPermission(center: UNUserNotificationCenter = .current()) async -> Bool {
         (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
     }

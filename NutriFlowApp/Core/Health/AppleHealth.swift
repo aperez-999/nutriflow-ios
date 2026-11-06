@@ -55,7 +55,7 @@ final class AppleHealth: HealthReading {
     ]
 
     /// Shows Apple's permission sheet the first time. Health never says which types the user
-    /// allowed (so nobody learns what you chose not to share); anything refused just reads as empty.
+    /// allowed (HealthKit doesn't say what was refused); anything refused just reads as empty.
     func requestAccess() async throws {
         #if DEBUG
         if HealthSamples.isRequested {
@@ -169,7 +169,7 @@ private extension HKWorkoutActivityType {
         }
     }
 
-    /// What a person would call it.
+    /// What a user would call it.
     var name: String {
         switch self {
         case .running: "Run"

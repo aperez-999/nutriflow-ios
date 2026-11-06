@@ -1,8 +1,8 @@
 import Foundation
 
 /// Suggested daily targets from height, weight, age and sex (the Mifflin-St Jeor equation),
-/// how often the person trains, and what they're training for. A starting point, said
-/// plainly, that the person can take or leave.
+/// how often the user trains, and what they're training for. A starting point the user can
+/// accept or change.
 struct TargetSuggestion: Equatable {
     let calories: Int
     let protein: Int

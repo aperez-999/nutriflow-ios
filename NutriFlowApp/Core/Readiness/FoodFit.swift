@@ -1,7 +1,7 @@
 import Foundation
 
-/// "Does this fit today?": what a food would do to today's numbers, in plain words.
-/// It describes the day, never the food: nothing is good or bad, only more or less of a goal.
+/// "Does this fit today?": what a food would do to today's numbers, as a short sentence.
+/// It talks about the day's targets and doesn't label the food good or bad.
 struct FoodFit: Equatable {
     let caloriesBefore: Double
     let caloriesAfter: Double

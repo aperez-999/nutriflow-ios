@@ -1,7 +1,6 @@
 import Foundation
 
-/// Where the readiness score comes from, part by part, in plain words. Nothing is hidden:
-/// the logs give up to 100 points (recovery 30, food 40, consistency 30), and a check-in,
+/// Where the readiness score comes from, part by part, as short sentences. The logs give up to 100 points (recovery 30, food 40, consistency 30), and a check-in,
 /// when there is one, counts for 35% of the score.
 struct ReadinessBreakdown: Equatable {
     struct Part: Equatable, Identifiable {
@@ -15,7 +14,7 @@ struct ReadinessBreakdown: Equatable {
     }
 
     let fromLogs: [Part]
-    /// How the person feels, from the check-in; nil without one.
+    /// How the user feels, from the check-in; nil without one.
     let fromCheckIn: Part?
 
     var logPoints: Int { fromLogs.reduce(0) { $0 + $1.points } }

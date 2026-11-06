@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import NutriFlowApp
 
-/// The coach that knows the person: what the app tells it, what it remembers, and About you.
+/// The coach that knows the user: what the app tells it, what it remembers, and About you.
 struct PersonalCoachTests {
     let vault = KeychainItem(service: "perezdev.NutriFlowApp.tests.\(UUID().uuidString)")
     let defaults = UserDefaults(suiteName: "PersonalCoachTests.\(UUID().uuidString)")!

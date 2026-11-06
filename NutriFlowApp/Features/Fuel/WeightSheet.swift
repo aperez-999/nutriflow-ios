@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Today's weight, typed in the person's units.
+/// Today's weight, typed in the user's units.
 struct WeightSheet: View {
     @Environment(\.dismiss) private var dismiss
     let current: Double?

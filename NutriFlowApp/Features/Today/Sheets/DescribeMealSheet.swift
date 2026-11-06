@@ -122,7 +122,7 @@ struct DescribeMealSheet: View {
         .onAppear { isWriting = true }
     }
 
-    /// "113 g" or "4 oz", in the units the person uses.
+    /// "113 g" or "4 oz", in the units the user uses.
     private func amount(_ grams: Double) -> String {
         guard UnitSystem(rawValue: system) == .us, let ounce = PortionUnit.ounce.size else { return "\(Int(grams.rounded())) g" }
         let ounces = ((grams / ounce) * 2).rounded() / 2

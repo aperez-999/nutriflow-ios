@@ -1,7 +1,7 @@
 import Foundation
 
 /// The coach's answer: `{ content, suggestions, source }`, and `remembered` when it saved
-/// something the person told it.
+/// something the user told it.
 struct CoachReply: Decodable, Equatable {
     let content: String
     let suggestions: [String]
@@ -39,7 +39,7 @@ struct Allowance: Decodable, Equatable {
     var isLow: Bool { left <= 5 }
 }
 
-/// What the app tells the coach besides the message: the person's time zone, so "today"
+/// What the app tells the coach besides the message: the user's time zone, so "today"
 /// is their day, and the verdict on their screen, so the coach talks about the same one.
 struct CoachContext: Encodable, Equatable {
     struct Verdict: Encodable, Equatable {

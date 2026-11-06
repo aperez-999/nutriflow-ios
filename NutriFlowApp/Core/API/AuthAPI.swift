@@ -40,7 +40,7 @@ struct User: Codable, Equatable {
         }
     }
 
-    /// What the person is training for and how they eat. The coach reads it before every answer.
+    /// What the user is training for and how they eat. The coach reads it before every answer.
     struct About: Codable, Equatable {
         /// The same lists the API accepts.
         static let goals = ["Lose fat", "Build muscle", "Get stronger", "Train for an event", "Feel better"]
@@ -94,7 +94,7 @@ struct User: Codable, Equatable {
     /// When the profile photo last changed; nil without one. The photo itself is fetched apart.
     var avatarUpdatedAt: String?
     /// Whether the email link was opened. Unknown (older saved sessions) counts as confirmed
-    /// until the account is read again, so nobody is nagged by mistake.
+    /// until the account is read again, so the reminder doesn't show by mistake.
     var emailVerified = true
     /// Accounts made with Google have no password until they add one.
     var hasPassword = true
@@ -160,7 +160,7 @@ struct AuthResponse: Decodable {
 }
 
 /// A Google account NutriFlow doesn't know yet: signing up finishes with this (15 minutes),
-/// once the person has chosen their name. Nothing is made before that.
+/// once the user has chosen their name. Nothing is made before that.
 struct GoogleSignUpOffer: Decodable, Hashable {
     let token: String
     let email: String
@@ -290,7 +290,7 @@ extension APIClient {
         return response.token
     }
 
-    /// Emails the confirmation link again; returns what to tell the person.
+    /// Emails the confirmation link again; returns what to tell the user.
     func resendVerification(token: String) async throws -> String {
         let response: MessageResponse = try await send("POST", "api/auth/me/verify-email", token: token)
         return response.message

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where weight is heading and what to do about it: the direction the person wants (from a goal
+/// Where weight is heading and what to do about it: the direction the user wants (from a goal
 /// weight, or what they're training for), how the trend compares, when they'd get there at this
 /// pace, and one or two pieces of advice that change with the numbers.
 struct WeightPlan: Equatable {

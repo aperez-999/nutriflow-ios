@@ -6,7 +6,7 @@ import SwiftUI
 struct GoogleSignInButton: View {
     @Environment(SessionStore.self) private var store
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    /// A Google account with no NutriFlow account yet: finish signing up, never straight in.
+    /// A Google account with no NutriFlow account yet: the user finishes signing up first.
     let onNeedsSignUp: (GoogleSignUpOffer) -> Void
     /// Errors show in the screen's own error note.
     let onError: (String?) -> Void
@@ -59,7 +59,7 @@ struct GoogleSignInButton: View {
                 let idToken = try await google.idToken(code: code, attempt: attempt)
                 if let offer = try await store.signInWithGoogle(idToken: idToken) { onNeedsSignUp(offer) }
             } catch ASWebAuthenticationSessionError.canceledLogin {
-                // Closed the sheet: nothing to say.
+                // The user closed the sheet; no error to show.
             } catch let error as APIError {
                 onError(error.message)
             } catch {

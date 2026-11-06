@@ -1,6 +1,6 @@
 import Foundation
 
-/// One day's weight, in kilograms (shown in pounds when the person uses US units).
+/// One day's weight, in kilograms (shown in pounds when the user uses US units).
 struct WeighIn: Codable, Equatable, Identifiable {
     var dayKey: DayKey
     var kg: Double
@@ -10,7 +10,7 @@ struct WeighIn: Codable, Equatable, Identifiable {
 }
 
 /// The weekly check-in, worked out on the server from food and weight (see the website's
-/// backend/utils/energyBalance.js): the weight trend, what the person burns, and the calories
+/// backend/utils/energyBalance.js): the weight trend, what the user burns, and the calories
 /// for their goal. Until there is enough data it says what it is waiting for.
 struct EnergyBalance: Decodable, Equatable {
     struct Progress: Decodable, Equatable {
@@ -42,7 +42,7 @@ struct EnergyBalance: Decodable, Equatable {
     var isReady: Bool { status == "ready" }
 }
 
-/// Kilograms and pounds, as the person reads them.
+/// Kilograms and pounds, as the user reads them.
 enum WeightUnit {
     static let poundsPerKilogram = 2.20462
 
