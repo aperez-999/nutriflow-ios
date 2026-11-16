@@ -157,7 +157,7 @@ struct DeleteAccountSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
                 Text("Your account and everything in it go: meals, workouts, check-ins, plans and conversations, on the website too. Download your data first if you want a copy.")
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if hasPassword {
@@ -181,7 +181,7 @@ struct DeleteAccountSheet: View {
                 Group {
                     if isDeleting { ProgressView().tint(.white) } else { Text("Delete my account") }
                 }
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(Color.danger, in: .rect(cornerRadius: Radius.control))

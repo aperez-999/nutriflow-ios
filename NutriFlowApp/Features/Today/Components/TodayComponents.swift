@@ -27,7 +27,7 @@ struct ScoreRing: View {
                 .trim(from: 0, to: shown)
                 .stroke(Color.recover, style: StrokeStyle(lineWidth: size * 0.09, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            CountingNumber(value: score, font: .custom("BigShoulders-ExtraBold", size: size * 0.38, relativeTo: .title))
+            CountingNumber(value: score, font: .number(size * 0.38))
                 .foregroundStyle(.ink)
         }
         .frame(width: size, height: size)
@@ -47,93 +47,81 @@ struct ScoreRing: View {
     }
 }
 
-/// A tile tinted in its flow's color: the label, one big number toward a goal, and a bar.
-struct FlowTile: View {
+/// One flow on Today: where it stands in one line, with a thin bar toward the goal. A tap
+/// opens today's advice for it, and anything to change, such as the weekly goal.
+struct FlowRow<Extra: View>: View {
     let flow: Flow
-    let label: String
-    let value: Int
-    let unit: String
-    let fraction: Double
-    var detail: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(label)
-                .font(.nfLabel)
-                .foregroundStyle(flow.text)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                CountingNumber(value: value)
-                    .foregroundStyle(.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text(unit)
-                    .font(.nfCaption)
-                    .foregroundStyle(.inkMuted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            FillBar(fraction: fraction, color: flow.solid, track: .surface)
-            if let detail {
-                Text(detail)
-                    .font(.nfCaption)
-                    .foregroundStyle(.inkMuted)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(flow.subtle, in: .rect(cornerRadius: Radius.panel))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// One flow in "Today's plan": its status, and the advice for today.
-/// One flow's plan for today: a one-line headline; tap for the fuller advice and where it stands.
-struct PlanRow: View {
-    let flow: Flow
+    /// Where it stands, as "1,240 / 2,000 kcal".
+    let value: String
+    /// Toward the goal, 0 to 1; no bar without one.
+    var fraction: Double?
     let advice: DaySummary.Plan.Advice
+    /// One more line when open, in the flow's color.
     let status: String
+    @ViewBuilder var extra: Extra
 
     @State private var isOpen = false
 
     var body: some View {
-        Button {
-            withAnimation(.nfBase) { isOpen.toggle() }
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                FlowIcon(flow: flow)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                withAnimation(.nfBase) { isOpen.toggle() }
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        FlowIcon(flow: flow)
                         Text(flow.name)
-                            .font(.nfHeadline)
+                            .nfFont(.headline)
                             .foregroundStyle(.ink)
-                        Text(advice.headline)
-                            .font(.nfBody)
+                        Spacer(minLength: 8)
+                        Text(value)
+                            .nfFont(.label)
                             .foregroundStyle(.ink)
-                            .lineLimit(isOpen ? nil : 1)
-                        Spacer(minLength: 0)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .contentTransition(.numericText())
                         Image(systemName: "chevron.down")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.inkMuted)
                             .rotationEffect(.degrees(isOpen ? 180 : 0))
                     }
-                    if isOpen {
-                        Text(advice.detail)
-                            .font(.nfBody)
-                            .foregroundStyle(.inkMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(status)
-                            .font(.nfCaption)
-                            .foregroundStyle(flow.text)
+                    if let fraction {
+                        FillBar(fraction: fraction, color: flow.solid, track: Color.ink.opacity(0.06), height: 4)
+                            .padding(.leading, 40)
                     }
                 }
+                .contentShape(.rect)
             }
-            .padding(.vertical, 14)
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(isOpen ? "Shows less" : "Shows today’s advice")
+            .accessibilityIdentifier("plan-\(flow.name)")
+
+            if isOpen {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(advice.headline)
+                        .nfFont(.headline)
+                        .foregroundStyle(.ink)
+                    Text(advice.detail)
+                        .nfFont(.body)
+                        .foregroundStyle(.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(status)
+                        .nfFont(.caption)
+                        .foregroundStyle(flow.text)
+                    extra
+                }
+                .padding(.leading, 40)
+                .transition(.nfArrive)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(isOpen ? "Shows less" : "Shows the full advice")
-        .accessibilityIdentifier("plan-\(flow.name)")
+        .padding(.vertical, 16)
+    }
+}
+
+extension FlowRow where Extra == EmptyView {
+    init(flow: Flow, value: String, fraction: Double? = nil, advice: DaySummary.Plan.Advice, status: String) {
+        self.init(flow: flow, value: value, fraction: fraction, advice: advice, status: status) { EmptyView() }
     }
 }
 
@@ -160,16 +148,16 @@ struct LogRow: View {
                 .frame(width: 4, height: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
                 Text(detail)
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
             Spacer(minLength: 8)
             Text(figure)
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(.ink)
             Menu {
                 actions
@@ -237,7 +225,7 @@ struct StreakBadge: View {
                 .foregroundStyle(tier == .blaze ? Color.onInk : Flow.train.solid)
                 .symbolEffect(.bounce, value: streak)
             Text("\(streak)-day streak")
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(tier == .blaze ? Color.onInk : Color.ink)
                 .contentTransition(.numericText(value: Double(streak)))
         }

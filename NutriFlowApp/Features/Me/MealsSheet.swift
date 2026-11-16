@@ -38,7 +38,7 @@ struct MealsSheet: View {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         HStack(spacing: 12) {
                             TextField("Meal name", text: name(at: index), prompt: .placeholder("Meal name"))
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                                 .foregroundStyle(.ink)
                                 .accessibilityIdentifier("mealName-\(index)")
                             if rows.count > 1 {
@@ -56,9 +56,7 @@ struct MealsSheet: View {
                         if row != rows.last { RowDivider() }
                     }
                 }
-                .padding(.horizontal, 16)
-                .background(.surface, in: .rect(cornerRadius: Radius.panel))
-                .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(.border))
+                .rowGroup()
 
                 if rows.count < Self.maximum {
                     Button { rows.append(Row(name: "")) } label: {
@@ -68,7 +66,7 @@ struct MealsSheet: View {
                     .accessibilityIdentifier("addMeal")
                 }
                 Text(problem ?? "Up to \(Self.maximum). Removing one keeps its foods; they show at the end of that day.")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(problem == nil ? Color.inkMuted : Color.danger)
             }
             .animation(.nfBase, value: rows)

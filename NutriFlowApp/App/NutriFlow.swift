@@ -26,16 +26,29 @@ struct NutriFlow: App {
             }
             // And the app lock starts off.
             UserDefaults.standard.removeObject(forKey: AppLock.enabledKey)
+            // And the preferences, and the Fuel summary's choices, are the defaults.
+            for key in [Appearance.storageKey, TextSize.storageKey, WeekStart.storageKey, Haptics.storageKey,
+                        TodayCalories.storageKey, CardStyle.storageKey, StartTab.storageKey,
+                        Motion.animationsKey, Motion.introKey, FuelNutrient.storageKey, "fuel.summaryPage"] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
         }
         // UI tests start straight in the app, or hold the intro to look at it.
-        _showsIntro = State(initialValue: !CommandLine.arguments.contains("-skipIntro"))
+        _showsIntro = State(initialValue: !CommandLine.arguments.contains("-skipIntro") && Self.introOn)
         _holdsIntro = State(initialValue: CommandLine.arguments.contains("-holdIntro"))
+        #else
+        _showsIntro = State(initialValue: Self.introOn)
         #endif
         _store = State(initialValue: SessionStore())
         // The notification center holds its delegate weakly; the state keeps it alive.
         let router = NotificationRouter()
         _notifications = State(initialValue: router)
         UNUserNotificationCenter.current().delegate = router
+    }
+
+    /// The launch intro, unless it is off in Settings.
+    private static var introOn: Bool {
+        UserDefaults.standard.object(forKey: Motion.introKey) as? Bool ?? true
     }
 
     var body: some Scene {
@@ -59,6 +72,8 @@ struct NutriFlow: App {
                 }
             }
             .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
+            .appTextSize()
+            .appAnimations()
             .environment(lock)
             .onChange(of: scenePhase) { _, phase in
                 switch phase {

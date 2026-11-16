@@ -20,7 +20,7 @@ struct ForgotPasswordView: View {
 
                 if let confirmation {
                     Label(confirmation, systemImage: "envelope")
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.ink)
                         .panel()
                         .transition(.nfArrive)

@@ -36,7 +36,7 @@ struct LogInView: View {
                         email = ""
                         focus = .email
                     }
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                     .underline()
                 }
@@ -62,7 +62,7 @@ struct LogInView: View {
                 }
 
                 Button("Forgot password?") { onForgotPassword(email) }
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                     .underline()
 

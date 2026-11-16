@@ -26,10 +26,10 @@ struct WelcomeView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Not another calorie counter.")
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Text("What you eat, how you train and how you feel, turned into one call for the day.")
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -41,7 +41,7 @@ struct WelcomeView: View {
                     .buttonStyle(OutlineButtonStyle())
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Space.page)
         .padding(.bottom, 12)
     }
 }
@@ -107,7 +107,7 @@ struct VerdictShowcase: View {
             }
             .animation(.nfPress, value: selection)
         }
-        .sensoryFeedback(.selection, trigger: selection) { _, _ in !isCycling }
+        .haptic(.selection, trigger: selection) { _, _ in !isCycling }
         .task(id: isCycling) {
             guard isCycling, !reduceMotion else { return }
             while !Task.isCancelled {
@@ -131,13 +131,13 @@ private struct VerdictCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text("This morning")
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(verdict.flow.text)
                 Spacer()
                 Text("Readiness")
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(verdict.flow.text)
-                CountingNumber(value: isShown ? verdict.readiness : 0, font: .nfFigure)
+                CountingNumber(value: isShown ? verdict.readiness : 0, font: .figure)
                     .foregroundStyle(.ink)
             }
 
@@ -145,7 +145,7 @@ private struct VerdictCard: View {
                 ForEach(Array(zip([Flow.fuel, .train, .recover], verdict.flows)), id: \.0) { flow, fraction in
                     GridRow {
                         Text(flow.name)
-                            .font(.nfCaption)
+                            .nfFont(.caption)
                             .foregroundStyle(.ink)
                         FillBar(fraction: isShown ? fraction : 0, color: flow.solid, track: Color.ink.opacity(0.08))
                     }
@@ -156,13 +156,13 @@ private struct VerdictCard: View {
             Spacer(minLength: 20)
 
             Text(verdict.title)
-                .font(.nfHero)
+                .nfFont(.hero)
                 .foregroundStyle(verdict.flow.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
 
             Text(verdict.note)
-                .font(.nfBody)
+                .nfFont(.body)
                 .foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)

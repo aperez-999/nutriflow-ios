@@ -58,19 +58,19 @@ struct AuthScreen<Content: View, Footer: View>: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(title)
-                        .font(.nfTitle)
+                        .nfFont(.title)
                         .foregroundStyle(.ink)
                         .accessibilityAddTraits(.isHeader)
                     Text(description)
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.inkMuted)
                 }
                 content
                 footer
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.inkMuted)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, Space.page)
             .padding(.vertical, 12)
         }
         .scrollDismissesKeyboard(.interactively)

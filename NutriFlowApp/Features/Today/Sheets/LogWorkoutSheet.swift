@@ -56,14 +56,14 @@ struct LogWorkoutSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Duration")
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(.ink)
                         Spacer()
                         StepButton(systemImage: "minus", label: "Five minutes less", isEnabled: duration > 5) {
                             duration -= 5
                         }
                         Text("\(duration) min")
-                            .font(.nfHeadline)
+                            .nfFont(.headline)
                             .foregroundStyle(.ink)
                             .contentTransition(.numericText(value: Double(duration)))
                             .frame(minWidth: 72)
@@ -74,7 +74,7 @@ struct LogWorkoutSheet: View {
                     HStack(spacing: 8) {
                         ForEach(Self.quickDurations, id: \.self) { minutes in
                             Button("\(minutes)") { duration = minutes }
-                                .font(.nfLabel)
+                                .nfFont(.label)
                                 .foregroundStyle(duration == minutes ? Color.onInk : Color.ink)
                                 .frame(maxWidth: .infinity, minHeight: 36)
                                 .background(duration == minutes ? Color.ink : Color.surface, in: .capsule)
@@ -84,7 +84,7 @@ struct LogWorkoutSheet: View {
                         }
                     }
                 }
-                .sensoryFeedback(.selection, trigger: duration)
+                .haptic(.selection, trigger: duration)
 
                 ChoiceBar(label: "Intensity", options: Workout.Intensity.allCases, selection: $intensity, flow: .train)
 
@@ -146,17 +146,17 @@ private struct ExerciseResultRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
                 Text([exercise.type.rawValue, exercise.target?.capitalized ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
             Text(exercise.intensity.rawValue)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(Flow.train.text)
         }
     }

@@ -7,18 +7,18 @@ struct RhythmCard: View {
     let today: DayKey
     let weekCard: Image?
 
-    private static let weekdays = ["M", "T", "W", "T", "F", "S", "S"]
+    @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("\(rhythm.current)")
-                        .font(.nfFigure)
+                        .nfFont(.figure)
                         .foregroundStyle(.ink)
                         .contentTransition(.numericText(value: Double(rhythm.current)))
                     Text(rhythm.current == 1 ? "day in a row" : "days in a row")
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
                 Spacer()
@@ -28,14 +28,14 @@ struct RhythmCard: View {
 
             VStack(spacing: 6) {
                 HStack(spacing: 0) {
-                    ForEach(Self.weekdays.indices, id: \.self) { index in
-                        Text(Self.weekdays[index])
-                            .font(.nfCaption)
+                    ForEach(weekStart.initials.indices, id: \.self) { index in
+                        Text(weekStart.initials[index])
+                            .nfFont(.caption)
                             .foregroundStyle(.inkMuted)
                             .frame(maxWidth: .infinity)
                     }
                 }
-                ForEach(Rhythm.weeks(5, through: today), id: \.first) { week in
+                ForEach(Rhythm.weeks(5, through: today, startingOn: weekStart), id: \.first) { week in
                     HStack(spacing: 0) {
                         ForEach(week, id: \.self) { day in
                             dot(for: day)
@@ -49,7 +49,7 @@ struct RhythmCard: View {
             if let weekCard {
                 ShareLink(item: weekCard, preview: SharePreview("My week on NutriFlow", image: weekCard)) {
                     Label("Share your week", systemImage: "square.and.arrow.up")
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.ink)
                 }
                 .accessibilityIdentifier("shareWeek")
@@ -63,11 +63,11 @@ struct RhythmCard: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
             Text(value)
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
                 .monospacedDigit()
             Text(label)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
         }
     }
@@ -93,11 +93,11 @@ struct WeekCard: View {
             HStack(spacing: 8) {
                 LogoMark(size: 22)
                 Text("NutriFlow")
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
             }
             Text("\(name)’s week")
-                .font(.nfDisplay)
+                .nfFont(.display)
                 .foregroundStyle(.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
@@ -115,7 +115,7 @@ struct WeekCard: View {
                             .frame(height: max(8, 120 * share))
                             .frame(height: 144, alignment: .bottom)
                         Text(day.day.startDate().formatted(.dateTime.weekday(.narrow)))
-                            .font(.nfCaption)
+                            .nfFont(.caption)
                             .foregroundStyle(.inkMuted)
                     }
                     .frame(maxWidth: .infinity)
@@ -124,10 +124,10 @@ struct WeekCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(recap.count(.high)) push · \(recap.count(.moderate)) steady · \(recap.count(.low)) recovery")
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Text("\(recap.workouts) \(recap.workouts == 1 ? "workout" : "workouts") · \(recap.streak)-day streak · fuel that follows the day")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
         }

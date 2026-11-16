@@ -9,10 +9,10 @@ struct FoodFitCard: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Does this fit today?")
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                 Text(fit.headline)
-                    .font(.nfTitle)
+                    .nfFont(.title)
                     .foregroundStyle(.ink)
                     .contentTransition(.opacity)
             }
@@ -33,7 +33,7 @@ struct FoodFitCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(fit.notes, id: \.self) { note in
                     Text(note)
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -56,11 +56,11 @@ private struct FitMeter: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(label)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(flow.text)
                 Spacer()
                 Text(detail)
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
             GeometryReader { proxy in

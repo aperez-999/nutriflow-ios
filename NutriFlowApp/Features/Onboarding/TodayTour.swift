@@ -7,17 +7,17 @@ enum TourStop: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .checkIn: "Start here each morning"
+        case .checkIn: "Your next step"
         case .readiness: "Why the day is what it is"
-        case .logMeal: "Log what you eat"
+        case .logMeal: "Everything else is under +"
         }
     }
 
     var line: String {
         switch self {
-        case .checkIn: "Twenty seconds on sleep and how you feel sets today’s verdict."
+        case .checkIn: "This button is always the next thing to do. Each morning it’s the check-in: two taps that set your day."
         case .readiness: "Tap your readiness any time to see what moved it."
-        case .logMeal: "Search, scan, or describe it in words. Portions fit what’s left of your day."
+        case .logMeal: "Log a meal or workout, scan a barcode, or redo the check-in."
         }
     }
 }
@@ -89,7 +89,7 @@ private struct TourSpotlight: View {
                     .allowsHitTesting(false)
 
                 card
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Space.page)
                     .frame(width: proxy.size.width)
                     .offset(y: below ? hole.maxY + 14 : max(hole.minY - 186, 8))
             }
@@ -100,22 +100,22 @@ private struct TourSpotlight: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("\(stop.rawValue + 1) of \(TourStop.allCases.count)")
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
             Text(stop.title)
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
             Text(stop.line)
-                .font(.nfBody)
+                .nfFont(.body)
                 .foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Skip tour", action: onEnd)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                 Spacer()
                 Button("Next", action: onNext)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.onInk)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 9)
@@ -165,24 +165,24 @@ struct TabTourCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Your tabs, \(stop.rawValue + 1) of \(TabTourStop.allCases.count)")
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
             Text(stop.title)
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
             Text(stop.line)
-                .font(.nfBody)
+                .nfFont(.body)
                 .foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 if !isLast {
                     Button("Skip", action: onEnd)
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.inkMuted)
                 }
                 Spacer()
                 Button(isLast ? "Start using NutriFlow" : "Next", action: isLast ? onEnd : onNext)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.onInk)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 9)

@@ -73,7 +73,7 @@ struct LockScreen: View {
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundStyle(.ink)
             Text("NutriFlow is locked")
-                .font(.nfTitle)
+                .nfFont(.title)
                 .foregroundStyle(.ink)
             Spacer()
             Button("Unlock with \(AppLock.methodName)") { Task { await lock.unlock() } }

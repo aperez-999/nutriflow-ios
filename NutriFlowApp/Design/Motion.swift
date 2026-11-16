@@ -23,14 +23,14 @@ extension AnyTransition {
 /// VoiceOver and Reduce Motion get the final value straight away.
 struct CountingNumber: View {
     let value: Int
-    var font: Font = .nfFigure
+    var font: NFFont = .figure
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: Int?
 
     var body: some View {
         Text(shown ?? 0, format: .number)
-            .font(font)
+            .nfFont(font)
             .monospacedDigit()
             .contentTransition(.numericText(value: Double(shown ?? 0)))
             .accessibilityLabel(Text(value, format: .number))

@@ -6,16 +6,16 @@ struct SettingsSection<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(.inkMuted)
+                .padding(.leading, 4)
+                .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 0) {
                 content
             }
-            .padding(.horizontal, 16)
-            .background(.surface, in: .rect(cornerRadius: Radius.panel))
-            .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(.border))
+            .rowGroup()
         }
     }
 }
@@ -42,11 +42,11 @@ struct SettingsRow: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.nfHeadline)
+                        .nfFont(.headline)
                         .foregroundStyle(isDestructive ? Color.danger : Color.ink)
                     if let detail {
                         Text(detail)
-                            .font(.nfCaption)
+                            .nfFont(.caption)
                             .foregroundStyle(.inkMuted)
                     }
                 }
@@ -59,11 +59,37 @@ struct SettingsRow: View {
                         .foregroundStyle(.inkMuted)
                 }
             }
-            .padding(.vertical, 12)
+            .padding(.vertical, 14)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityHint(detail ?? "")
+    }
+}
+
+/// A setting that switches on and off: its title, what it does, and the switch.
+struct SettingsToggle: View {
+    let title: String
+    let detail: String?
+    @Binding var isOn: Bool
+    var tint: Color = Flow.fuel.solid
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .nfFont(.headline)
+                    .foregroundStyle(.ink)
+                if let detail {
+                    Text(detail)
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .tint(tint)
+        .padding(.vertical, 14)
     }
 }

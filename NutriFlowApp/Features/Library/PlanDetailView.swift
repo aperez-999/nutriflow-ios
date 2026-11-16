@@ -18,14 +18,14 @@ struct PlanDetailView: View {
                 content(plan)
             } else {
                 Text("This plan was deleted.")
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(.canvas)
         .navigationBarTitleDisplayMode(.inline)
-        .sensoryFeedback(.success, trigger: loggedCount)
+        .haptic(.success, trigger: loggedCount)
     }
 
     private func content(_ plan: SavedPlan) -> some View {
@@ -34,10 +34,10 @@ struct PlanDetailView: View {
             VStack(alignment: .leading, spacing: Space.section) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(plan.title)
-                        .font(.nfTitle)
+                        .nfFont(.title)
                         .foregroundStyle(.ink)
                     Text(meta(plan))
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.inkMuted)
                 }
                 if let errorMessage {
@@ -127,16 +127,16 @@ private struct ItemCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if kind == .meal {
                         Text(item.mealType.rawValue)
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(flow.text)
                     }
                     Text(kind == .training ? item.title : item.foodName)
-                        .font(.nfHeadline)
+                        .nfFont(.headline)
                         .foregroundStyle(.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     if kind == .training {
                         Text("\(item.minutes) min, \(item.intensity.rawValue.lowercased()) intensity")
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(flow.text)
                     }
                 }
@@ -147,7 +147,7 @@ private struct ItemCard: View {
             if kind == .training {
                 if let summary = item.summary {
                     Text(summary)
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -157,12 +157,12 @@ private struct ItemCard: View {
                             if index > 0 { Divider().overlay(Color.border) }
                             HStack {
                                 Text(exercise.name)
-                                    .font(.nfLabel)
+                                    .nfFont(.label)
                                     .foregroundStyle(.ink)
                                 Spacer()
                                 if let detail = exercise.detail {
                                     Text(detail)
-                                        .font(.nfCaption)
+                                        .nfFont(.caption)
                                         .foregroundStyle(.inkMuted)
                                 }
                             }
@@ -184,7 +184,7 @@ private struct ItemCard: View {
     private var logButton: some View {
         if item.isCompleted {
             Label("Logged", systemImage: "checkmark")
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(flow.text)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 36)
@@ -195,7 +195,7 @@ private struct ItemCard: View {
                 Group {
                     if isLogging { ProgressView().tint(.onInk) } else { Text("Log") }
                 }
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(.onInk)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 36)

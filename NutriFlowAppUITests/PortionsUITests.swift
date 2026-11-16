@@ -17,7 +17,7 @@ final class PortionsUITests: XCTestCase {
         app.signUp(name: name, email: email)
 
         // A plain food starts at its household measure, with what fits today.
-        app.buttons["Log meal"].firstMatch.tap()
+        app.todayAction("Log meal")
         app.type("banana", into: app.textFields["search"])
         let banana = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Banana, raw'")).firstMatch
         XCTAssertTrue(banana.waitForExistence(timeout: 15))
@@ -33,7 +33,7 @@ final class PortionsUITests: XCTestCase {
         app.buttons["Close"].tap()
 
         // Described in words: an estimate to check, then the form to log.
-        app.buttons["Log meal"].firstMatch.tap()
+        app.todayAction("Log meal")
         app.buttons["describeMeal"].tap()
         app.type("two scrambled eggs and a slice of toast", into: app.textViews["describeText"].exists ? app.textViews["describeText"] : app.textFields["describeText"])
         app.buttons["estimateMeal"].tap()

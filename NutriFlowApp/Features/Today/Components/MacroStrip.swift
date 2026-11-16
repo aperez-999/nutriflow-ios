@@ -26,14 +26,14 @@ struct MacroStrip: View {
     private func figure(_ value: String, _ unit: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.custom("BigShoulders-ExtraBold", size: 26, relativeTo: .title2))
+                .nfFont(.number(26, relativeTo: .title2))
                 .foregroundStyle(.ink)
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(unit)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(Flow.fuel.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

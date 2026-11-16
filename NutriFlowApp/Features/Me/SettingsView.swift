@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings, behind the gear in Me: the account, Apple Health, how the app behaves on this
-/// phone, your data, and the legal pages. Me keeps what is about you.
+/// Settings, behind the gear in Me: the account, how the app looks and behaves on this phone,
+/// reminders, Apple Health, privacy and security, your data, and the legal pages. Me keeps what is about you.
 struct SettingsView: View {
     enum Sheet: String, Identifiable {
         case profile, password, deleteAccount
@@ -17,6 +17,14 @@ struct SettingsView: View {
     @AppStorage(UnitSystem.storageKey) private var units = UnitSystem.current.rawValue
     @AppStorage(AppleHealth.connectedKey) private var healthOn = false
     @AppStorage(AppLock.enabledKey) private var lockOn = false
+    @AppStorage(TextSize.storageKey) private var textSize = TextSize.standard
+    @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
+    @AppStorage(Haptics.storageKey) private var hapticsOn = true
+    @AppStorage(CardStyle.storageKey) private var cardStyle = CardStyle.soft
+    @AppStorage(StartTab.storageKey) private var startTab = StartTab.today
+    @AppStorage(TodayCalories.storageKey) private var todayCalories = TodayCalories.eaten
+    @AppStorage(Motion.animationsKey) private var animationsOn = true
+    @AppStorage(Motion.introKey) private var introOn = true
 
     @State private var sheet: Sheet?
     @State private var showingNotifications = false
@@ -40,10 +48,10 @@ struct SettingsView: View {
                 }
                 if let notice {
                     Text(notice)
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .panel(padding: 12)
+                        .panel(padding: 16)
                         .accessibilityIdentifier("settingsNotice")
                         .transition(.nfArrive)
                 }
@@ -63,28 +71,19 @@ struct SettingsView: View {
                                 detail: user.google ? "You can also sign in with Google" : nil) { sheet = .password }
                 }
 
-                SettingsSection(title: "Security") {
-                    if AppLock.isAvailable {
-                        Toggle(isOn: Binding(get: { lockOn }, set: { on in Task { _ = await lock.setEnabled(on) } })) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Lock with \(AppLock.methodName)")
-                                    .font(.nfHeadline)
-                                    .foregroundStyle(.ink)
-                                Text("NutriFlow asks for it each time you come back to the app.")
-                                    .font(.nfCaption)
-                                    .foregroundStyle(.inkMuted)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .tint(Flow.fuel.solid)
-                        .padding(.vertical, 12)
-                        .accessibilityIdentifier("appLockToggle")
-                        RowDivider()
+                SettingsSection(title: "Appearance") {
+                    appearanceSettings
+                }
+
+                SettingsSection(title: "Preferences") {
+                    preferences
+                }
+
+                SettingsSection(title: "Notifications") {
+                    SettingsRow(title: "Reminders", systemImage: "bell", detail: notificationsDetail) {
+                        showingNotifications = true
                     }
-                    SettingsRow(title: "Sign out other devices", systemImage: "rectangle.portrait.and.arrow.right",
-                                detail: "Everywhere else you’re signed in, the website included",
-                                isWorking: isSigningOutOthers) { signOutOthers() }
-                        .accessibilityIdentifier("signOutOthers")
+                    .accessibilityIdentifier("notifications")
                 }
 
                 if AppleHealth.isAvailable {
@@ -93,24 +92,18 @@ struct SettingsView: View {
                     }
                 }
 
-                SettingsSection(title: "On this phone") {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ChoiceBar(label: "Appearance", options: Appearance.allCases,
-                                  selection: Binding(get: { Appearance(rawValue: appearance) ?? .system },
-                                                     set: { appearance = $0.rawValue }))
-                            .padding(.vertical, 12)
+                SettingsSection(title: "Privacy and security") {
+                    if AppLock.isAvailable {
+                        SettingsToggle(title: "Lock with \(AppLock.methodName)",
+                                       detail: "NutriFlow asks for it each time you come back to the app.",
+                                       isOn: Binding(get: { lockOn }, set: { on in Task { _ = await lock.setEnabled(on) } }))
+                            .accessibilityIdentifier("appLockToggle")
                         RowDivider()
-                        ChoiceBar(label: "Units", options: UnitSystem.allCases,
-                                  selection: Binding(get: { UnitSystem(rawValue: units) ?? .metric },
-                                                     set: { units = $0.rawValue }),
-                                  title: { $0 == .us ? "US (oz, lb)" : "Metric (g, kg)" })
-                            .padding(.vertical, 12)
-                        RowDivider()
-                        SettingsRow(title: "Notifications", systemImage: "bell", detail: notificationsDetail) {
-                            showingNotifications = true
-                        }
-                        .accessibilityIdentifier("notifications")
                     }
+                    SettingsRow(title: "Sign out other devices", systemImage: "rectangle.portrait.and.arrow.right",
+                                detail: "Everywhere else you’re signed in, the website included",
+                                isWorking: isSigningOutOthers) { signOutOthers() }
+                        .accessibilityIdentifier("signOutOthers")
                 }
 
                 SettingsSection(title: "Your data") {
@@ -134,7 +127,7 @@ struct SettingsView: View {
                     .buttonStyle(OutlineButtonStyle())
 
                 Text("NutriFlow \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .frame(maxWidth: .infinity)
             }
@@ -163,7 +156,7 @@ struct SettingsView: View {
             ShareSheet(items: [file.url])
                 .presentationDetents([.medium, .large])
         }
-        .sensoryFeedback(.success, trigger: savedCount)
+        .haptic(.success, trigger: savedCount)
     }
 
     /// "Check-in, streak" or "Off".
@@ -172,30 +165,72 @@ struct SettingsView: View {
         return on.isEmpty ? "Off" : on.joined(separator: ", ")
     }
 
+    /// How the app looks on this phone. None of it touches the account.
+    private var appearanceSettings: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ChoiceBar(label: "Theme", options: Appearance.allCases,
+                      selection: Binding(get: { Appearance(rawValue: appearance) ?? .system },
+                                         set: { appearance = $0.rawValue }))
+                .padding(.vertical, 16)
+            RowDivider()
+            ChoiceBar(label: "Text size", options: TextSize.allCases, selection: $textSize)
+                .padding(.vertical, 16)
+                .accessibilityIdentifier("textSize")
+            RowDivider()
+            ChoiceBar(label: "Cards", options: CardStyle.allCases, selection: $cardStyle)
+                .padding(.vertical, 16)
+            RowDivider()
+            SettingsToggle(title: "Animations", detail: "Rings drawing, numbers counting up, cards sliding in.",
+                           isOn: $animationsOn)
+                .accessibilityIdentifier("animationsToggle")
+            RowDivider()
+            SettingsToggle(title: "Intro when the app opens", detail: "The short bars and logo at launch.",
+                           isOn: $introOn)
+                .accessibilityIdentifier("introToggle")
+        }
+    }
+
+    /// How the app behaves on this phone. None of it touches the account.
+    private var preferences: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ChoiceBar(label: "Open on", options: StartTab.allCases, selection: $startTab)
+                .padding(.vertical, 16)
+            RowDivider()
+            ChoiceBar(label: "Calories on Today", options: TodayCalories.allCases, selection: $todayCalories,
+                      title: { $0 == .eaten ? "Eaten of goal" : "Left today" })
+                .padding(.vertical, 16)
+            RowDivider()
+            ChoiceBar(label: "Units", options: UnitSystem.allCases,
+                      selection: Binding(get: { UnitSystem(rawValue: units) ?? .metric },
+                                         set: { units = $0.rawValue }),
+                      title: { $0 == .us ? "US (oz, lb)" : "Metric (g, kg)" })
+                .padding(.vertical, 16)
+            RowDivider()
+            ChoiceBar(label: "Weeks start on", options: WeekStart.allCases, selection: $weekStart)
+                .padding(.vertical, 16)
+            RowDivider()
+            SettingsToggle(title: "Haptics", detail: "A light tap when you save, choose or switch tabs.",
+                           isOn: $hapticsOn)
+                .accessibilityIdentifier("hapticsToggle")
+        }
+    }
+
     private var appleHealth: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(isOn: Binding(get: { healthOn }, set: { setHealth($0) })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Use Apple Health")
-                        .font(.nfHeadline)
-                        .foregroundStyle(.ink)
-                    Text("Sleep and heart rate move your verdict; watch workouts log themselves.")
-                        .font(.nfCaption)
-                        .foregroundStyle(.inkMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .tint(Flow.recover.solid)
-            .accessibilityIdentifier("healthToggle")
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsToggle(title: "Use Apple Health",
+                           detail: "Sleep and heart rate move your verdict; watch workouts log themselves.",
+                           isOn: Binding(get: { healthOn }, set: { setHealth($0) }),
+                           tint: Flow.recover.solid)
+                .accessibilityIdentifier("healthToggle")
             if healthOn {
                 Text("NutriFlow only reads. Change what it can read in the Health app, under Sharing.")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 14)
                     .transition(.nfArrive)
             }
         }
-        .padding(.vertical, 12)
         .animation(.nfBase, value: healthOn)
     }
 
@@ -280,7 +315,7 @@ private struct LinkRow: View {
         Link(destination: url) {
             HStack {
                 Text(title)
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Spacer()
                 Image(systemName: "arrow.up.right")

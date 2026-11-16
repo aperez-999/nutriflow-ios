@@ -19,11 +19,11 @@ struct LibraryView: View {
                 VStack(alignment: .leading, spacing: Space.section) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Library")
-                            .font(.nfDisplay)
+                            .nfFont(.display)
                             .foregroundStyle(.ink)
                             .accessibilityAddTraits(.isHeader)
                         Text(subtitle)
-                            .font(.nfBody)
+                            .nfFont(.body)
                             .foregroundStyle(.inkMuted)
                     }
                     ChoiceBar(label: "Show", options: Section.allCases, selection: $section)
@@ -86,12 +86,12 @@ struct LibraryView: View {
         if plans.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text(kind == .training ? "No training plans yet." : "No meal plans yet.")
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Text(kind == .training
                      ? "Ask your coach to plan your training week. It lands here, ready to log one session at a time."
                      : "Ask your coach for a meal plan. It lands here, and each meal logs in one tap.")
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.inkMuted)
             }
             .panel()
@@ -115,7 +115,7 @@ private struct PlanCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(plan.title)
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
@@ -132,7 +132,7 @@ private struct PlanCard: View {
                 }
             }
             Text("\(plan.completedCount) of \(plan.items.count) logged, made \(plan.generatedAt.formatted(.dateTime.month(.abbreviated).day()))")
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
         }
         .panel()

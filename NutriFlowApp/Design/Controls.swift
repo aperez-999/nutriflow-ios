@@ -17,12 +17,12 @@ struct ChoiceBar<Value: Hashable>: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(label)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                 Spacer()
                 if let lowLabel, let highLabel {
                     Text("\(lowLabel) to \(highLabel)")
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
             }
@@ -39,7 +39,7 @@ struct ChoiceBar<Value: Hashable>: View {
                 }
             }
             .animation(.nfFast, value: selection)
-            .sensoryFeedback(.selection, trigger: selection)
+            .haptic(.selection, trigger: selection)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(label)
         }
@@ -53,7 +53,7 @@ struct ChoiceBar<Value: Hashable>: View {
                     selection = option
                 } label: {
                     Text(title(option))
-                        .font(isSelected ? .nfHeadline : .nfLabel)
+                        .nfFont(isSelected ? .headline : .label)
                         .foregroundStyle(isSelected ? selectedText : Color.inkMuted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -111,7 +111,7 @@ struct NumberField: View {
                     .focused($isFocused)
                     .accessibilityIdentifier(identifier ?? label)
                 Text(unit)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.inkMuted)
             }
         }
@@ -160,7 +160,7 @@ struct MenuChip<Value: Hashable>: View {
                 Text(title(selection))
                 Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
             }
-            .font(.nfLabel)
+            .nfFont(.label)
             .foregroundStyle(.onInk)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)

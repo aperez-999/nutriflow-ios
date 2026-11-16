@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import SwiftUI
 import UIKit
 @testable import NutriFlowApp
 
@@ -29,6 +30,29 @@ struct RhythmTests {
         #expect(weeks.last?.first == day("2026-10-26"), "The Monday of this week")
         #expect(weeks.first?.first == day("2026-09-28"))
         #expect(weeks.last?.last == day("2026-11-01"))
+    }
+
+    @Test func weeksCanStartOnSunday() {
+        // 28 Oct 2026 is a Wednesday; its week from Sunday is 25 to 31 Oct.
+        let weeks = Rhythm.weeks(2, through: day("2026-10-28"), startingOn: .sunday, calendar: newYork)
+        #expect(weeks.last?.first == day("2026-10-25"))
+        #expect(weeks.last?.last == day("2026-10-31"))
+        #expect(weeks.first?.first == day("2026-10-18"))
+        // A Sunday starts its own week, and a Monday-first week puts it last.
+        #expect(WeekStart.sunday.start(of: day("2026-11-01"), calendar: newYork) == day("2026-11-01"))
+        #expect(WeekStart.monday.start(of: day("2026-11-01"), calendar: newYork) == day("2026-10-26"))
+    }
+}
+
+struct TextSizeTests {
+    @Test func eachSizeIsItsOwnAndScalesEveryFont() {
+        // Distinct at every phone setting, since it doesn't step the phone's size.
+        #expect(TextSize.smaller.scale < TextSize.standard.scale)
+        #expect(TextSize.standard.scale == 1)
+        #expect(TextSize.larger.scale > TextSize.standard.scale)
+        // Body text moves about two points; the hero moves with it.
+        #expect(NFFont.body.size * TextSize.smaller.scale < 15.5)
+        #expect(NFFont.hero.size * TextSize.smaller.scale < 57)
     }
 }
 

@@ -45,11 +45,11 @@ final class WelcomeUITests: XCTestCase {
         // The tour of Today: three stops.
         let card = app.descendants(matching: .any)["tourCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Start here each morning"].exists)
+        XCTAssertTrue(app.staticTexts["Your next step"].exists)
         app.buttons["tourNext"].tap()
         XCTAssertTrue(app.staticTexts["Why the day is what it is"].waitForExistence(timeout: 3))
         app.buttons["tourNext"].tap()
-        XCTAssertTrue(app.staticTexts["Log what you eat"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Everything else is under +"].waitForExistence(timeout: 3))
         app.buttons["tourNext"].tap()
         // Then a card on each tab.
         XCTAssertTrue(app.staticTexts["Fuel: your food diary"].waitForExistence(timeout: 3))

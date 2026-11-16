@@ -111,7 +111,7 @@ struct MeView: View {
                 weekCard = WeekCard.image(recap, name: user.username, scheme: colorScheme)
             }
         }
-        .sensoryFeedback(.success, trigger: savedCount)
+        .haptic(.success, trigger: savedCount)
     }
 
     // MARK: Header
@@ -139,13 +139,13 @@ struct MeView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(user.username)
-                    .font(.nfTitle)
+                    .nfFont(.title)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 Text(user.email)
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .lineLimit(1)
             }
@@ -238,10 +238,10 @@ private struct InviteRow: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Invite a friend")
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Text(detail)
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
             Spacer()

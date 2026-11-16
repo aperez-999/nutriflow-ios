@@ -28,6 +28,7 @@ extension XCUIApplication {
 
     @MainActor func type(_ text: String, into field: XCUIElement) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        reveal(field)
         field.tap()
         // New-password fields bring up iOS's "Use Strong Password?" sheet, as they do for
         // users; choose our own, the way someone typing one would.
@@ -38,7 +39,20 @@ extension XCUIApplication {
         field.typeText(text)
     }
 
+    /// Scrolls a little at a time until `field` is clear of the keyboard, or of the foot of the
+    /// screen where a sheet pins its button, so a tap lands on it and not on what covers it.
+    @MainActor func reveal(_ field: XCUIElement) {
+        for _ in 0..<6 {
+            let keyboard = keyboards.firstMatch
+            let floor = (keyboard.exists ? keyboard.frame.minY : frame.maxY) - 110
+            guard field.frame.maxY > floor else { return }
+            let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -160)))
+        }
+    }
+
     @MainActor func clearAndType(_ text: String, into field: XCUIElement) {
+        reveal(field)
         // At the end of the text, so the deletes reach it whichever way the field is aligned.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         let current = (field.value as? String) ?? ""
@@ -53,9 +67,22 @@ extension XCUIApplication {
         scrollTo(buttons["Sign out"]).tap()
     }
 
+    /// One of Today's actions: the button if it's showing (the next step, or a toolbar
+    /// button elsewhere), otherwise from the + menu.
+    @MainActor func todayAction(_ title: String) {
+        let button = buttons[title].firstMatch
+        if button.exists && button.isHittable {
+            button.tap()
+            return
+        }
+        buttons["moreActions"].tap()
+        XCTAssertTrue(buttons[title].firstMatch.waitForExistence(timeout: 3), "\(title) is under +")
+        buttons[title].firstMatch.tap()
+    }
+
     /// Logs a meal by name and numbers ("Quick add").
     @MainActor func quickAdd(_ name: String, calories: String, protein: String) {
-        buttons["Log meal"].firstMatch.tap()
+        todayAction("Log meal")
         quickAddInOpenForm(name, calories: calories, protein: protein)
     }
 

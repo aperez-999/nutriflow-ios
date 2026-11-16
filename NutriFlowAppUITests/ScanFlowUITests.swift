@@ -17,7 +17,7 @@ final class ScanFlowUITests: XCTestCase {
         app.signUp(name: name, email: email)
 
         // Pringles Original, a US UPC.
-        app.buttons["Scan a barcode"].firstMatch.tap()
+        app.todayAction("Scan a barcode")
         XCTAssertTrue(app.staticTexts["Type the barcode"].waitForExistence(timeout: 5))
         app.type("038000138416", into: app.textFields["barcodeNumber"])
         app.buttons["lookUpBarcode"].tap()
@@ -32,14 +32,14 @@ final class ScanFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Pringles Original Potato Crisps"].waitForExistence(timeout: 10))
 
         // It is now a usual food: one tap logs it again.
-        app.buttons["Log meal"].firstMatch.tap()
+        app.todayAction("Log meal")
         XCTAssertTrue(app.descendants(matching: .any)["foodHistory"].waitForExistence(timeout: 5))
         app.buttons["Log Pringles Original Potato Crisps again"].tap()
         XCTAssertTrue(app.staticTexts["Pringles Original Potato Crisps"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts.matching(identifier: "Pringles Original Potato Crisps").count, 2)
 
         // An unknown barcode leads to the meal form.
-        app.buttons["Scan a barcode"].firstMatch.tap()
+        app.todayAction("Scan a barcode")
         app.type("00000000", into: app.textFields["barcodeNumber"])
         app.buttons["lookUpBarcode"].tap()
         XCTAssertTrue(app.staticTexts["No match"].waitForExistence(timeout: 20))

@@ -66,7 +66,7 @@ struct DescribeMealSheet: View {
 
                 if let allowance, allowance.isLow {
                     Text("\(allowance.left) \(allowance.left == 1 ? "estimate" : "estimates") left today")
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
 
@@ -74,11 +74,11 @@ struct DescribeMealSheet: View {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(title)
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                                 .foregroundStyle(.ink)
                             Spacer()
                             Text("Estimate")
-                                .font(.nfCaption)
+                                .nfFont(.caption)
                                 .foregroundStyle(Flow.fuel.text)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
@@ -95,10 +95,10 @@ struct DescribeMealSheet: View {
                         RowDivider()
                         HStack {
                             Text("Total")
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                             Spacer()
                             Text("\(Int(total.calories.rounded())) kcal, \(total.protein.fieldText) g protein")
-                                .font(.nfLabel)
+                                .nfFont(.label)
                                 .monospacedDigit()
                         }
                         .foregroundStyle(.ink)
@@ -160,11 +160,11 @@ private struct LineRow: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(line)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
                 Text("\(amount), \(Int(calories.rounded())) kcal")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: calories))
@@ -183,6 +183,6 @@ private struct LineRow: View {
             .accessibilityLabel("Remove \(line)")
         }
         .padding(.vertical, 8)
-        .sensoryFeedback(.selection, trigger: scale)
+        .haptic(.selection, trigger: scale)
     }
 }

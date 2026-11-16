@@ -36,7 +36,7 @@ struct GoogleSignInButton: View {
                 HStack(spacing: 12) {
                     Rectangle().fill(Color.border).frame(height: 1)
                     Text("or with email")
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                         .fixedSize()
                     Rectangle().fill(Color.border).frame(height: 1)

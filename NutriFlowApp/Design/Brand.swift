@@ -76,7 +76,7 @@ struct Wordmark: View {
         HStack(spacing: 10) {
             LogoMark()
             Text("NutriFlow")
-                .font(.nfTitle)
+                .nfFont(.title)
                 .foregroundStyle(.ink)
         }
         .accessibilityElement(children: .combine)

@@ -65,7 +65,7 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View
 
             if let note {
                 Text(note)
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
         }

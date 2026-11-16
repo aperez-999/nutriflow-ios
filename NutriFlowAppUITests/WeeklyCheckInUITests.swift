@@ -57,7 +57,7 @@ final class WeeklyCheckInUITests: XCTestCase {
         XCTAssertEqual(app.textFields["checkInWeight"].value as? String, "76.4")
         app.clearAndType("76", into: app.textFields["checkInWeight"])
         app.buttons["saveCheckIn"].tap()
-        XCTAssertTrue(app.buttons["Edit check-in"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
         app.tabBars.buttons["Fuel"].tap()
         XCTAssertTrue(app.scrollTo(app.text(containing: "Weight trend 76 kg")).waitForExistence(timeout: 10), "The new weight replaced today’s")
     }

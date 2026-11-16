@@ -24,7 +24,7 @@ struct CoachView: View {
                         Button("Try again") { Task { await store.load() } }
                             .buttonStyle(InkButtonStyle())
                     }
-                    .padding(20)
+                    .padding(Space.page)
                     .frame(maxHeight: .infinity, alignment: .top)
                 default:
                     thread
@@ -77,7 +77,7 @@ struct CoachView: View {
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Space.page)
                 .padding(.top, 20)
                 .padding(.bottom, 12)
                 .animation(.nfBase, value: store.active?.messages.count)
@@ -100,7 +100,7 @@ struct CoachView: View {
             if let allowance = store.allowance, allowance.isLow {
                 Text(allowance.left == 0 ? "That was today’s last coach message. More tomorrow."
                      : "\(allowance.left) coach \(allowance.left == 1 ? "message" : "messages") left today")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .accessibilityIdentifier("allowanceNote")
             }
@@ -113,7 +113,7 @@ struct CoachView: View {
     private var composerField: some View {
         HStack(alignment: .bottom, spacing: 10) {
             TextField("Message", text: $draft, prompt: .placeholder("Ask about training, food or recovery"), axis: .vertical)
-                .font(.nfBody)
+                .nfFont(.body)
                 .lineLimit(1...5)
                 .focused($composerFocused)
                 .padding(.horizontal, 14)
@@ -135,7 +135,7 @@ struct CoachView: View {
             .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isAwaitingReply ? 0.35 : 1)
             .accessibilityLabel("Send")
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, Space.page)
         .padding(.top, 8)
         .padding(.bottom, 8)
         .background(.canvas)
@@ -161,10 +161,10 @@ private struct RememberedNote: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Your coach will remember")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                 Text(text)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
             }
         } icon: {
@@ -189,7 +189,7 @@ private struct MessageView: View {
         switch message.role {
         case .user:
             Text(message.content)
-                .font(.nfBody)
+                .nfFont(.body)
                 .foregroundStyle(.onInk)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -224,13 +224,13 @@ struct ChatText: View {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .paragraph(let text):
-                    Text(text).font(.nfBody).foregroundStyle(.ink).lineSpacing(3)
+                    Text(text).nfFont(.body).foregroundStyle(.ink).lineSpacing(3)
                 case .heading(let text):
-                    Text(text).font(.nfHeadline).foregroundStyle(.ink).padding(.top, 4)
+                    Text(text).nfFont(.headline).foregroundStyle(.ink).padding(.top, 4)
                 case .bullet(let marker, let text):
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(marker).font(.nfBody).foregroundStyle(.inkMuted)
-                        Text(text).font(.nfBody).foregroundStyle(.ink).lineSpacing(3)
+                        Text(marker).nfFont(.body).foregroundStyle(.inkMuted)
+                        Text(text).nfFont(.body).foregroundStyle(.ink).lineSpacing(3)
                     }
                 }
             }
@@ -277,7 +277,7 @@ private struct ThinkingIndicator: View {
                 .frame(width: 18, height: 18, alignment: .leading)
             }
             Text("Coach is thinking")
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(.inkMuted)
         }
         .accessibilityElement(children: .combine)
@@ -301,13 +301,13 @@ private struct FollowUps: View {
         if !suggestions.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Keep going")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                 FlowLayout(spacing: 8) {
                     ForEach(suggestions, id: \.self) { suggestion in
                         Button { onPick(suggestion) } label: {
                             Text(CoachAction.label(for: suggestion))
-                                .font(.nfLabel)
+                                .nfFont(.label)
                                 .foregroundStyle(.ink)
                                 .multilineTextAlignment(.leading)
                                 .padding(.horizontal, 14)
@@ -352,27 +352,26 @@ private struct Starters: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Hi, \(name).")
-                    .font(.nfTitle)
+                    .nfFont(.title)
                     .foregroundStyle(.ink)
                 Text("Your coach reads your own logs, and answers in a few lines.")
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.inkMuted)
             }
             ForEach(starters) { starter in
                 Button { onPick(starter.action) } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(starter.title)
-                            .font(.nfHeadline)
+                            .nfFont(.headline)
                             .foregroundStyle(starter.flow?.text ?? Color.ink)
                         Text(starter.detail)
-                            .font(.nfCaption)
+                            .nfFont(.caption)
                             .foregroundStyle(.inkMuted)
                             .multilineTextAlignment(.leading)
                     }
-                    .padding(14)
+                    .padding(Space.inset)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(starter.flow?.subtle ?? Color.surface, in: .rect(cornerRadius: Radius.panel))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(starter.flow == nil ? Color.border : Color.clear))
+                    .background(starter.flow?.subtle ?? Color.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel(starter.title)
@@ -394,7 +393,7 @@ private struct ConversationsSheet: View {
         NavigationStack {
             List {
                 if let errorMessage {
-                    Text(errorMessage).font(.nfLabel).foregroundStyle(.danger)
+                    Text(errorMessage).nfFont(.label).foregroundStyle(.danger)
                 }
                 ForEach(store.conversations) { conversation in
                     Button {
@@ -403,13 +402,13 @@ private struct ConversationsSheet: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(conversation.title)
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                                 .foregroundStyle(.ink)
                                 .lineLimit(1)
                             Text(conversation.messages.isEmpty
                                  ? "No messages yet"
                                  : conversation.updatedAt.formatted(.relative(presentation: .named)).capitalized)
-                                .font(.nfCaption)
+                                .nfFont(.caption)
                                 .foregroundStyle(.inkMuted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

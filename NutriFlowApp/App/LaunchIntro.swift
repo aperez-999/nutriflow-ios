@@ -35,14 +35,14 @@ struct LaunchIntro: View {
 
                 VStack(spacing: 10) {
                     Text("NutriFlow")
-                        .font(.nfDisplay)
+                        .nfFont(.display)
                         .foregroundStyle(.ink)
                         .opacity(nameShown ? 1 : 0)
                         .offset(y: nameShown ? 0 : 10)
                     HStack(spacing: 8) {
                         ForEach(words.indices, id: \.self) { index in
                             Text(words[index].text)
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                                 .foregroundStyle(words[index].flow.text)
                                 .opacity(index < wordsShown ? 1 : 0)
                                 .offset(y: index < wordsShown ? 0 : 6)
@@ -59,7 +59,7 @@ struct LaunchIntro: View {
         .accessibilityLabel("NutriFlow")
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("launchIntro")
-        .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: barsFilled[2]) { _, filled in filled }
+        .haptic(.impact(weight: .light, intensity: 0.6), trigger: barsFilled[2]) { _, filled in filled }
         .task { await play() }
     }
 

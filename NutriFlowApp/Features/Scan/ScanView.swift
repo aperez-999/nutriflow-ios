@@ -74,7 +74,7 @@ struct ScanView: View {
                         .frame(width: 44, height: 44)
                         .background(.black.opacity(0.55), in: .circle)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Space.page)
 
                 Spacer()
 
@@ -83,21 +83,21 @@ struct ScanView: View {
                         HStack(spacing: 10) {
                             ProgressView()
                             Text("Looking up \(code)")
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                                 .foregroundStyle(.ink)
                         }
                     } else {
                         Text("Point the camera at a barcode.")
-                            .font(.nfHeadline)
+                            .nfFont(.headline)
                             .foregroundStyle(.ink)
                         Text("It scans on its own. Then you'll see how it fits today.")
-                            .font(.nfBody)
+                            .nfFont(.body)
                             .foregroundStyle(.inkMuted)
                     }
                     Button("Type the number instead") { stage = .typing }
                         .buttonStyle(OutlineButtonStyle())
                 }
-                .padding(20)
+                .padding(Space.page)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.surface, in: .rect(cornerRadius: 16))
                 .padding(.horizontal, 12)
@@ -105,7 +105,7 @@ struct ScanView: View {
             }
         }
         .background(.black)
-        .sensoryFeedback(.impact(weight: .medium), trigger: stage) { _, new in
+        .haptic(.impact(weight: .medium), trigger: stage) { _, new in
             if case .lookingUp = new { return true }
             return false
         }
@@ -119,23 +119,23 @@ struct ScanView: View {
                 switch camera {
                 case .unsupported:
                     Text("This device can't scan with the camera, so type the number instead.")
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.inkMuted)
                 case .denied:
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Camera access is off for NutriFlow. Turn it on in Settings to scan, or type the number.")
-                            .font(.nfBody)
+                            .nfFont(.body)
                             .foregroundStyle(.inkMuted)
                         Button("Open Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.ink)
                         .underline()
                     }
                 case .ready:
                     Button("Scan with the camera instead") { stage = .scanning }
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.ink)
                         .underline()
                 }
@@ -176,7 +176,7 @@ struct ScanView: View {
                     errorMessage = nil
                     stage = camera == .ready ? .scanning : .typing
                 }
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(.ink)
                 .underline()
             }

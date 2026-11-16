@@ -181,7 +181,7 @@ struct LogMealSheet: View {
                 VStack(alignment: .trailing, spacing: 8) {
                     MacroStrip(nutrition: typedNutrition)
                     Button("Edit numbers") { editingNumbers = true }
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.ink)
                         .underline()
                         .accessibilityIdentifier("editNumbers")
@@ -190,7 +190,7 @@ struct LogMealSheet: View {
 
             if source == .described {
                 Text("Estimated from your description. Change any number that looks off before logging.")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
         }
@@ -275,7 +275,7 @@ private struct EntryChip: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -298,13 +298,13 @@ private struct ChosenHeader: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name ?? "Quick add")
-                    .font(.nfTitle)
+                    .nfFont(.title)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
                     .accessibilityIdentifier("chosenFood")
                 if let detail {
                     Text(detail)
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
             }
@@ -354,11 +354,11 @@ private struct CompactNumberField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
                 .lineLimit(1)
             TextField(label, text: $text, prompt: .placeholder("0"))
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
                 .monospacedDigit()
                 .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
@@ -386,11 +386,11 @@ private struct UsualFoodsList: View {
                         Button { onPick(meal) } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(meal.foodName)
-                                    .font(.nfLabel)
+                                    .nfFont(.label)
                                     .foregroundStyle(.ink)
                                     .lineLimit(2)
                                 Text("\(Int(meal.calories.rounded())) kcal, \(meal.protein.fieldText) g protein")
-                                    .font(.nfCaption)
+                                    .nfFont(.caption)
                                     .foregroundStyle(.inkMuted)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -430,12 +430,12 @@ private struct FoodResultRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(food.displayName)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
                 if let brand = food.brandOwner {
                     Text(brand.titleCasedIfShouting)
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                         .lineLimit(1)
                 }
@@ -446,10 +446,10 @@ private struct FoodResultRow: View {
             let nutrition = food.portions.nutrition(for: portion)
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(Int(nutrition.calories.rounded())) kcal")
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                 Text("\(nutrition.protein.fieldText) g protein, \(portion.description)")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(Flow.fuel.text)
             }
         }

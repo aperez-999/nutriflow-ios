@@ -54,8 +54,8 @@ struct AboutSheet: View {
                 }
                 .onChange(of: about.note) { _, text in about.note = String(text.prefix(300)) }
             }
-            .sensoryFeedback(.selection, trigger: about.diet)
-            .sensoryFeedback(.selection, trigger: about.goal)
+            .haptic(.selection, trigger: about.diet)
+            .haptic(.selection, trigger: about.goal)
             .errorFeedback(errorMessage)
         } action: {
             Button(action: save) {
@@ -95,7 +95,7 @@ struct CoachMemoryView: View {
         List {
             Section {
                 Text("Things you told your coach in chats. It reads them before every answer, here and on the website. Swipe one away to make it forget.")
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 12, trailing: 20))
@@ -111,13 +111,13 @@ struct CoachMemoryView: View {
                         .listRowBackground(Color.clear)
                 case let notes? where notes.isEmpty:
                     Text("Nothing yet. Mention a diet, an injury or your schedule in a chat and it keeps it.")
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.inkMuted)
                         .listRowBackground(Color.surface)
                 case let notes?:
                     ForEach(notes) { note in
                         Text(note.text)
-                            .font(.nfBody)
+                            .nfFont(.body)
                             .foregroundStyle(.ink)
                             .listRowBackground(Color.surface)
                             .swipeActions {
@@ -169,7 +169,7 @@ private struct ChipGroup<Chips: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(label)
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(.ink)
             FlowLayout(spacing: 8) { chips }
         }
@@ -185,7 +185,7 @@ private struct Chip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(isOn ? Color.onInk : Color.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)

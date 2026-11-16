@@ -53,10 +53,13 @@ struct DaySummary: Equatable {
         self.workouts = workouts.filter { DayKey($0.date, calendar: calendar) == today }.sorted { $0.date > $1.date }
     }
 
-    /// The next most useful step, which gets the primary button.
+    /// The next most useful step, which gets Today's one button: the check-in, then the first
+    /// meal, then a workout unless it's a recovery day, then meals for the rest of the day.
     var nextStep: Step {
         if checkIn == nil { return .checkIn }
-        return calories == 0 ? .meal : .workout
+        if calories == 0 { return .meal }
+        if workouts.isEmpty && readiness.level != .low { return .workout }
+        return .meal
     }
 
     enum Step { case checkIn, meal, workout }

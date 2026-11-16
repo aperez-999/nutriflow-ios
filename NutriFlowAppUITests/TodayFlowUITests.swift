@@ -24,8 +24,10 @@ final class TodayFlowUITests: XCTestCase {
         app.buttons["Check in"].tap()
         XCTAssertTrue(app.staticTexts["With this check-in"].waitForExistence(timeout: 5))
         app.buttons["saveCheckIn"].tap()
-        XCTAssertTrue(app.buttons["Edit check-in"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "Your logs and today’s check-in").exists)
+        // With the check-in done, the one button moves on to food; the check-in is under +.
+        XCTAssertFalse(app.buttons["Check in"].exists)
 
         // Why the score is what it is, part by part.
         app.buttons["readinessCard"].tap()
@@ -39,17 +41,19 @@ final class TodayFlowUITests: XCTestCase {
         app.swipeDown()
 
         // Log a meal by hand.
-        app.buttons["Log meal"].firstMatch.tap()
+        app.todayAction("Log meal")
         app.type("Overnight oats\n", into: app.textFields["search"])
         app.buttons["quickAdd"].tap()
         app.type("450", into: app.textFields["calories"])
         app.type("22", into: app.textFields["protein"])
         app.buttons["saveMeal"].tap()
         XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "22 of 150 g protein").exists)
+        app.scrollTo(app.buttons["plan-Fuel"]).tap()
+        XCTAssertTrue(app.text(containing: "22 of 150 g protein").waitForExistence(timeout: 5))
+        app.buttons["plan-Fuel"].tap()
 
         // Log a workout with a quick duration.
-        app.buttons["Log workout"].firstMatch.tap()
+        app.todayAction("Log workout")
         app.type("Morning run\n", into: app.textFields["search"])
         app.buttons["30 minutes"].tap()
         app.buttons["saveWorkout"].tap()
@@ -61,8 +65,9 @@ final class TodayFlowUITests: XCTestCase {
         app.buttons["Delete"].tap()
         XCTAssertTrue(app.staticTexts["Overnight oats"].waitForNonExistence(timeout: 10))
 
-        // Raise the training goal by one session.
-        app.buttons["Edit goals"].tap()
+        // Raise the training goal by one session, from the open Train line.
+        app.scrollTo(app.buttons["plan-Train"]).tap()
+        app.scrollTo(app.buttons["Change weekly goal"]).tap()
         app.buttons["More training"].tap()
         app.buttons["saveGoals"].tap()
         XCTAssertTrue(app.text(containing: "/ 6 sessions").waitForExistence(timeout: 10))
@@ -72,7 +77,7 @@ final class TodayFlowUITests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["Morning run"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Edit check-in"].exists)
+        XCTAssertTrue(app.text(containing: "Checked in").exists)
         XCTAssertTrue(app.text(containing: "/ 6 sessions").exists)
     }
 }

@@ -17,11 +17,11 @@ struct WeightCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Weight")
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Spacer()
                 Button("Log weight", action: onLogWeight)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                     .underline()
                     .accessibilityIdentifier("logWeight")
@@ -31,16 +31,16 @@ struct WeightCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         if let trend = energy?.trendKg ?? weighIns.first?.kg {
                             Text(WeightUnit.display(trend, system: units))
-                                .font(.nfFigure)
+                                .nfFont(.figure)
                                 .foregroundStyle(.ink)
                                 .accessibilityLabel("Weight trend \(WeightUnit.display(trend, system: units))")
                         } else {
                             Text("No weigh-ins yet")
-                                .font(.nfBody)
+                                .nfFont(.body)
                                 .foregroundStyle(.inkMuted)
                         }
                         Text(plan.headline)
-                            .font(.nfCaption)
+                            .nfFont(.caption)
                             .foregroundStyle(plan.status == .offTrack ? Flow.train.text : Flow.fuel.text)
                     }
                     Spacer(minLength: 8)
@@ -146,7 +146,7 @@ struct WeightTimelineView: View {
         .sheet(isPresented: $loggingWeight) {
             WeightSheet(current: store.todaysWeight?.kg) { try await store.saveWeight(kg: $0); savedCount += 1 }
         }
-        .sensoryFeedback(.success, trigger: savedCount)
+        .haptic(.success, trigger: savedCount)
         .onAppear {
             goalText = user.body.goalKg.map { WeightUnit.typed(fromKilograms: $0, system: units).fieldText } ?? ""
         }
@@ -171,7 +171,7 @@ struct WeightTimelineView: View {
                         .foregroundStyle(Flow.train.solid)
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                         .annotation(position: .top, alignment: .leading) {
-                            Text("Goal").font(.nfCaption).foregroundStyle(Flow.train.text)
+                            Text("Goal").nfFont(.caption).foregroundStyle(Flow.train.text)
                         }
                 }
             }
@@ -181,7 +181,7 @@ struct WeightTimelineView: View {
             .accessibilityLabel("Weight over \(range.rawValue)")
         } else {
             Text(shown.isEmpty ? "No weigh-ins in this time yet." : "One more weigh-in and the line starts.")
-                .font(.nfBody)
+                .nfFont(.body)
                 .foregroundStyle(.inkMuted)
                 .frame(maxWidth: .infinity, minHeight: 120)
         }
@@ -203,21 +203,21 @@ struct WeightTimelineView: View {
     private var advicePanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(plan.headline)
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(plan.status == .offTrack ? Flow.train.text : Flow.fuel.text)
                 .accessibilityIdentifier("weightHeadline")
             ForEach(plan.advice, id: \.self) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Circle().fill(Flow.fuel.solid).frame(width: 6, height: 6)
                     Text(line)
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             if let energy = store.energy {
                 Text(energy.line)
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("energyLine")
@@ -242,8 +242,8 @@ struct WeightTimelineView: View {
 
     private func stat(_ label: String, _ value: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.nfLabel).foregroundStyle(.ink).lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.nfCaption).foregroundStyle(.inkMuted)
+            Text(value).nfFont(.label).foregroundStyle(.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).nfFont(.caption).foregroundStyle(.inkMuted)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -252,7 +252,7 @@ struct WeightTimelineView: View {
     private var goal: some View {
         VStack(alignment: .leading, spacing: Space.group) {
             Text("Goal weight")
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
             HStack(alignment: .bottom, spacing: 10) {
                 NumberField(label: "Goal", unit: units == .us ? "lb" : "kg", text: $goalText, identifier: "goalWeight")
@@ -262,7 +262,7 @@ struct WeightTimelineView: View {
                     .accessibilityIdentifier("saveGoalWeight")
             }
             Text("Optional. With a goal, NutriFlow says when you’d get there at this pace.")
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
         }
         .panel()
@@ -271,9 +271,9 @@ struct WeightTimelineView: View {
     private func progress(_ label: String, _ value: Int, _ needed: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(label).font(.nfCaption).foregroundStyle(.inkMuted)
+                Text(label).nfFont(.caption).foregroundStyle(.inkMuted)
                 Spacer()
-                Text("\(min(value, needed)) of \(needed)").font(.nfCaption).foregroundStyle(.ink).monospacedDigit()
+                Text("\(min(value, needed)) of \(needed)").nfFont(.caption).foregroundStyle(.ink).monospacedDigit()
             }
             FillBar(fraction: Double(min(value, needed)) / Double(max(needed, 1)), color: Flow.fuel.solid, track: Color.ink.opacity(0.08), height: 6)
         }

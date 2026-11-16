@@ -30,12 +30,10 @@ struct Rhythm: Equatable {
         return activeDays.filter { $0.rawValue.hasPrefix(month) }.count
     }
 
-    /// The last `count` weeks as rows of seven days, Monday first, ending with this week.
-    static func weeks(_ count: Int, through today: DayKey, calendar: Calendar = .current) -> [[DayKey]] {
-        // Monday is 2 in the Gregorian weekday numbering.
-        let weekday = calendar.component(.weekday, from: today.startDate(calendar: calendar))
-        let monday = today.adding(days: -((weekday + 5) % 7), calendar: calendar)
-        let first = monday.adding(days: -7 * (count - 1), calendar: calendar)
+    /// The last `count` weeks as rows of seven days, from `start`, ending with this week.
+    static func weeks(_ count: Int, through today: DayKey, startingOn start: WeekStart = .monday,
+                      calendar: Calendar = .current) -> [[DayKey]] {
+        let first = start.start(of: today, calendar: calendar).adding(days: -7 * (count - 1), calendar: calendar)
         return (0..<count).map { week in
             (0..<7).map { first.adding(days: week * 7 + $0, calendar: calendar) }
         }

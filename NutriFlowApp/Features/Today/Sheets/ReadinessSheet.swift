@@ -17,18 +17,18 @@ struct ReadinessSheet: View {
                         ScoreRing(score: readiness.score, size: 72)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Why \(readiness.score)")
-                                .font(.nfTitle)
+                                .nfFont(.title)
                                 .foregroundStyle(.ink)
                                 .accessibilityAddTraits(.isHeader)
                             Text("\(readiness.level.verdict).")
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                                 .foregroundStyle(readiness.level.flow.text)
                         }
                     }
 
                     VStack(alignment: .leading, spacing: 0) {
                         Text("From your logs: \(breakdown.logPoints) of 100")
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(.inkMuted)
                             .padding(.bottom, 6)
                         ForEach(breakdown.fromLogs) { part in
@@ -44,17 +44,17 @@ struct ReadinessSheet: View {
                     }
 
                     Text(breakdown.blend)
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(20)
+                .padding(Space.page)
             }
             .background(.canvas)
             .safeAreaInset(edge: .bottom) {
                 Button(checkIn == nil ? "Check in" : "Edit check-in") { onCheckIn() }
                     .buttonStyle(InkButtonStyle())
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Space.page)
                     .padding(.vertical, 12)
                     .background(.canvas)
                     .accessibilityIdentifier("breakdownCheckIn")
@@ -78,17 +78,17 @@ private struct PartRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(part.title)
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Spacer()
                 Text("\(part.points) / \(part.maximum)")
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                     .monospacedDigit()
             }
             FillBar(fraction: part.fraction, color: flow.solid, track: .surfaceMuted, height: 6)
             Text(part.explanation)
-                .font(.nfBody)
+                .nfFont(.body)
                 .foregroundStyle(.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }

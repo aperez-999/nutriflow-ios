@@ -28,14 +28,14 @@ struct GoogleSignUpView: View {
                 if emailTaken {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("That email already has an account.")
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(.ink)
                         Button("Log in instead") { onLogIn(offer.email) }
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(.ink)
                             .underline()
                     }
-                    .panel(padding: 12)
+                    .panel(padding: 16)
                 }
 
                 HStack(spacing: 12) {
@@ -45,10 +45,10 @@ struct GoogleSignUpView: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Signing up with Google as")
-                            .font(.nfCaption)
+                            .nfFont(.caption)
                             .foregroundStyle(.inkMuted)
                         Text(offer.email)
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -56,7 +56,7 @@ struct GoogleSignUpView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .panel(padding: 12)
+                .panel(padding: 16)
                 .accessibilityElement(children: .combine)
 
                 FormField(label: "Name", error: nameError, isFocused: nameFocused) {

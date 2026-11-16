@@ -12,14 +12,16 @@ struct SheetScaffold<Content: View, Action: View>: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.section) {
+                // A form sits closer to its title than a screen's sections do, so more of it
+                // stays above the keyboard.
+                VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(title)
-                            .font(.nfTitle)
+                            .nfFont(.title)
                             .foregroundStyle(.ink)
                             .accessibilityAddTraits(.isHeader)
                         Text(detail)
-                            .font(.nfBody)
+                            .nfFont(.body)
                             .foregroundStyle(.inkMuted)
                     }
                     content

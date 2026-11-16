@@ -22,9 +22,9 @@ struct GoalsSheet: View {
                 }
                 GoalStepper(flow: .train, label: "Training", unit: "sessions a week",
                             value: $goals.weeklyWorkouts, range: 0...14, step: 1)
-                    .panel(padding: 16)
+                    .panel()
                 Label("Calorie and macro targets are in the Fuel tab.", systemImage: "fork.knife")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
             .errorFeedback(errorMessage)
@@ -70,18 +70,18 @@ struct GoalStepper: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(flow.text)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     // The field is as wide as its digits: an invisible copy of the number sets
                     // the size, so the unit sits right after it.
                     Text(text.isEmpty ? "0" : text)
-                        .font(.nfFigure)
+                        .nfFont(.figure)
                         .monospacedDigit()
                         .hidden()
                         .overlay(alignment: .leading) {
                             TextField(label, text: $text)
-                                .font(.nfFigure)
+                                .nfFont(.figure)
                                 .foregroundStyle(.ink)
                                 .monospacedDigit()
                                 .keyboardType(.numberPad)
@@ -91,7 +91,7 @@ struct GoalStepper: View {
                         .padding(.horizontal, isTyping ? 6 : 0)
                         .background(isTyping ? Color.surfaceMuted : Color.clear, in: .rect(cornerRadius: Radius.control))
                     Text(unit)
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                         .lineLimit(1)
                         .fixedSize()
@@ -107,7 +107,7 @@ struct GoalStepper: View {
         }
         .padding(.vertical, 6)
         .animation(.nfFast, value: isTyping)
-        .sensoryFeedback(.selection, trigger: value) { _, _ in !isTyping }
+        .haptic(.selection, trigger: value) { _, _ in !isTyping }
         .accessibilityElement(children: .contain)
         .onAppear { text = String(value) }
         .onChange(of: value) { if !isTyping { text = String(value) } }

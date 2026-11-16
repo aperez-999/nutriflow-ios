@@ -85,8 +85,8 @@ struct FuelView: View {
             }
             .foodLogging($foodEntry, user: user) { savedCount += 1 }
         }
-        .sensoryFeedback(.success, trigger: savedCount)
-        .sensoryFeedback(.selection, trigger: selectedDay)
+        .haptic(.success, trigger: savedCount)
+        .haptic(.selection, trigger: selectedDay)
     }
 
     // MARK: Sections
@@ -173,11 +173,12 @@ private struct DayStrip: View {
     let loggedDays: Set<DayKey>
     let onSelect: (DayKey) -> Void
 
-    /// Monday to Sunday of the selected day's week.
+    @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
+
+    /// The selected day's week, from the day weeks start on in Settings.
     private var week: [DayKey] {
-        let weekday = Calendar.current.component(.weekday, from: selected.startDate())
-        let monday = selected.adding(days: -((weekday + 5) % 7))
-        return (0..<7).map { monday.adding(days: $0) }
+        let first = weekStart.start(of: selected)
+        return (0..<7).map { first.adding(days: $0) }
     }
 
     /// Two weeks ahead is as far as planning goes.
@@ -187,13 +188,13 @@ private struct DayStrip: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 4) {
                 Text(label)
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                     .contentTransition(.opacity)
                 Spacer()
                 if selected != today {
                     Button("Today") { onSelect(today) }
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.ink)
                         .underline()
                         .accessibilityIdentifier("jumpToToday")
@@ -229,10 +230,10 @@ private struct DayStrip: View {
         return Button { onSelect(day) } label: {
             VStack(spacing: 4) {
                 Text(date.formatted(.dateTime.weekday(.narrow)))
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(isSelected ? Color.onInk : Color.inkMuted)
                 Text(date.formatted(.dateTime.day()))
-                    .font(.custom("BigShoulders-ExtraBold", size: 20, relativeTo: .headline))
+                    .nfFont(.number(20, relativeTo: .headline))
                     .foregroundStyle(isSelected ? Color.onInk : Color.ink)
                 Circle()
                     .fill(loggedDays.contains(day) ? (isSelected ? Color.onInk : Flow.fuel.solid) : Color.clear)
@@ -293,10 +294,10 @@ private struct MealGroup: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(kind.rawValue)
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                                 .foregroundStyle(.ink)
                             Text(meals.isEmpty ? "Nothing yet" : "\(Int(total.calories.rounded()).formatted()) kcal · P \(total.protein.rounded().fieldText) · C \(total.carbs.rounded().fieldText) · F \(total.fats.rounded().fieldText) g")
-                                .font(.nfCaption)
+                                .nfFont(.caption)
                                 .foregroundStyle(.inkMuted)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
@@ -344,7 +345,7 @@ private struct MealGroup: View {
     private func sameButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label("Same as yesterday · \(Int(dayBeforeCalories.rounded()).formatted()) kcal", systemImage: "arrow.uturn.forward")
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(Flow.fuel.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -382,11 +383,11 @@ private struct DiarySummary: View {
         VStack(alignment: .leading, spacing: Space.group) {
             HStack(alignment: .firstTextBaseline) {
                 Text(isToday ? "Today’s energy" : "Energy")
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Spacer()
                 Button("Edit targets", action: onEdit)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                     .underline()
             }
@@ -411,7 +412,7 @@ private struct DiarySummary: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                         Text(line)
-                            .font(index == 0 ? .nfBody : .nfCaption)
+                            .nfFont(index == 0 ? .body : .caption)
                             .foregroundStyle(index == 0 ? Color.ink : Color.inkMuted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -422,10 +423,10 @@ private struct DiarySummary: View {
             NavigationLink(value: FuelRoute.overview(day)) {
                 HStack {
                     Text("More details")
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.ink)
                     Text("Fiber, sugar, sodium, the week")
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                         .lineLimit(1)
                     Spacer(minLength: 4)
@@ -440,7 +441,7 @@ private struct DiarySummary: View {
             .accessibilityIdentifier("fuelOverview")
         }
         .panel()
-        .sensoryFeedback(.selection, trigger: page)
+        .haptic(.selection, trigger: page)
     }
 
     /// Which page is showing; tap a dot to go to it.
@@ -498,14 +499,14 @@ private struct DiarySummary: View {
                 sign("=")
                 VStack(spacing: 2) {
                     Text(remaining >= 0 ? remaining.formatted() : "−\((-remaining).formatted())")
-                        .font(.nfFigure)
+                        .nfFont(.figure)
                         .foregroundStyle(remaining >= 0 ? Flow.fuel.text : Color.danger)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .contentTransition(.numericText(value: Double(remaining)))
                     Text(remaining >= 0 ? "Remaining" : "Over")
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
                 .frame(maxWidth: .infinity)
@@ -520,20 +521,20 @@ private struct DiarySummary: View {
     private func figure(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
         }
         .frame(maxWidth: .infinity)
     }
 
     private func sign(_ text: String) -> some View {
-        Text(text).font(.nfLabel).foregroundStyle(.inkMuted)
+        Text(text).nfFont(.label).foregroundStyle(.inkMuted)
     }
 
     private func nutrient(nutrient: FuelNutrient) -> some View {
@@ -541,9 +542,9 @@ private struct DiarySummary: View {
         let target = nutrient.target(targets)
         let over = nutrient.isLimit && value > Double(target)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(nutrient.title).font(.nfCaption).foregroundStyle(.inkMuted)
+            Text(nutrient.title).nfFont(.caption).foregroundStyle(.inkMuted)
             Text("\(Int(value.rounded()).formatted()) / \(target.formatted()) \(nutrient.unit)")
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(over ? Color.danger : Color.ink)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -576,17 +577,17 @@ private struct SummaryRing: View {
                 }
                 VStack(spacing: 0) {
                     Text(value)
-                        .font(.nfHeadline)
+                        .nfFont(.headline)
                         .foregroundStyle(.ink)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text("kcal").font(.nfCaption).foregroundStyle(.inkMuted)
+                    Text("kcal").nfFont(.caption).foregroundStyle(.inkMuted)
                 }
                 .padding(12)
             }
             .frame(width: 92, height: 92)
-            Text(label).font(.nfLabel).foregroundStyle(.ink)
+            Text(label).nfFont(.label).foregroundStyle(.ink)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)

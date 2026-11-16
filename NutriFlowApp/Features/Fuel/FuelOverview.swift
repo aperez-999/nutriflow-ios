@@ -29,7 +29,7 @@ struct FuelOverviewView: View {
         .background(.canvas)
         .navigationTitle(day == summary.day ? "Today" : day.startDate().formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
         .navigationBarTitleDisplayMode(.inline)
-        .sensoryFeedback(.selection, trigger: picked)
+        .haptic(.selection, trigger: picked)
     }
 
     /// Three nutrients for the summary: tap one to swap it in for the oldest pick.
@@ -37,10 +37,10 @@ struct FuelOverviewView: View {
         let chosen = FuelNutrient.list(picked)
         return VStack(alignment: .leading, spacing: 0) {
             Text("On the summary")
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
             Text("Pick the three you want to see first.")
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
                 .padding(.top, 2)
                 .padding(.bottom, 8)
@@ -52,7 +52,7 @@ struct FuelOverviewView: View {
                 } label: {
                     HStack {
                         Text(nutrient.title)
-                            .font(.nfBody)
+                            .nfFont(.body)
                             .foregroundStyle(.ink)
                         Spacer()
                         Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
@@ -136,7 +136,7 @@ struct NutritionLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
                 .padding(.bottom, 10)
 
@@ -145,13 +145,13 @@ struct NutritionLabel: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Calories")
-                        .font(.nfHeadline)
+                        .nfFont(.headline)
                         .foregroundStyle(.ink)
                     Spacer()
                     CountingNumber(value: Int(eaten.calories.rounded()))
                         .foregroundStyle(.ink)
                     Text("/ \(targets.calories.formatted())")
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.inkMuted)
                 }
                 FillBar(fraction: targets.calories > 0 ? eaten.calories / Double(targets.calories) : 0,
@@ -183,15 +183,15 @@ private struct NutrientRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(nutrient.title)
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Text("\(Int(eaten.rounded()).formatted()) of \(target.formatted()) \(unit)\(nutrient.isLimit ? " max" : "")")
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                     .contentTransition(.numericText(value: eaten))
                 Spacer()
                 Text(left >= 0 ? "\(left.formatted()) \(unit) left" : "\((-left).formatted()) \(unit) over")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(left >= 0 ? Flow.fuel.text : nutrient.isLimit ? Color.danger : Color.inkMuted)
             }
             FillBar(fraction: target > 0 ? eaten / Double(target) : 0,
@@ -242,10 +242,10 @@ private struct MacroDonut: View {
                 .chartLegend(.hidden)
                 VStack(spacing: 0) {
                     Text(Int(total.rounded()), format: .number)
-                        .font(.custom("BigShoulders-ExtraBold", size: 26, relativeTo: .title2))
+                        .nfFont(.number(26, relativeTo: .title2))
                         .foregroundStyle(.ink)
                     Text("kcal")
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
             }
@@ -255,20 +255,20 @@ private struct MacroDonut: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Where it came from")
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 ForEach(slices) { slice in
                     HStack(spacing: 8) {
                         RoundedRectangle(cornerRadius: 2).fill(slice.color).frame(width: 10, height: 10)
                         Text(slice.name)
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(.ink)
                         Spacer(minLength: 4)
                         Text(total > 0 ? "\(percent(slice.calories, of: total))%" : "–")
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(.ink)
                         Text("aim \(percent(slice.target, of: targetTotal))%")
-                            .font(.nfCaption)
+                            .nfFont(.caption)
                             .foregroundStyle(.inkMuted)
                     }
                     .accessibilityElement(children: .combine)
@@ -291,6 +291,7 @@ private struct WeekPanel: View {
     let days: [FuelDay]
     let calorieTarget: Int
     let proteinTarget: Int
+    @Environment(\.textScale) private var textScale
 
     var body: some View {
         let logged = days.filter { $0.eaten.calories > 0 }
@@ -299,7 +300,7 @@ private struct WeekPanel: View {
 
         VStack(alignment: .leading, spacing: 12) {
             Text("7 days to \(days.last.map { $0.day.startDate().formatted(.dateTime.month(.abbreviated).day()) } ?? "")")
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
             Chart {
                 ForEach(days, id: \.day) { day in
@@ -317,13 +318,13 @@ private struct WeekPanel: View {
             .chartXAxis {
                 AxisMarks(values: .stride(by: .day)) { _ in
                     AxisValueLabel(format: .dateTime.weekday(.narrow))
-                        .font(.nfCaption)
+                        .font(NFFont.caption.font(scale: textScale))
                 }
             }
             .chartYAxis {
                 AxisMarks(position: .leading) { _ in
                     AxisGridLine().foregroundStyle(Color.border)
-                    AxisValueLabel().font(.nfCaption)
+                    AxisValueLabel().font(NFFont.caption.font(scale: textScale))
                 }
             }
             .frame(height: 160)
@@ -332,7 +333,7 @@ private struct WeekPanel: View {
             Text(logged.isEmpty
                  ? "These days fill in as you log."
                  : "\(average.formatted()) kcal a day on the days you logged. Protein target reached on \(proteinDays) of 7 days.")
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }

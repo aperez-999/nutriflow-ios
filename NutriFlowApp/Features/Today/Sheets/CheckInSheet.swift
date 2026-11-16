@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The morning check-in. How you feel sets today's verdict, and the verdict sets how hard to
-/// train, how many carbs to eat and how to recover: the top of the sheet shows all three,
-/// live, as the answers change. With Apple Health, sleep is already filled in and the heart
-/// numbers count too, so checking in is two taps.
+/// The morning check-in: two questions, energy and soreness, with sleep under them. With Apple
+/// Health, sleep and the heart numbers are already filled in, so checking in is two taps.
+/// Water and weight wait under More. The top shows the verdict the answers make, live.
 struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     let isUpdate: Bool
@@ -26,6 +25,9 @@ struct CheckInSheet: View {
     @State private var measured: HealthSignals?
     @State private var isSaving = false
     @State private var errorMessage: String?
+    /// Sleep from Health shows as a line; Change brings back the slider.
+    @State private var editsSleep = false
+    @State private var showsMore: Bool
 
     init(checkIn: CheckIn, isUpdate: Bool, goals: User.Goals, calories: Double = 0, health: HealthReading? = nil,
          preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void,
@@ -39,93 +41,35 @@ struct CheckInSheet: View {
         self.onSaveWeight = onSaveWeight
         let units = UnitSystem.current
         _weightText = State(initialValue: savedWeightKg.map { WeightUnit.typed(fromKilograms: $0, system: units).fieldText } ?? "")
+        // Open when a weight is already in it.
+        _showsMore = State(initialValue: savedWeightKg != nil)
         self.preview = preview
         self.onSave = onSave
     }
 
     var body: some View {
         let readiness = preview(draft)
-        SheetScaffold(title: "Morning check-in", detail: "How you feel sets today’s training, carbs and recovery.") {
-            VStack(alignment: .leading, spacing: 24) {
+        SheetScaffold(title: isUpdate ? "Your check-in" : "Check in", detail: "Two quick questions. Your day adjusts to them.") {
+            VStack(alignment: .leading, spacing: 28) {
                 VerdictPreview(readiness: readiness,
                                plan: DaySummary.plan(readiness: readiness, calories: calories, calorieGoal: Double(goals.dailyCalories)),
                                carbs: FuelTargets.today(goals: goals, level: readiness.level).carbs,
                                usualCarbs: FuelTargets(goals: goals).carbs)
 
-                if let summary = measured?.summary {
-                    MeasuredNote(summary: summary)
-                        .transition(.nfArrive)
-                }
-
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("Sleep last night")
-                            .font(.nfLabel)
-                            .foregroundStyle(.ink)
-                        Spacer()
-                        Text("\(draft.sleepHours.fieldText) h")
-                            .font(.nfHeadline)
-                            .foregroundStyle(Flow.recover.text)
-                            .contentTransition(.numericText(value: draft.sleepHours))
-                    }
-                    Slider(value: $draft.sleepHours, in: CheckIn.sleepRange, step: 0.5)
-                        .tint(.recover)
-                        .accessibilityLabel("Sleep last night")
-                        .accessibilityValue("\(draft.sleepHours.fieldText) hours")
-                        .sensoryFeedback(.selection, trigger: draft.sleepHours)
                 }
 
                 ChoiceBar(rating: "Energy", selection: $draft.energy, flow: .recover, low: "drained", high: "charged")
                 ChoiceBar(rating: "Soreness", selection: $draft.soreness, flow: .recover, low: "none", high: "very sore")
 
-                HStack {
-                    Text("Water so far")
-                        .font(.nfLabel)
-                        .foregroundStyle(.ink)
-                    Spacer()
-                    StepButton(systemImage: "minus", label: "One less cup of water", isEnabled: draft.waterCups > 0) {
-                        draft.waterCups -= 1
-                    }
-                    Text("\(draft.waterCups) cups")
-                        .font(.nfHeadline)
-                        .foregroundStyle(.ink)
-                        .contentTransition(.numericText(value: Double(draft.waterCups)))
-                        .frame(minWidth: 76)
-                    StepButton(systemImage: "plus", label: "One more cup of water", isEnabled: draft.waterCups < 20) {
-                        draft.waterCups += 1
-                    }
-                }
-                .sensoryFeedback(.selection, trigger: draft.waterCups)
+                sleep
 
-                if onSaveWeight != nil {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Weight")
-                                .font(.nfLabel)
-                                .foregroundStyle(.ink)
-                            Text(healthWeightText != nil && weightText == healthWeightText ? "From Apple Health" : "Optional, for your weekly check-in")
-                                .font(.nfCaption)
-                                .foregroundStyle(.inkMuted)
-                        }
-                        Spacer()
-                        TextField("Weight", text: $weightText, prompt: .placeholder("0"))
-                            .font(.nfHeadline)
-                            .multilineTextAlignment(.trailing)
-                            .keyboardType(.decimalPad)
-                            .frame(width: 72)
-                            .accessibilityIdentifier("checkInWeight")
-                        Text(UnitSystem(rawValue: system) == .us ? "lb" : "kg")
-                            .font(.nfLabel)
-                            .foregroundStyle(.inkMuted)
-                    }
-                }
+                more
             }
             .animation(.nfBase, value: draft)
             .animation(.nfBase, value: measured)
+            .animation(.nfBase, value: showsMore)
             .errorFeedback(errorMessage)
             .task { await readHealth() }
         } action: {
@@ -135,6 +79,111 @@ struct CheckInSheet: View {
             .buttonStyle(InkButtonStyle())
             .accessibilityIdentifier("saveCheckIn")
             .disabled(isSaving)
+        }
+    }
+
+    /// Last night's sleep: Health's reading as a line, or a slider.
+    @ViewBuilder
+    private var sleep: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Sleep last night")
+                    .nfFont(.label)
+                    .foregroundStyle(.ink)
+                Spacer()
+                Text("\(draft.sleepHours.fieldText) h")
+                    .nfFont(.headline)
+                    .foregroundStyle(Flow.recover.text)
+                    .contentTransition(.numericText(value: draft.sleepHours))
+            }
+            if let summary = measured?.summary, !editsSleep {
+                HStack(alignment: .firstTextBaseline) {
+                    MeasuredNote(summary: summary)
+                    Spacer(minLength: 8)
+                    Button("Change") { withAnimation(.nfBase) { editsSleep = true } }
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                        .underline()
+                }
+                .transition(.nfArrive)
+            } else {
+                Slider(value: $draft.sleepHours, in: CheckIn.sleepRange, step: 0.5)
+                    .tint(.recover)
+                    .accessibilityLabel("Sleep last night")
+                    .accessibilityValue("\(draft.sleepHours.fieldText) hours")
+                    .haptic(.selection, trigger: draft.sleepHours)
+            }
+        }
+    }
+
+    /// Water and weight: optional, closed until wanted.
+    private var more: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Button { withAnimation(.nfBase) { showsMore.toggle() } } label: {
+                HStack {
+                    Text("Water and weight")
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                    Text("Optional")
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.inkMuted)
+                        .rotationEffect(.degrees(showsMore ? 180 : 0))
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("checkInMore")
+
+            if showsMore {
+                HStack {
+                    Text("Water so far")
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                    Spacer()
+                    StepButton(systemImage: "minus", label: "One less cup of water", isEnabled: draft.waterCups > 0) {
+                        draft.waterCups -= 1
+                    }
+                    Text("\(draft.waterCups) cups")
+                        .nfFont(.headline)
+                        .foregroundStyle(.ink)
+                        .contentTransition(.numericText(value: Double(draft.waterCups)))
+                        .frame(minWidth: 76)
+                    StepButton(systemImage: "plus", label: "One more cup of water", isEnabled: draft.waterCups < 20) {
+                        draft.waterCups += 1
+                    }
+                }
+                .haptic(.selection, trigger: draft.waterCups)
+                .transition(.nfArrive)
+
+                if onSaveWeight != nil {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Weight")
+                                .nfFont(.label)
+                                .foregroundStyle(.ink)
+                            Text(healthWeightText != nil && weightText == healthWeightText ? "From Apple Health" : "For your weekly check-in")
+                                .nfFont(.caption)
+                                .foregroundStyle(.inkMuted)
+                        }
+                        Spacer()
+                        TextField("Weight", text: $weightText, prompt: .placeholder("0"))
+                            .nfFont(.headline)
+                            .multilineTextAlignment(.trailing)
+                            .keyboardType(.decimalPad)
+                            .frame(width: 72)
+                            .accessibilityIdentifier("checkInWeight")
+                        Text(UnitSystem(rawValue: system) == .us ? "lb" : "kg")
+                            .nfFont(.label)
+                            .foregroundStyle(.inkMuted)
+                    }
+                    .transition(.nfArrive)
+                }
+            }
         }
     }
 
@@ -150,6 +199,7 @@ struct CheckInSheet: View {
             let text = WeightUnit.typed(fromKilograms: kg, system: UnitSystem(rawValue: system) ?? .metric).fieldText
             weightText = text
             healthWeightText = text
+            showsMore = true
         }
     }
 
@@ -194,27 +244,23 @@ private struct MeasuredNote: View {
     let summary: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "heart.fill")
                 .font(.footnote)
                 .foregroundStyle(Flow.recover.solid)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("From Apple Health")
-                    .font(.nfCaption)
-                    .foregroundStyle(.inkMuted)
-                Text(summary)
-                    .font(.nfBody)
-                    .foregroundStyle(.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(summary)
+                .nfFont(.caption)
+                .foregroundStyle(.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("From Apple Health: \(summary)")
         .accessibilityIdentifier("measuredNote")
     }
 }
 
-/// What this check-in does to today: the verdict and score, then what it means for training,
-/// carbs and recovery, updating as the answers change.
+/// What this check-in does to today, live: the verdict and score, and in one line what it means
+/// for training and carbs.
 private struct VerdictPreview: View {
     let readiness: Readiness
     let plan: DaySummary.Plan
@@ -223,55 +269,33 @@ private struct VerdictPreview: View {
 
     private var carbsLine: String {
         let change = carbs - usualCarbs
-        if change > 0 { return "\(carbs) g carbs, \(change) more than usual" }
-        if change < 0 { return "\(carbs) g carbs, \(-change) fewer than usual" }
-        return "\(carbs) g carbs, as usual"
+        if change > 0 { return "\(carbs) g carbs (+\(change))" }
+        if change < 0 { return "\(carbs) g carbs (−\(-change))" }
+        return "\(carbs) g carbs"
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 16) {
-                ScoreRing(score: readiness.score, size: 64)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("With this check-in")
-                        .font(.nfCaption)
-                        .foregroundStyle(.inkMuted)
-                    Text("\(readiness.level.verdict).")
-                        .font(.nfTitle)
-                        .foregroundStyle(readiness.level.flow.text)
-                        .contentTransition(.opacity)
-                        .id(readiness.level)
-                        .transition(.nfArrive)
-                }
-                Spacer(minLength: 0)
+        HStack(spacing: 16) {
+            ScoreRing(score: readiness.score, size: 56)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("With this check-in")
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
+                Text("\(readiness.level.verdict).")
+                    .nfFont(.title)
+                    .foregroundStyle(readiness.level.flow.text)
+                    .contentTransition(.opacity)
+                    .id(readiness.level)
+                    .transition(.nfArrive)
+                Text("\(plan.workoutIntensity) training · \(carbsLine)")
+                    .nfFont(.label)
+                    .foregroundStyle(.ink)
+                    .contentTransition(.opacity)
+                    .accessibilityIdentifier("checkInEffects")
             }
-            .accessibilityElement(children: .combine)
-
-            VStack(alignment: .leading, spacing: 10) {
-                effect(.train, "\(plan.workoutIntensity) intensity: \(plan.train.headline.lowercased())")
-                effect(.fuel, carbsLine)
-                effect(.recover, plan.recover.headline)
-            }
-            .accessibilityIdentifier("checkInEffects")
-        }
-        .padding(14)
-        .background(readiness.level.flow.subtle, in: .rect(cornerRadius: Radius.panel))
-        .animation(.nfBase, value: readiness.level)
-    }
-
-    private func effect(_ flow: Flow, _ text: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: flow.icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(flow.text)
-                .frame(width: 20)
-            Text(text)
-                .font(.nfLabel)
-                .foregroundStyle(.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
+            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(flow.name): \(text)")
+        .animation(.nfBase, value: readiness.level)
     }
 }

@@ -18,11 +18,11 @@ struct TargetMusclesPanel: View {
         VStack(alignment: .leading, spacing: Space.group) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.nfHeadline)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
                 if let detail {
                     Text(detail)
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
             }
@@ -36,11 +36,11 @@ struct TargetMusclesPanel: View {
                                 .frame(width: 6, height: 32)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(Anatomy.name(muscle))
-                                    .font(.nfLabel)
+                                    .nfFont(.label)
                                     .foregroundStyle(.ink)
                                 let count = counts[muscle] ?? 0
                                 Text(count == 0 ? "Helping" : "\(count) \(countNoun)\(count == 1 ? "" : "s")")
-                                    .font(.nfCaption)
+                                    .nfFont(.caption)
                                     .foregroundStyle(.inkMuted)
                             }
                             Spacer(minLength: 0)

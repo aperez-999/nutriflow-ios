@@ -22,7 +22,7 @@ struct ExerciseList: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.inkMuted)
                 TextField("Search exercises", text: $query, prompt: .placeholder("Search exercises"))
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .autocorrectionDisabled()
             }
             .padding(.horizontal, 12)
@@ -39,11 +39,11 @@ struct ExerciseList: View {
                 }
             }
             .scrollClipDisabled()
-            .sensoryFeedback(.selection, trigger: group)
+            .haptic(.selection, trigger: group)
 
             if matches.isEmpty {
                 Text(library == nil ? "Loading exercises." : "No exercises match.")
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .padding(.vertical, 8)
             } else {
@@ -54,10 +54,10 @@ struct ExerciseList: View {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(exercise.name)
-                                        .font(.nfHeadline)
+                                        .nfFont(.headline)
                                         .foregroundStyle(.ink)
                                     Text("\(exercise.muscleGroup), \(exercise.equipment.lowercased()), \(exercise.difficulty.lowercased())")
-                                        .font(.nfCaption)
+                                        .nfFont(.caption)
                                         .foregroundStyle(.inkMuted)
                                 }
                                 Spacer()
@@ -71,7 +71,7 @@ struct ExerciseList: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .panel(padding: 14)
+                .panel()
             }
         }
         .animation(.nfBase, value: group)
@@ -79,7 +79,7 @@ struct ExerciseList: View {
 
     private func chip(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .font(.nfLabel)
+            .nfFont(.label)
             .foregroundStyle(isSelected ? Color.onInk : Color.ink)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
@@ -99,20 +99,20 @@ struct ExerciseDetailView: View {
             VStack(alignment: .leading, spacing: Space.section) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(exercise.name)
-                        .font(.nfTitle)
+                        .nfFont(.title)
                         .foregroundStyle(.ink)
                     Text("\(exercise.muscleGroup), \(exercise.equipment.lowercased()), \(exercise.difficulty.lowercased())")
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(Flow.train.text)
                     Text(exercise.summary)
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("What it trains")
-                        .font(.nfHeadline)
+                        .nfFont(.headline)
                         .foregroundStyle(.ink)
                     MuscleMap(primary: exercise.primary, secondary: exercise.secondary, height: 190)
                         .padding(.vertical, 4)
@@ -125,15 +125,15 @@ struct ExerciseDetailView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("How to do it")
-                        .font(.nfHeadline)
+                        .nfFont(.headline)
                         .foregroundStyle(.ink)
                     ForEach(Array(exercise.cues.enumerated()), id: \.offset) { index, cue in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text("\(index + 1)")
-                                .font(.custom("BigShoulders-ExtraBold", size: 20, relativeTo: .headline))
+                                .nfFont(.number(20, relativeTo: .headline))
                                 .foregroundStyle(Flow.train.text)
                             Text(cue)
-                                .font(.nfBody)
+                                .nfFont(.body)
                                 .foregroundStyle(.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -163,12 +163,12 @@ private struct MuscleChips: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
             FlowLayout(spacing: 6) {
                 ForEach(muscles, id: \.self) { muscle in
                     Text(Self.name(of: muscle))
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(emphasis ? Color.onInk : Flow.train.text)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)

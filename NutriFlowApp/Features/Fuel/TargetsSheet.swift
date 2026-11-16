@@ -60,7 +60,7 @@ struct TargetsSheet: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Split")
-                        .font(.nfLabel)
+                        .nfFont(.label)
                         .foregroundStyle(.ink)
                     VStack(spacing: 0) {
                         ForEach(MacroSplit.allCases) { split in
@@ -92,23 +92,23 @@ struct TargetsSheet: View {
                         GoalStepper(flow: .fuel, label: "Fat", unit: "g a day", value: $custom.fats, range: 0...400, step: 5)
                         Divider().overlay(Color.border)
                         Text("Adds up to \(targets.calories.formatted()) kcal a day.")
-                            .font(.nfLabel)
+                            .nfFont(.label)
                             .foregroundStyle(isValid ? Color.ink : Color.danger)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 12)
                     }
                 }
-                .panel(padding: 16)
+                .panel()
                 .animation(.nfBase, value: choice)
 
                 VStack(alignment: .leading, spacing: 0) {
                     Toggle(isOn: $followsVerdict) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Follow my verdict")
-                                .font(.nfHeadline)
+                                .nfFont(.headline)
                                 .foregroundStyle(.ink)
                             Text("Carbs move with the day: more to train on when you're ready to push, fewer when the day is for recovery. Protein and fat stay the same.")
-                                .font(.nfCaption)
+                                .nfFont(.caption)
                                 .foregroundStyle(.inkMuted)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -122,7 +122,7 @@ struct TargetsSheet: View {
                         GoalStepper(flow: .recover, label: "Recovery days", unit: "% fewer carbs", value: $recoveryCut, range: 0...40, step: 5)
                     }
                 }
-                .panel(padding: 16)
+                .panel()
                 .animation(.nfBase, value: followsVerdict)
             }
             .errorFeedback(errorMessage)
@@ -172,10 +172,10 @@ private struct ChoiceRow: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.nfHeadline)
+                        .nfFont(.headline)
                         .foregroundStyle(.ink)
                     Text(detail)
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
                 Spacer()
@@ -192,7 +192,7 @@ private struct ChoiceRow: View {
         .accessibilityLabel(title)
         .accessibilityHint(detail)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .sensoryFeedback(.selection, trigger: isSelected) { _, new in new }
+        .haptic(.selection, trigger: isSelected) { _, new in new }
     }
 }
 
@@ -213,12 +213,12 @@ private struct MacroSummary: View {
     private func figure(_ value: Int, _ unit: String) -> some View {
         VStack(spacing: 2) {
             Text(value, format: .number)
-                .font(.custom("BigShoulders-ExtraBold", size: 28, relativeTo: .title2))
+                .nfFont(.number(28, relativeTo: .title2))
                 .foregroundStyle(.ink)
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(value)))
             Text(unit)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(Flow.fuel.text)
         }
         .frame(maxWidth: .infinity)

@@ -41,7 +41,7 @@ struct OnboardingView: View {
                 Spacer()
                 // Hidden on the last page, where Start does the same; its space stays so nothing moves.
                 Button("Skip", action: finish)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                     .opacity(page == .reminders ? 0 : 1)
                     .disabled(page == .reminders)
@@ -71,7 +71,7 @@ struct OnboardingView: View {
             .accessibilityIdentifier("welcomeNext")
         }
         .background(.canvas)
-        .sensoryFeedback(.selection, trigger: page)
+        .haptic(.selection, trigger: page)
     }
 
     private func next() {
@@ -110,12 +110,12 @@ private struct PageLayout<Content: View>: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(title)
-                        .font(.nfDisplay)
+                        .nfFont(.display)
                         .foregroundStyle(.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text(detail)
-                        .font(.nfBody)
+                        .nfFont(.body)
                         .foregroundStyle(.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -149,10 +149,10 @@ private struct VerdictPage: View {
                 .frame(width: 6, height: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(level.verdict).")
-                    .font(.nfTitle)
+                    .nfFont(.title)
                     .foregroundStyle(level.flow.text)
                 Text(line)
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.ink)
             }
         }
@@ -176,9 +176,9 @@ private struct FuelPage: View {
     private func carbs(_ level: Readiness.Level, _ label: String, _ grams: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(label).font(.nfLabel).foregroundStyle(level.flow.text)
+                Text(label).nfFont(.label).foregroundStyle(level.flow.text)
                 Spacer()
-                Text("\(grams) g carbs").font(.nfLabel).foregroundStyle(.ink).monospacedDigit()
+                Text("\(grams) g carbs").nfFont(.label).foregroundStyle(.ink).monospacedDigit()
             }
             FillBar(fraction: Double(grams) / 260, color: level.flow.solid, track: .surfaceMuted, height: 8)
         }
@@ -207,8 +207,8 @@ private struct LoggingPage: View {
                 .background(.surface, in: .circle)
                 .overlay(Circle().strokeBorder(.border))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.nfHeadline).foregroundStyle(.ink)
-                Text(detail).font(.nfBody).foregroundStyle(.inkMuted).fixedSize(horizontal: false, vertical: true)
+                Text(title).nfFont(.headline).foregroundStyle(.ink)
+                Text(detail).nfFont(.body).foregroundStyle(.inkMuted).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -225,7 +225,7 @@ private struct GoalPage: View {
                 ForEach(User.About.goals, id: \.self) { option in
                     Button { goal = goal == option ? nil : option } label: {
                         HStack {
-                            Text(option).font(.nfHeadline)
+                            Text(option).nfFont(.headline)
                             Spacer()
                             if goal == option { Image(systemName: "checkmark").font(.footnote.weight(.bold)) }
                         }
@@ -239,7 +239,7 @@ private struct GoalPage: View {
                     .accessibilityAddTraits(goal == option ? .isSelected : [])
                 }
             }
-            .sensoryFeedback(.selection, trigger: goal)
+            .haptic(.selection, trigger: goal)
         }
     }
 }
@@ -267,15 +267,15 @@ private struct RemindersPage: View {
                     .buttonStyle(OutlineButtonStyle())
                     .disabled(healthOn)
                     Text("Sleep and heart rate fill in your check-in; watch workouts log themselves.")
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
 
                 if let note {
-                    Text(note).font(.nfCaption).foregroundStyle(.inkMuted)
+                    Text(note).nfFont(.caption).foregroundStyle(.inkMuted)
                 }
                 Text("All of this can be changed later in Settings.")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .padding(.top, 8)
             }

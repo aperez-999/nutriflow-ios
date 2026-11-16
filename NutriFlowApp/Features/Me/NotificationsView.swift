@@ -10,7 +10,7 @@ struct NotificationsView: View {
             VStack(alignment: .leading, spacing: Space.section) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
                 Text("Reminders come from your phone, not a server, and stop on days they have nothing to say.")
-                    .font(.nfBody)
+                    .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 0) {
@@ -19,9 +19,7 @@ struct NotificationsView: View {
                         if reminder != Reminder.allCases.last { RowDivider() }
                     }
                 }
-                .padding(.horizontal, 16)
-                .background(.surface, in: .rect(cornerRadius: Radius.panel))
-                .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(.border))
+                .rowGroup()
             }
             .screenPadding()
         }
@@ -56,10 +54,10 @@ private struct ReminderRow: View {
             Toggle(isOn: Binding(get: { isOn }, set: set)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(reminder.title)
-                        .font(.nfHeadline)
+                        .nfFont(.headline)
                         .foregroundStyle(.ink)
                     Text(reminder.detail)
-                        .font(.nfCaption)
+                        .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
             }
@@ -67,7 +65,7 @@ private struct ReminderRow: View {
             .accessibilityIdentifier("reminder-\(reminder.rawValue)")
             if isOn {
                 DatePicker(reminder == .weekly ? "Sundays at" : "At", selection: time, displayedComponents: .hourAndMinute)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .tint(.ink)
                     .transition(.nfArrive)
             }

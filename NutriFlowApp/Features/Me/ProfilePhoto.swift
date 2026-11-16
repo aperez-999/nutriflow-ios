@@ -23,7 +23,7 @@ struct ProfilePhoto: View {
                     .scaledToFill()
             } else {
                 Text(initials)
-                    .font(.custom("BigShoulders-ExtraBold", size: size * 0.4, relativeTo: .title))
+                    .nfFont(.number(size * 0.4, relativeTo: .title))
                     .foregroundStyle(.onInk)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(.ink)

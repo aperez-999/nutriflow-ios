@@ -1,30 +1,33 @@
 import SwiftUI
 
-/// Corner radii from DESIGN.md: 6 on controls, 10 on panels.
-/// The spacing every screen uses, so pages feel the same and never crowd as they grow.
+/// The spacing every screen uses, so pages feel the same and never crowd as they grow. The
+/// app is roomier than the website: a phone shows one thing at a time, so sections get air.
 enum Space {
     /// From the screen's edges.
-    static let page: CGFloat = 20
+    static let page: CGFloat = 24
     /// Between the sections of a screen.
-    static let section: CGFloat = 24
+    static let section: CGFloat = 40
     /// Between things inside a section or a form.
-    static let group: CGFloat = 16
+    static let group: CGFloat = 20
+    /// Inside a panel, from its edges.
+    static let inset: CGFloat = 20
     /// Below the last section, so it scrolls clear of the floating tab bar.
-    static let end: CGFloat = 48
+    static let end: CGFloat = 56
 }
 
 extension View {
     /// The edges every scrolling screen has: the sides, a little air at the top, room at the end.
     func screenPadding() -> some View {
         padding(.horizontal, Space.page)
-            .padding(.top, 8)
+            .padding(.top, 12)
             .padding(.bottom, Space.end)
     }
 }
 
+/// Corner radii: softer than the website's 6 and 10, which read as boxy at phone size.
 enum Radius {
-    static let control: CGFloat = 6
-    static let panel: CGFloat = 10
+    static let control: CGFloat = 12
+    static let panel: CGFloat = 18
 }
 
 /// The one primary action on a screen: ink fill (black in light mode, near-white in dark).
@@ -33,7 +36,7 @@ struct InkButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.nfHeadline)
+            .nfFont(.headline)
             .foregroundStyle(.onInk)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(.ink, in: .rect(cornerRadius: Radius.control))
@@ -48,7 +51,7 @@ struct InkButtonStyle: ButtonStyle {
 struct OutlineButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.nfHeadline)
+            .nfFont(.headline)
             .foregroundStyle(.ink)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(configuration.isPressed ? Color.surfaceMuted : Color.surface, in: .rect(cornerRadius: Radius.control))
@@ -68,13 +71,34 @@ struct PressableStyle: ButtonStyle {
 }
 
 extension View {
-    /// A panel: surface fill, 1px border, no shadow.
-    func panel(padding: CGFloat = 16) -> some View {
+    /// A panel: surface fill on the canvas, no shadow, and an outline only if Settings asks
+    /// for one, so a screen reads as a few calm shapes rather than a stack of boxes.
+    func panel(padding: CGFloat = Space.inset) -> some View {
         self
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.surface, in: .rect(cornerRadius: Radius.panel))
-            .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(.border))
+            .modifier(Card())
+    }
+
+    /// Rows in a panel, as in Settings: the rows keep their own height, separated by `RowDivider`.
+    func rowGroup() -> some View {
+        padding(.horizontal, Space.inset)
+            .modifier(Card())
+    }
+}
+
+/// The surface behind a panel or a group of rows, in the card style chosen in Settings.
+private struct Card: ViewModifier {
+    @AppStorage(CardStyle.storageKey) private var style = CardStyle.soft
+
+    func body(content: Content) -> some View {
+        content
+            .background(.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+            .overlay {
+                if style == .outlined {
+                    RoundedRectangle(cornerRadius: Radius.panel, style: .continuous).strokeBorder(.border)
+                }
+            }
     }
 }
 
@@ -89,10 +113,10 @@ struct FormField<Field: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(.ink)
             field
-                .font(.nfBody)
+                .nfFont(.body)
                 .foregroundStyle(.ink)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 48)
@@ -103,7 +127,7 @@ struct FormField<Field: View>: View {
                 )
             if let message = error ?? hint {
                 Text(message)
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(error != nil ? Color.danger : Color.inkMuted)
                     .transition(.nfArrive)
             }
@@ -150,9 +174,9 @@ struct ErrorNote: View {
 
     var body: some View {
         Label(message, systemImage: "exclamationmark.circle")
-            .font(.nfLabel)
+            .nfFont(.label)
             .foregroundStyle(.danger)
-            .panel(padding: 12)
+            .panel(padding: 16)
             .transition(.nfArrive)
     }
 }
@@ -162,7 +186,7 @@ extension View {
     func errorFeedback(_ message: String?) -> some View {
         self
             .animation(.nfBase, value: message)
-            .sensoryFeedback(.error, trigger: message) { _, new in new != nil }
+            .haptic(.error, trigger: message) { _, new in new != nil }
     }
 }
 

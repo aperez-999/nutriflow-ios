@@ -129,30 +129,30 @@ private struct SuggestedTargets: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Suggested targets")
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(Flow.fuel.text)
             Text("\(suggestion.calories.formatted()) kcal and \(suggestion.protein) g protein")
-                .font(.nfHeadline)
+                .nfFont(.headline)
                 .foregroundStyle(.ink)
                 .contentTransition(.numericText(value: Double(suggestion.calories)))
             Text(suggestion.explanation)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Text("Now: \(current.dailyCalories.formatted()) kcal, \(current.dailyProtein) g")
-                    .font(.nfCaption)
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                 Spacer()
                 Button("Use these", action: onUse)
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(Flow.fuel.text)
                     .disabled(suggestion.calories == current.dailyCalories && suggestion.protein == current.dailyProtein)
                     .accessibilityIdentifier("useSuggestedTargets")
             }
         }
-        .padding(14)
-        .background(Flow.fuel.subtle, in: .rect(cornerRadius: Radius.panel))
+        .padding(Space.inset)
+        .background(Flow.fuel.subtle, in: .rect(cornerRadius: Radius.panel, style: .continuous))
         .animation(.nfBase, value: suggestion)
     }
 }

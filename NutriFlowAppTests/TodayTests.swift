@@ -67,13 +67,18 @@ struct DaySummaryTests {
         #expect(summary.weeklyWorkouts == 2)
     }
 
-    @Test func theNextStepIsCheckInThenMealThenWorkout() {
+    @Test func theNextStepIsCheckInThenMealThenWorkoutThenMeals() {
         let today = DayKey(now, calendar: newYork)
         let checkIn = CheckIn.starting(on: today)
+        let breakfast = meal("2026-10-27T16:00:00.000Z")
         #expect(DaySummary(meals: [], workouts: [], checkIns: [], goals: goals, now: now, calendar: newYork).nextStep == .checkIn)
         #expect(DaySummary(meals: [], workouts: [], checkIns: [checkIn], goals: goals, now: now, calendar: newYork).nextStep == .meal)
-        #expect(DaySummary(meals: [meal("2026-10-27T16:00:00.000Z")], workouts: [], checkIns: [checkIn],
-                           goals: goals, now: now, calendar: newYork).nextStep == .workout)
+        let fed = DaySummary(meals: [breakfast], workouts: [], checkIns: [checkIn], goals: goals, now: now, calendar: newYork)
+        // A workout next, unless the verdict says recover.
+        #expect(fed.nextStep == (fed.readiness.level == .low ? .meal : .workout))
+        // Trained today: back to meals for the rest of the day.
+        #expect(DaySummary(meals: [breakfast], workouts: [workout("2026-10-27T12:00:00.000Z")], checkIns: [checkIn],
+                           goals: goals, now: now, calendar: newYork).nextStep == .meal)
     }
 
     @Test func yesterdaysCheckInIsNotToday() {

@@ -15,7 +15,7 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: store.user == nil)
-        .sensoryFeedback(.success, trigger: store.user?.id) { _, new in new != nil }
+        .haptic(.success, trigger: store.user?.id) { _, new in new != nil }
     }
 }
 
@@ -44,6 +44,13 @@ private struct SignedInView: View {
         _library = State(initialValue: library)
         _coach = State(initialValue: CoachStore(session: session, library: library, cache: cache))
         _welcoming = State(initialValue: Onboarding.needsWelcome(user.id))
+        let start = UserDefaults.standard.string(forKey: StartTab.storageKey).flatMap(StartTab.init) ?? .today
+        let tab: Tab = switch start {
+        case .today: .today
+        case .fuel: .fuel
+        case .coach: .coach
+        }
+        _tab = State(initialValue: tab)
     }
 
     var body: some View {
@@ -68,7 +75,7 @@ private struct SignedInView: View {
         .environment(today)
         .environment(library)
         .environment(coach)
-        .sensoryFeedback(.selection, trigger: tab)
+        .haptic(.selection, trigger: tab)
         .overlay(alignment: .bottom) {
             if let tabTour {
                 TabTourCard(stop: tabTour) {

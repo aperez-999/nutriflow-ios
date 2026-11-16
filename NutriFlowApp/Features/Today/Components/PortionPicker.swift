@@ -25,7 +25,7 @@ struct PortionPicker: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Amount")
-                    .font(.nfLabel)
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
                 Spacer()
                 unitMenu
@@ -36,13 +36,13 @@ struct PortionPicker: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         quantityField
                         Text(unitWords)
-                            .font(.nfBody)
+                            .nfFont(.body)
                             .foregroundStyle(.ink)
                             .lineLimit(2)
                     }
                     if let equivalent = portions.equivalent(of: portion) {
                         Text(equivalent)
-                            .font(.nfCaption)
+                            .nfFont(.caption)
                             .foregroundStyle(.inkMuted)
                     }
                 }
@@ -57,7 +57,7 @@ struct PortionPicker: View {
             }
         }
         .animation(.nfFast, value: portion)
-        .sensoryFeedback(.selection, trigger: portion) { _, _ in !isTyping }
+        .haptic(.selection, trigger: portion) { _, _ in !isTyping }
         .onAppear { text = portion.quantity.fieldText }
         .onChange(of: portion) { if !isTyping { text = portion.quantity.fieldText } }
         .onChange(of: text) {
@@ -74,12 +74,12 @@ struct PortionPicker: View {
     /// The number, as wide as its digits so the unit sits right after it.
     private var quantityField: some View {
         Text(text.isEmpty ? "0" : text)
-            .font(.nfFigure)
+            .nfFont(.figure)
             .monospacedDigit()
             .hidden()
             .overlay(alignment: .leading) {
                 TextField("Amount", text: $text)
-                    .font(.nfFigure)
+                    .nfFont(.figure)
                     .foregroundStyle(.ink)
                     .monospacedDigit()
                     .keyboardType(.decimalPad)
@@ -114,7 +114,7 @@ struct PortionPicker: View {
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption2.weight(.semibold))
             }
-            .font(.nfLabel)
+            .nfFont(.label)
             .foregroundStyle(.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
@@ -150,12 +150,12 @@ private struct SuggestionRow: View {
                 .font(.footnote)
                 .foregroundStyle(Flow.fuel.solid)
             Text(text)
-                .font(.nfCaption)
+                .nfFont(.caption)
                 .foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button("Use", action: onUse)
-                .font(.nfLabel)
+                .nfFont(.label)
                 .foregroundStyle(Flow.fuel.text)
                 .accessibilityIdentifier("useSuggestion")
         }
