@@ -15,7 +15,7 @@ struct GoalsSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Training goal", detail: "How many sessions a week Today counts toward.") {
+        SheetScaffold(title: "Training goal", detail: nil) {
             VStack(alignment: .leading, spacing: 16) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)

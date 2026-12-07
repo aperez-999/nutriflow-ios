@@ -14,6 +14,10 @@ extension APIClient {
         try await send("POST", "api/diets", body: meal, token: token)
     }
 
+    func updateMeal(id: String, change: MealChange, token: String) async throws -> Meal {
+        try await send("PUT", "api/diets/\(id)", body: change, token: token)
+    }
+
     func deleteMeal(id: String, token: String) async throws {
         let _: EmptyResponse = try await send("DELETE", "api/diets/\(id)", token: token)
     }

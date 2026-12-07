@@ -17,6 +17,7 @@ struct MeView: View {
     @State private var sheet: Sheet?
     @State private var showingSettings = false
     @State private var showingMemory = false
+    @State private var showingSavedMeals = false
     @State private var choosingPhoto = false
     @State private var photoItem: PhotosPickerItem?
     @State private var isSavingPhoto = false
@@ -49,6 +50,11 @@ struct MeView: View {
                         SettingsRow(title: "Meals", systemImage: "list.bullet", detail: user.meals.joined(separator: ", ")) { sheet = .meals }
                             .accessibilityIdentifier("mealsSetting")
                         RowDivider()
+                        SettingsRow(title: "Saved meals", systemImage: "bookmark",
+                                    detail: user.savedMeals.isEmpty ? "Foods you eat together, in one tap"
+                                        : "\(user.savedMeals.count) saved") { showingSavedMeals = true }
+                            .accessibilityIdentifier("savedMealsSetting")
+                        RowDivider()
                         SettingsRow(title: "Your body", systemImage: "ruler", detail: bodyDetail) { sheet = .body }
                     }
 
@@ -77,6 +83,7 @@ struct MeView: View {
             }
             .navigationDestination(isPresented: $showingSettings) { SettingsView(user: user) }
             .navigationDestination(isPresented: $showingMemory) { CoachMemoryView() }
+            .navigationDestination(isPresented: $showingSavedMeals) { SavedMealsView() }
             .sheet(item: $sheet) { sheet in
                 switch sheet {
                 case .targets:

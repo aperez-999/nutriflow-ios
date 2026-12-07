@@ -16,7 +16,7 @@ final class PreferencesUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
         app.buttons["Check in"].tap()
-        XCTAssertTrue(app.staticTexts["With this check-in"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["planSession"].waitForExistence(timeout: 5))
         attach(app, "Check-in")
         app.buttons["saveCheckIn"].tap()
         XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
@@ -75,10 +75,4 @@ final class PreferencesUITests: XCTestCase {
         XCTAssertTrue(again.buttons["Sunday"].isSelected)
     }
 
-    @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
 }

@@ -43,7 +43,7 @@ final class PortionsUITests: XCTestCase {
         let amount = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"^\d+(\.\d)? (g|oz), \d+ kcal$"#)).firstMatch
         XCTAssertTrue(amount.exists, "An item's amount reads plainly")
         app.buttons["useEstimate"].tap()
-        XCTAssertTrue(app.text(containing: "Estimated from your description").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "An estimate.").waitForExistence(timeout: 5))
         app.buttons["editNumbers"].tap()
         let calories = app.textFields["calories"].value as? String ?? ""
         XCTAssertGreaterThan(Int(calories) ?? 0, 100, "The totals filled the form")

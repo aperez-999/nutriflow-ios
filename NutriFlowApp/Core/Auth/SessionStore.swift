@@ -96,6 +96,10 @@ final class SessionStore {
         update(try await authorized { try await $0.updateMeals(meals, token: $1) })
     }
 
+    func updateSavedMeals(_ savedMeals: [SavedMeal]) async throws {
+        update(try await authorized { try await $0.updateSavedMeals(savedMeals, token: $1) })
+    }
+
     func updateBody(_ body: User.Body) async throws {
         update(try await authorized { try await $0.updateBody(body, token: $1) })
     }

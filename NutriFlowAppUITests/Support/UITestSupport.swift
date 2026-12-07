@@ -118,3 +118,13 @@ func uniqueAccount(_ name: String) -> (name: String, email: String) {
     let suffix = UUID().uuidString.prefix(6).lowercased()
     return ("\(name) \(suffix)", "ios-\(suffix)@example.com")
 }
+
+extension XCTestCase {
+    /// A screenshot kept with the results, to look at the screen after a run.
+    @MainActor func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

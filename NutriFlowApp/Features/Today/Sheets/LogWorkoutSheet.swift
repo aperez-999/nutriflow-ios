@@ -25,7 +25,7 @@ struct LogWorkoutSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Log a workout", detail: "What you did, how long and how hard.") {
+        SheetScaffold(title: "Log a workout", detail: nil) {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 8) {
                     MenuChip(label: "Type", options: Workout.Kind.allCases, selection: $type, title: \.rawValue)

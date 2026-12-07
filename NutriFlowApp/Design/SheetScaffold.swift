@@ -5,7 +5,7 @@ import SwiftUI
 struct SheetScaffold<Content: View, Action: View>: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
-    let detail: String
+    var detail: String?
     @ViewBuilder let content: Content
     @ViewBuilder let action: Action
 
@@ -20,9 +20,11 @@ struct SheetScaffold<Content: View, Action: View>: View {
                             .nfFont(.title)
                             .foregroundStyle(.ink)
                             .accessibilityAddTraits(.isHeader)
-                        Text(detail)
-                            .nfFont(.body)
-                            .foregroundStyle(.inkMuted)
+                        if let detail {
+                            Text(detail)
+                                .nfFont(.body)
+                                .foregroundStyle(.inkMuted)
+                        }
                     }
                     content
                 }

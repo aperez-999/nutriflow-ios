@@ -78,7 +78,10 @@ struct ReadinessBreakdown: Equatable {
     }
 
     private static func feeling(_ checkIn: CheckIn) -> String {
-        let felt = "Slept \(checkIn.sleepHours.fieldText) h, energy \(checkIn.energy) of 5, soreness \(checkIn.soreness) of 5."
+        // In the words the check-in asked them; older check-ins kept soreness as a number.
+        let sore = checkIn.soreAreas.map { $0.isEmpty ? "nothing sore" : "sore " + $0.map(\.rawValue).joined(separator: ", ") }
+            ?? "soreness \(checkIn.soreness) of 5"
+        let felt = "Slept \(checkIn.sleepHours.fieldText) h, energy \(EnergyChoice(rating: checkIn.energy).spoken), \(sore)."
         let heart = HealthSignals(hrvChange: checkIn.hrvChange, restingHrChange: checkIn.restingHrChange).summary
         return [felt, heart].compactMap { $0 }.joined(separator: " ")
     }

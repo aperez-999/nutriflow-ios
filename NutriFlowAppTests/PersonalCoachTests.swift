@@ -99,7 +99,7 @@ struct ReadinessBreakdownTests {
         #expect(breakdown.fromLogs[0].explanation == "Last session 6 h ago.")
         #expect(breakdown.fromLogs[1].explanation == "1 meal today. Lately about 700 kcal and 40 g protein a day.")
         #expect(breakdown.fromLogs[2].explanation == "1 workout in 7 days. Logged 1 day in a row.")
-        #expect(body.explanation == "Slept 7.5 h, energy 4 of 5, soreness 2 of 5. HRV 18% under your usual.")
+        #expect(body.explanation == "Slept 7.5 h, energy high, soreness 2 of 5. HRV 18% under your usual.")
         #expect(breakdown.blend == "Your logs count for 65% of the score and your check-in for 35%.")
     }
 

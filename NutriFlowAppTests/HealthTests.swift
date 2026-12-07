@@ -79,7 +79,7 @@ struct HealthSignalsTests {
 
     @Test func aHandTypedCheckInSendsNoHeartNumbers() throws {
         let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(CheckIn.starting(on: today).body)) as? [String: Any]
-        #expect(body?.keys.sorted() == ["energy", "sleepHours", "soreness", "waterCups"])
+        #expect(body?.keys.sorted() == ["energy", "minutesAvailable", "sleepHours", "soreAreas", "soreness", "waterCups"])
     }
 }
 

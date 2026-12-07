@@ -14,6 +14,7 @@ struct TodayView: View {
     let user: User
 
     @State private var sheet: Sheet?
+    @State private var editingMeal: Meal?
     @State private var tourStop: TourStop?
     @AppStorage private var welcomed: Bool
     @AppStorage private var toured: Bool
@@ -76,6 +77,9 @@ struct TodayView: View {
                     .ignoresSafeArea(edges: .top)
                     .frame(height: 0)
             }
+            .sheet(item: $editingMeal) { meal in
+                EditMealSheet(meal: meal) { try await store.update(meal, with: $0); savedCount += 1 }
+            }
             .sheet(item: $sheet) { sheet in
                 sheetView(sheet, summary: summary)
             }
@@ -108,7 +112,7 @@ struct TodayView: View {
                     .minimumScaleFactor(0.6)
                     .contentTransition(.opacity)
                     .accessibilityAddTraits(.isHeader)
-                Text(summary.readiness.shortRecommendation)
+                Text(store.dayPlan(goals: user.goals)?.sentence ?? summary.readiness.shortRecommendation)
                     .nfFont(.body)
                     .foregroundStyle(.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -163,8 +167,16 @@ struct TodayView: View {
 
             Menu {
                 Button("Log meal", systemImage: Flow.fuel.icon) { foodEntry = .form(nil) }
-                Button("Log workout", systemImage: Flow.train.icon) { sheet = .workout }
+                Button("Meal photo", systemImage: "camera") { foodEntry = .photo }
                 Button("Scan a barcode", systemImage: "barcode.viewfinder") { foodEntry = .scanner }
+                if !user.savedMeals.isEmpty {
+                    Menu("Saved meals", systemImage: "bookmark") {
+                        ForEach(user.savedMeals) { saved in
+                            Button("\(saved.name) · \(Int(saved.total.calories.rounded())) kcal") { logSaved(saved) }
+                        }
+                    }
+                }
+                Button("Log workout", systemImage: Flow.train.icon) { sheet = .workout }
                 Divider()
                 Button(summary.checkIn == nil ? "Check in" : "Edit check-in", systemImage: "checklist") { sheet = .checkIn }
             } label: {
@@ -178,6 +190,20 @@ struct TodayView: View {
             .accessibilityLabel("More ways to log")
             .accessibilityIdentifier("moreActions")
             .tourStop(.logMeal)
+        }
+    }
+
+    /// A saved meal straight into the diary, as the meal for this time of day.
+    private func logSaved(_ saved: SavedMeal) {
+        errorMessage = nil
+        let kind = Meal.Kind.forHour(Calendar.current.component(.hour, from: .now))
+        Task {
+            do {
+                try await store.log(NewMeal(saved: saved, as: kind, on: DayKey(.now)))
+                savedCount += 1
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
         }
     }
 
@@ -262,8 +288,9 @@ struct TodayView: View {
             LogRow(
                 flow: .fuel,
                 title: meal.foodName,
-                detail: "\(meal.mealType.rawValue), \(meal.protein.rounded().fieldText) g protein",
-                figure: "\(Int(meal.calories.rounded())) kcal"
+                detail: meal.mealType.rawValue,
+                figure: "\(Int(meal.calories.rounded())) kcal",
+                extra: .init(title: "Edit", systemImage: "pencil") { editingMeal = meal }
             ) { delete { try await store.delete(meal) } }
         }
     }
@@ -330,6 +357,7 @@ struct TodayView: View {
                 goals: user.goals,
                 calories: summary.calories,
                 health: store.health,
+                lastWorkout: store.lastWorkoutBeforeToday,
                 preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
                 onSave: {
                     try await store.save($0)
@@ -349,6 +377,7 @@ struct TodayView: View {
     }
 
     // MARK: Helpers
+
 
     private func readinessDetail(_ summary: DaySummary) -> String {
         summary.checkIn == nil ? "Your logs only. Check in to add how you feel." : "Your logs and today’s check-in. See why."

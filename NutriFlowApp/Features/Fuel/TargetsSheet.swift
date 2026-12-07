@@ -52,7 +52,7 @@ struct TargetsSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Fuel targets", detail: "What Fuel and Today measure your eating against.") {
+        SheetScaffold(title: "Fuel targets", detail: nil) {
             VStack(alignment: .leading, spacing: 20) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
@@ -107,7 +107,7 @@ struct TargetsSheet: View {
                             Text("Follow my verdict")
                                 .nfFont(.headline)
                                 .foregroundStyle(.ink)
-                            Text("Carbs move with the day: more to train on when you're ready to push, fewer when the day is for recovery. Protein and fat stay the same.")
+                            Text("More carbs on push days, fewer on recovery days.")
                                 .nfFont(.caption)
                                 .foregroundStyle(.inkMuted)
                                 .fixedSize(horizontal: false, vertical: true)

@@ -31,7 +31,7 @@ struct MealsSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Meals", detail: "The sections of your food diary, in order. Rename them to fit your day.") {
+        SheetScaffold(title: "Meals", detail: "The sections of your food diary.") {
             VStack(alignment: .leading, spacing: Space.group) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
                 VStack(spacing: 0) {

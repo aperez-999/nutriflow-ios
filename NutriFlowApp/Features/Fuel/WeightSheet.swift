@@ -21,7 +21,7 @@ struct WeightSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Today’s weight", detail: "Morning, before breakfast, is the most even. One a day is plenty.") {
+        SheetScaffold(title: "Today’s weight", detail: "Mornings, before breakfast, are the most even.") {
             VStack(alignment: .leading, spacing: 16) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
                 NumberField(label: "Weight", unit: units == .us ? "lb" : "kg", text: $text, identifier: "weightField")

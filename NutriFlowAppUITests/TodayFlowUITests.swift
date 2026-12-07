@@ -20,10 +20,16 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Recovery day."].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Nothing logged yet today."].exists)
 
-        // Check in with the defaults; the sheet previews the verdict before saving.
+        // Check in: sore legs and 30 minutes make today's plan, shown before saving.
         app.buttons["Check in"].tap()
-        XCTAssertTrue(app.staticTexts["With this check-in"].waitForExistence(timeout: 5))
+        let session = app.descendants(matching: .any)["planSession"]
+        XCTAssertTrue(session.waitForExistence(timeout: 5))
+        app.buttons["sore-legs"].tap()
+        app.buttons["30 min"].tap()
+        XCTAssertTrue(app.staticTexts["30 min upper body"].waitForExistence(timeout: 5), "Sore legs: the session is upper body")
+        XCTAssertTrue(app.text(containing: "Legs rests.").exists)
         app.buttons["saveCheckIn"].tap()
+        XCTAssertTrue(app.text(containing: "30 min upper body.").waitForExistence(timeout: 10), "Today leads with the plan")
         XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "Your logs and today’s check-in").exists)
         // With the check-in done, the one button moves on to food; the check-in is under +.
@@ -32,7 +38,7 @@ final class TodayFlowUITests: XCTestCase {
         // Why the score is what it is, part by part.
         app.buttons["readinessCard"].tap()
         XCTAssertTrue(app.text(containing: "From your logs:").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.text(containing: "Slept 7 h, energy 3 of 5").exists)
+        XCTAssertTrue(app.text(containing: "Slept 7 h, energy OK, sore legs").exists)
         app.buttons["Close"].tap()
 
         // The plan reads as one line per flow; a tap opens the rest.

@@ -93,7 +93,7 @@ struct ScanView: View {
                         Text("Point the camera at a barcode.")
                             .nfFont(.headline)
                             .foregroundStyle(.ink)
-                        Text("It scans on its own. Then you'll see how it fits today.")
+                        Text("Hold the barcode in the frame.")
                             .nfFont(.body)
                             .foregroundStyle(.inkMuted)
                     }
@@ -142,16 +142,16 @@ struct ScanView: View {
     // MARK: Typing
 
     private var typingView: some View {
-        SheetScaffold(title: "Type the barcode", detail: "The digits under the bars, usually 12 or 13 of them.") {
+        SheetScaffold(title: "Type the barcode", detail: "The digits under the bars.") {
             VStack(alignment: .leading, spacing: 16) {
                 switch camera {
                 case .unsupported:
-                    Text("This device can't scan with the camera, so type the number instead.")
+                    Text("No camera here. Type the number instead.")
                         .nfFont(.body)
                         .foregroundStyle(.inkMuted)
                 case .denied:
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Camera access is off for NutriFlow. Turn it on in Settings to scan, or type the number.")
+                        Text("Camera access is off. Turn it on in Settings, or type the number.")
                             .nfFont(.body)
                             .foregroundStyle(.inkMuted)
                         Button("Open Settings") {

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The morning check-in: two questions, energy and soreness, with sleep under them. With Apple
-/// Health, sleep and the heart numbers are already filled in, so checking in is two taps.
-/// Water and weight wait under More. The top shows the verdict the answers make, live.
+/// The morning check-in: energy, where it's sore and the time there is, with sleep under them
+/// (filled in by Apple Health when connected). The top shows today's plan the answers make,
+/// live: a session that fits, and what changes on the plate. Water and weight wait under More.
 struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     let isUpdate: Bool
@@ -10,6 +10,8 @@ struct CheckInSheet: View {
     /// Calories eaten so far today, for the plan.
     var calories: Double = 0
     var health: HealthReading?
+    /// The last workout's name, so a day with nothing sore turns to what wasn't trained.
+    var lastWorkout: String?
     /// The readiness today would have with this check-in.
     let preview: (CheckIn) -> Readiness
     let onSave: (CheckIn) async throws -> Void
@@ -30,6 +32,7 @@ struct CheckInSheet: View {
     @State private var showsMore: Bool
 
     init(checkIn: CheckIn, isUpdate: Bool, goals: User.Goals, calories: Double = 0, health: HealthReading? = nil,
+         lastWorkout: String? = nil,
          preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void,
          savedWeightKg: Double? = nil, onSaveWeight: ((Double, Bool) async throws -> Void)? = nil) {
         _draft = State(initialValue: checkIn)
@@ -37,31 +40,37 @@ struct CheckInSheet: View {
         self.goals = goals
         self.calories = calories
         self.health = health
+        self.lastWorkout = lastWorkout
         self.savedWeightKg = savedWeightKg
         self.onSaveWeight = onSaveWeight
         let units = UnitSystem.current
         _weightText = State(initialValue: savedWeightKg.map { WeightUnit.typed(fromKilograms: $0, system: units).fieldText } ?? "")
         // Open when a weight is already in it.
         _showsMore = State(initialValue: savedWeightKg != nil)
+        // Older check-ins said soreness as a number; asked again, they start from nothing sore.
+        if checkIn.soreAreas == nil {
+            _draft = State(initialValue: { var draft = checkIn; draft.soreAreas = []; draft.soreness = CheckIn.soreness(for: []); return draft }())
+        }
         self.preview = preview
         self.onSave = onSave
     }
 
     var body: some View {
         let readiness = preview(draft)
-        SheetScaffold(title: isUpdate ? "Your check-in" : "Check in", detail: "Two quick questions. Your day adjusts to them.") {
+        SheetScaffold(title: isUpdate ? "Your check-in" : "Check in", detail: nil) {
             VStack(alignment: .leading, spacing: 28) {
-                VerdictPreview(readiness: readiness,
-                               plan: DaySummary.plan(readiness: readiness, calories: calories, calorieGoal: Double(goals.dailyCalories)),
-                               carbs: FuelTargets.today(goals: goals, level: readiness.level).carbs,
-                               usualCarbs: FuelTargets(goals: goals).carbs)
+                PlanPreview(readiness: readiness,
+                            plan: DayPlan.make(checkIn: draft, level: readiness.level, goals: goals, lastWorkout: lastWorkout))
 
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
 
-                ChoiceBar(rating: "Energy", selection: $draft.energy, flow: .recover, low: "drained", high: "charged")
-                ChoiceBar(rating: "Soreness", selection: $draft.soreness, flow: .recover, low: "none", high: "very sore")
+                ChoiceBar(label: "Energy", options: EnergyChoice.allCases, selection: energy, flow: .recover)
+                    .accessibilityIdentifier("checkInEnergy")
+                soreAreas
+                ChoiceBar(label: "Time to train", options: TrainingTime.allCases, selection: time, title: \.title, flow: .recover)
+                    .accessibilityIdentifier("checkInTime")
 
                 sleep
 
@@ -80,6 +89,43 @@ struct CheckInSheet: View {
             .accessibilityIdentifier("saveCheckIn")
             .disabled(isSaving)
         }
+    }
+
+    private var energy: Binding<EnergyChoice> {
+        Binding { EnergyChoice(rating: draft.energy) } set: { draft.energy = $0.rating }
+    }
+
+    private var time: Binding<TrainingTime> {
+        Binding { TrainingTime(minutes: draft.minutesAvailable) } set: { draft.minutesAvailable = $0.rawValue }
+    }
+
+    /// Where it's sore: tap any that are; None clears them.
+    private var soreAreas: some View {
+        let sore = Set(draft.soreAreas ?? [])
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Sore")
+                .nfFont(.label)
+                .foregroundStyle(.ink)
+            FlowLayout(spacing: 8) {
+                ForEach(BodyArea.allCases) { area in
+                    AreaChip(title: area.title, isOn: sore.contains(area)) {
+                        var next = sore
+                        if next.contains(area) { next.remove(area) } else { next.insert(area) }
+                        setSore(next)
+                    }
+                    .accessibilityIdentifier("sore-\(area.rawValue)")
+                }
+                AreaChip(title: "None", isOn: sore.isEmpty) { setSore([]) }
+                    .accessibilityIdentifier("sore-none")
+            }
+        }
+        .haptic(.selection, trigger: draft.soreAreas)
+    }
+
+    private func setSore(_ areas: Set<BodyArea>) {
+        let ordered = BodyArea.allCases.filter(areas.contains)
+        draft.soreAreas = ordered
+        draft.soreness = CheckIn.soreness(for: ordered)
     }
 
     /// Last night's sleep: Health's reading as a line, or a slider.
@@ -261,41 +307,59 @@ private struct MeasuredNote: View {
 
 /// What this check-in does to today, live: the verdict and score, and in one line what it means
 /// for training and carbs.
-private struct VerdictPreview: View {
+private struct PlanPreview: View {
     let readiness: Readiness
-    let plan: DaySummary.Plan
-    let carbs: Int
-    let usualCarbs: Int
-
-    private var carbsLine: String {
-        let change = carbs - usualCarbs
-        if change > 0 { return "\(carbs) g carbs (+\(change))" }
-        if change < 0 { return "\(carbs) g carbs (−\(-change))" }
-        return "\(carbs) g carbs"
-    }
+    let plan: DayPlan
 
     var body: some View {
-        HStack(spacing: 16) {
-            ScoreRing(score: readiness.score, size: 56)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("With this check-in")
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                ScoreRing(score: readiness.score, size: 28)
+                Text("Readiness \(readiness.score) · \(readiness.level.verdict)")
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
-                Text("\(readiness.level.verdict).")
-                    .nfFont(.title)
-                    .foregroundStyle(readiness.level.flow.text)
-                    .contentTransition(.opacity)
-                    .id(readiness.level)
-                    .transition(.nfArrive)
-                Text("\(plan.workoutIntensity) training · \(carbsLine)")
-                    .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .contentTransition(.opacity)
-                    .accessibilityIdentifier("checkInEffects")
+                    .contentTransition(.numericText(value: Double(readiness.score)))
             }
-            Spacer(minLength: 0)
+            Text(plan.session)
+                .nfFont(.title)
+                .foregroundStyle(readiness.level.flow.text)
+                .contentTransition(.opacity)
+                .accessibilityIdentifier("planSession")
+            Text(plan.detail)
+                .nfFont(.label)
+                .foregroundStyle(.ink)
+                .contentTransition(.opacity)
+            if let fuel = plan.fuel {
+                Text(fuel)
+                    .nfFont(.caption)
+                    .foregroundStyle(Flow.fuel.text)
+                    .transition(.opacity)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .animation(.nfBase, value: readiness.level)
+        .accessibilityIdentifier("checkInEffects")
+        .animation(.nfBase, value: plan)
+    }
+}
+
+/// One area in the soreness list, on or off.
+private struct AreaChip: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .nfFont(.label)
+                .foregroundStyle(isOn ? Flow.recover.text : .ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 40)
+                .background(isOn ? Flow.recover.subtle : Color.surface, in: .capsule)
+                .overlay(Capsule().strokeBorder(isOn ? Flow.recover.solid.opacity(0.4) : Color.border))
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
     }
 }

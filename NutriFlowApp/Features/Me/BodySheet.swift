@@ -38,7 +38,7 @@ struct BodySheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Your body", detail: "Optional. Only used to suggest your targets.") {
+        SheetScaffold(title: "Your body", detail: "Optional. Used to suggest your targets.") {
             VStack(alignment: .leading, spacing: 16) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
 

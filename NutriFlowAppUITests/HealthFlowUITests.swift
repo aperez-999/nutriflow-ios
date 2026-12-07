@@ -30,7 +30,7 @@ final class HealthFlowUITests: XCTestCase {
             // Health's own sheet ends with Allow, below the list of types.
             app.scrollTo(app.buttons["UIA.Health.Allow.Button"]).tap()
         }
-        XCTAssertTrue(app.text(containing: "NutriFlow only reads").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "Read-only").waitForExistence(timeout: 10))
 
         // The run the "watch" recorded is on Today without being typed in.
         app.tabBars.buttons["Today"].tap()
@@ -49,8 +49,8 @@ final class HealthFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["7.5 h"].exists, "Sleep filled in")
         app.buttons["saveCheckIn"].tap()
 
-        // Saved with the heart numbers, which now lead the advice.
-        XCTAssertTrue(app.text(containing: "Your HRV is 2").waitForExistence(timeout: 10))
+        // Saved with the heart numbers, which the score explains.
+        XCTAssertTrue(app.buttons["readinessCard"].waitForExistence(timeout: 10))
         app.buttons["readinessCard"].tap()
         XCTAssertTrue(app.text(containing: "Slept 7.5 h").waitForExistence(timeout: 5))
         XCTAssertTrue(app.text(containing: "% under your usual").exists)

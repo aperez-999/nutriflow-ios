@@ -82,9 +82,10 @@ enum CoachAction {
         !isTrainingPlanRequest(prompt) && prompt.localizedCaseInsensitiveContains("meal plan")
     }
 
-    /// At most four, one per distinct label.
-    static func chips(from suggestions: [String]?) -> [String] {
-        var seen = Set<String>()
-        return (suggestions ?? []).filter { seen.insert(label(for: $0).lowercased()).inserted }.prefix(4).map { $0 }
+    /// At most four, one per distinct label, leaving out any already asked in the conversation.
+    static func chips(from suggestions: [String]?, asked: [String] = []) -> [String] {
+        let key = { (text: String) in label(for: text).lowercased().trimmingCharacters(in: .punctuationCharacters.union(.whitespaces)) }
+        var seen = Set(asked.map(key))
+        return (suggestions ?? []).filter { seen.insert(key($0)).inserted }.prefix(4).map { $0 }
     }
 }

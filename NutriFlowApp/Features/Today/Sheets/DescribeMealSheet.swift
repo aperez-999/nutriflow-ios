@@ -57,8 +57,7 @@ struct DescribeMealSheet: View {
 
     var body: some View {
         SheetScaffold(title: mode == .photo ? "Photo of your meal" : "Describe it",
-                      detail: mode == .photo ? "Show what you're eating. You get an estimate to check."
-                                             : "Say what you ate in your own words. You get an estimate to check.") {
+                      detail: "You check the estimate before it’s logged.") {
             VStack(alignment: .leading, spacing: 20) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
 

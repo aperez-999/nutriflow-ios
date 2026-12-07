@@ -70,7 +70,7 @@ struct PlanDetailView: View {
         .confirmationDialog("Delete this plan?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete plan", role: .destructive) { delete(plan) }
         } message: {
-            Text("It goes from the website too. Sessions and meals you logged stay in your log.")
+            Text("Also removed on the website. Your logs stay.")
         }
     }
 

@@ -37,6 +37,7 @@ private struct FoodLoggingModifier: ViewModifier {
         content
             .sheet(item: formRequest, onDismiss: openNext) { request in
                 LogMealSheet(
+                    savedMeals: user.savedMeals,
                     initialKind: request.kind,
                     initialDay: request.day,
                     usualFoods: UsualFoods.from(store.meals),

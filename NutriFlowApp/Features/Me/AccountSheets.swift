@@ -21,7 +21,7 @@ struct ProfileSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Name and email", detail: "Your coach calls you by this name. You log in with the email.") {
+        SheetScaffold(title: "Name and email", detail: nil) {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
                 FormField(label: "Name") {
@@ -156,7 +156,7 @@ struct DeleteAccountSheet: View {
         SheetScaffold(title: "Delete account", detail: "This can’t be undone.") {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
-                Text("Your account and everything in it go: meals, workouts, check-ins, plans and conversations, on the website too. Download your data first if you want a copy.")
+                Text("Everything goes, on the website too. Download your data first if you want a copy.")
                     .nfFont(.body)
                     .foregroundStyle(.ink)
                     .fixedSize(horizontal: false, vertical: true)

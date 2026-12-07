@@ -28,7 +28,8 @@ final class FuelAndMeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Pasta bake"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "food 700").exists, "The diary summary counts it")
 
-        app.buttons["More for Pasta bake"].tap()
+        // A food's actions are a long press away.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pasta bake'")).firstMatch.press(forDuration: 1)
         app.buttons["Log again today"].tap()
         app.buttons["jumpToToday"].tap()
         XCTAssertTrue(app.staticTexts["Pasta bake"].waitForExistence(timeout: 10))

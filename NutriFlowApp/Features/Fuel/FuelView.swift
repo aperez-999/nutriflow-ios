@@ -10,7 +10,12 @@ struct FuelView: View {
     @State private var selectedDay: DayKey?
     @State private var foodEntry: FoodEntry?
     @State private var editingTargets = false
+    /// "Save as a meal" on a meal in the diary, with its foods.
+    @State private var savingMeal: SavedMealDraft?
     @State private var loggingWeight = false
+    @State private var editing: Meal?
+    /// Select mode: the ids of the ticked foods, or nil when not selecting.
+    @State private var selection: Set<String>?
     @AppStorage(FuelNutrient.storageKey) private var nutrients = FuelNutrient.standardValue
     @State private var savedCount = 0
     @State private var errorMessage: String?
@@ -70,7 +75,26 @@ struct FuelView: View {
                     Button("Scan a barcode", systemImage: "barcode.viewfinder") { foodEntry = .scanner }
                         .tint(.ink)
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !fuel.meals.isEmpty || selection != nil {
+                        Button(selection == nil ? "Select" : "Done") {
+                            withAnimation(.nfBase) { selection = selection == nil ? [] : nil }
+                        }
+                        .tint(.ink)
+                        .accessibilityIdentifier("selectFoods")
+                    }
+                }
             }
+            .safeAreaInset(edge: .bottom) {
+                if let selection {
+                    SelectionBar(count: selection.count,
+                                 onMove: { kind in move(chosen(in: fuel), to: kind); self.selection = nil },
+                                 onSave: { saveAsMeal(chosen(in: fuel), name: "My meal"); self.selection = nil },
+                                 onDelete: { delete(chosen(in: fuel)); self.selection = nil })
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .onChange(of: day) { selection = nil }
             .navigationDestination(for: FuelRoute.self) { route in
                 switch route {
                 case .weight: WeightTimelineView(user: user)
@@ -84,6 +108,12 @@ struct FuelView: View {
                 TargetsSheet(goals: user.goals) { try await store.updateGoals($0); savedCount += 1 }
             }
             .foodLogging($foodEntry, user: user) { savedCount += 1 }
+            .sheet(item: $editing) { meal in
+                EditMealSheet(meal: meal) { try await store.update(meal, with: $0); savedCount += 1 }
+            }
+            .sheet(item: $savingMeal) { draft in
+                SavedMealSheet(meal: nil, name: draft.name, items: draft.items)
+            }
         }
         .haptic(.success, trigger: savedCount)
         .haptic(.selection, trigger: selectedDay)
@@ -114,10 +144,16 @@ struct FuelView: View {
                 let before = dayBefore.byKind.first { $0.kind == group.kind }?.meals ?? []
                 if index > 0 { RowDivider() }
                 MealGroup(kind: group.kind, meals: group.meals,
+                          nutrients: FuelNutrient.list(nutrients),
+                          selection: selection == nil ? nil : Binding { selection ?? [] } set: { selection = $0 },
                           logAgainToday: fuel.day != today ? { logAgain($0, on: today) } : nil,
                           sameAsDayBefore: group.meals.isEmpty && !before.isEmpty ? { copy(before, to: fuel.day) } : nil,
                           dayBeforeCalories: before.reduce(0) { $0 + $1.calories },
                           onAdd: { foodEntry = .form(group.kind, on: fuel.day) },
+                          onSaveAsMeal: { saveAsMeal(group.meals, name: "My \(group.kind.rawValue.lowercased())") },
+                          onEdit: { editing = $0 },
+                          onMove: { move($0, to: $1) },
+                          onDrop: { ids in move(store.meals.filter { ids.contains($0.id) }, to: group.kind) },
                           onDelete: { delete($0) })
                     .padding(.vertical, 16)
             }
@@ -148,6 +184,38 @@ struct FuelView: View {
                     try await store.log(NewMeal(again: meal, as: meal.mealType, on: day))
                 }
                 savedCount += 1
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
+        }
+    }
+
+    /// The ticked foods, in diary order.
+    private func chosen(in fuel: FuelDay) -> [Meal] {
+        fuel.meals.filter { selection?.contains($0.id) == true }
+    }
+
+    private func saveAsMeal(_ meals: [Meal], name: String) {
+        savingMeal = SavedMealDraft(name: name, items: Array(meals.prefix(SavedMeal.maxItems)).map(SavedMeal.Item.init))
+    }
+
+    private func move(_ meals: [Meal], to kind: Meal.Kind) {
+        errorMessage = nil
+        Task {
+            do {
+                try await store.move(meals, to: kind)
+                savedCount += 1
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
+        }
+    }
+
+    private func delete(_ meals: [Meal]) {
+        errorMessage = nil
+        Task {
+            do {
+                try await store.delete(meals)
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }
@@ -257,28 +325,45 @@ private struct DayStrip: View {
 
 // MARK: - Meals
 
-/// One meal of the day, as a food diary has it: + to add, its name and totals, and its foods
-/// under a header that opens and closes.
+/// One meal of the day, as a food diary has it: + to add, its name, calories and the nutrients
+/// picked on Fuel, and its foods under a header that opens and closes. Foods can be dragged in
+/// from another meal.
 private struct MealGroup: View {
     let kind: Meal.Kind
     let meals: [Meal]
-    /// On other days, a meal can be logged again today.
+    let nutrients: [FuelNutrient]
+    /// Select mode: tapping a food ticks it instead of opening it.
+    let selection: Binding<Set<String>>?
+    /// On other days, a food can be logged again today.
     let logAgainToday: ((Meal) -> Void)?
     /// When this meal is empty and the day before had it: log the same again.
     var sameAsDayBefore: (() -> Void)?
     var dayBeforeCalories: Double = 0
     let onAdd: () -> Void
+    let onSaveAsMeal: () -> Void
+    let onEdit: (Meal) -> Void
+    let onMove: ([Meal], Meal.Kind) -> Void
+    /// Foods dropped here from another meal, by id.
+    let onDrop: ([String]) -> Void
     let onDelete: (Meal) -> Void
 
     @State private var isOpen: Bool?
+    @State private var isTargeted = false
 
     private var open: Bool { isOpen ?? !meals.isEmpty }
+    private var otherKinds: [Meal.Kind] { Meal.Kind.allCases.filter { $0 != kind } }
 
     private var total: Nutrition {
-        meals.reduce(.zero) {
+        meals.map(\.nutrition).reduce(.zero) {
             Nutrition(calories: $0.calories + $1.calories, protein: $0.protein + $1.protein,
-                      carbs: $0.carbs + $1.carbs, fats: $0.fats + $1.fats)
+                      carbs: $0.carbs + $1.carbs, fats: $0.fats + $1.fats,
+                      fiber: $0.fiber + $1.fiber, sugar: $0.sugar + $1.sugar, sodium: $0.sodium + $1.sodium)
         }
+    }
+
+    /// "P 32 g · C 40 g · F 12 g", from the nutrients picked on Fuel.
+    private var totalsLine: String {
+        nutrients.map { "\($0.short) \(Int($0.eaten(total).rounded()))\u{00A0}\($0.unit)" }.joined(separator: " · ")
     }
 
     var body: some View {
@@ -299,9 +384,14 @@ private struct MealGroup: View {
                             Text(kind.rawValue)
                                 .nfFont(.headline)
                                 .foregroundStyle(.ink)
-                            Text(meals.isEmpty ? "Nothing yet" : meals.count == 1 ? "1 item" : "\(meals.count) items")
-                                .nfFont(.caption)
-                                .foregroundStyle(.inkMuted)
+                            if !meals.isEmpty {
+                                Text(totalsLine)
+                                    .nfFont(.caption)
+                                    .foregroundStyle(.inkMuted)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                    .accessibilityIdentifier("mealTotals-\(kind.rawValue)")
+                            }
                         }
                         Spacer(minLength: 4)
                         if !meals.isEmpty {
@@ -311,24 +401,38 @@ private struct MealGroup: View {
                                 .monospacedDigit()
                                 .contentTransition(.numericText(value: total.calories))
                         }
-                        if !meals.isEmpty {
-                            Image(systemName: "chevron.down")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.inkMuted)
-                                .rotationEffect(.degrees(open ? 180 : 0))
-                        }
                     }
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .disabled(meals.isEmpty)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityHint(meals.isEmpty ? "" : open ? "Hides the foods" : "Shows the foods")
+                if !meals.isEmpty && selection == nil {
+                    Menu {
+                        Button("Save as a meal", systemImage: "bookmark", action: onSaveAsMeal)
+                        if !otherKinds.isEmpty {
+                            Menu("Move all to", systemImage: "arrow.right") {
+                                ForEach(otherKinds) { other in
+                                    Button(other.rawValue) { onMove(meals, other) }
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .foregroundStyle(.inkMuted)
+                            .frame(width: 32, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .accessibilityLabel("More for \(kind.rawValue.lowercased())")
+                    .accessibilityIdentifier("mealMenu-\(kind.rawValue)")
+                }
             }
-            if let sameAsDayBefore {
+            if let sameAsDayBefore, selection == nil {
                 sameButton(sameAsDayBefore).padding(.top, 10)
             }
             if open && !meals.isEmpty {
-                VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(meals) { meal in
                         RowDivider()
                         row(meal)
@@ -338,16 +442,68 @@ private struct MealGroup: View {
                 .transition(.nfArrive)
             }
         }
+        .padding(8)
+        .background(isTargeted ? Flow.fuel.subtle : Color.clear, in: .rect(cornerRadius: Radius.control))
+        .padding(-8)
+        .animation(.nfBase, value: isTargeted)
+        .dropDestination(for: String.self) { ids, _ in
+            let moving = ids.filter { id in !meals.contains { $0.id == id } }
+            guard !moving.isEmpty else { return false }
+            onDrop(moving)
+            return true
+        } isTargeted: { isTargeted = $0 }
     }
 
+    @ViewBuilder
     private func row(_ meal: Meal) -> some View {
-        LogRow(
-            flow: .fuel,
-            title: meal.foodName,
-            detail: meal.macroLine,
-            figure: "\(Int(meal.calories.rounded())) kcal",
-            extra: logAgainToday.map { run in .init(title: "Log again today", systemImage: "arrow.uturn.forward") { run(meal) } }
-        ) { onDelete(meal) }
+        if let selection {
+            let isOn = selection.wrappedValue.contains(meal.id)
+            Button {
+                if isOn { selection.wrappedValue.remove(meal.id) } else { selection.wrappedValue.insert(meal.id) }
+            } label: {
+                FoodLine(meal: meal) {
+                    Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(isOn ? Flow.fuel.solid : Color.borderStrong)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
+            .accessibilityIdentifier("select-\(meal.foodName)")
+        } else {
+            Button { onEdit(meal) } label: {
+                FoodLine(meal: meal) {
+                    RoundedRectangle(cornerRadius: 2).fill(Flow.fuel.solid).frame(width: 4, height: 28)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Edit")
+            .contextMenu { actions(meal) }
+            .draggable(meal.id) {
+                Text(meal.foodName)
+                    .nfFont(.label)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(.surface, in: .capsule)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func actions(_ meal: Meal) -> some View {
+        Button("Edit", systemImage: "pencil") { onEdit(meal) }
+        if !otherKinds.isEmpty {
+            Menu("Move to", systemImage: "arrow.right") {
+                ForEach(otherKinds) { other in
+                    Button(other.rawValue) { onMove([meal], other) }
+                }
+            }
+        }
+        if let logAgainToday {
+            Button("Log again today", systemImage: "arrow.uturn.forward") { logAgainToday(meal) }
+        }
+        Button("Delete", systemImage: "trash", role: .destructive) { onDelete(meal) }
     }
 
     private func sameButton(_ action: @escaping () -> Void) -> some View {
@@ -363,6 +519,31 @@ private struct MealGroup: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("sameAs-\(kind.rawValue)")
+    }
+}
+
+/// A food in the diary: its name and calories, nothing more. The numbers are one tap away.
+private struct FoodLine<Leading: View>: View {
+    let meal: Meal
+    @ViewBuilder let leading: Leading
+
+    var body: some View {
+        HStack(spacing: 12) {
+            leading
+                .frame(width: 24)
+            Text(meal.foodName)
+                .nfFont(.body)
+                .foregroundStyle(.ink)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("\(Int(meal.calories.rounded())) kcal")
+                .nfFont(.label)
+                .foregroundStyle(.inkMuted)
+                .monospacedDigit()
+        }
+        .frame(minHeight: 48)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -578,4 +759,58 @@ private struct SummaryRing: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label) \(value) calories")
     }
+}
+
+/// The start of a saved meal made from a meal in the diary.
+/// What can be done with the ticked foods, along the bottom in select mode.
+private struct SelectionBar: View {
+    let count: Int
+    let onMove: (Meal.Kind) -> Void
+    let onSave: () -> Void
+    let onDelete: () -> Void
+
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Menu {
+                ForEach(Meal.Kind.allCases) { kind in
+                    Button(kind.rawValue) { onMove(kind) }
+                }
+            } label: {
+                Label("Move", systemImage: "arrow.right")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityIdentifier("moveSelected")
+            Button(action: onSave) {
+                Label("Save as meal", systemImage: "bookmark")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityIdentifier("saveSelected")
+            Button(role: .destructive) { confirmingDelete = true } label: {
+                Label("Delete", systemImage: "trash")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .tint(.danger)
+            .accessibilityIdentifier("deleteSelected")
+        }
+        .nfFont(.label)
+        .tint(.ink)
+        .labelStyle(.titleAndIcon)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .disabled(count == 0)
+        .padding(.horizontal, Space.page)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .confirmationDialog(count == 1 ? "Delete 1 food?" : "Delete \(count) foods?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive, action: onDelete)
+        }
+    }
+}
+
+private struct SavedMealDraft: Identifiable {
+    let id = UUID()
+    let name: String
+    let items: [SavedMeal.Item]
 }

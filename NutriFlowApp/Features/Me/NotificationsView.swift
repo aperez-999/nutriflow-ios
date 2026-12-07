@@ -9,7 +9,7 @@ struct NotificationsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.section) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
-                Text("Reminders come from your phone, not a server, and stop on days they have nothing to say.")
+                Text("Only when there’s something to do.")
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)

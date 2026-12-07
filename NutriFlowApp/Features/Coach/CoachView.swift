@@ -10,6 +10,7 @@ struct CoachView: View {
     @State private var draft = ""
     @State private var showingConversations = false
     @State private var errorMessage: String?
+    @State private var confirmingDelete = false
     @FocusState private var composerFocused: Bool
 
     var body: some View {
@@ -47,10 +48,51 @@ struct CoachView: View {
                     .disabled(store.isAwaitingReply)
                 }
             }
+            .toolbarTitleMenu {
+                if let active = store.active, !active.messages.isEmpty {
+                    Button("Delete chat", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                }
+            }
+            .confirmationDialog("Delete this chat?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) { deleteActive() }
+            }
             .sheet(isPresented: $showingConversations) {
                 ConversationsSheet()
             }
         }
+    }
+
+    /// What to start with, from how today is going: the plan once checked in, the protein still
+    /// to eat later in the day, and the week once there's a week to read.
+    private var starters: [Starter] {
+        guard today.phase == .loaded else { return Starter.usual }
+        let summary = today.summary(goals: user.goals)
+        let hour = Calendar.current.component(.hour, from: .now)
+        let proteinLeft = Int((Double(user.goals.dailyProtein) - summary.protein).rounded())
+        var list: [Starter] = []
+        if let plan = today.dayPlan(goals: user.goals) {
+            list.append(Starter(action: "Walk me through today: \(plan.session.lowercased()). What exactly should I do?",
+                                flow: .train, title: "Walk me through today’s \(plan.session.lowercased())"))
+        } else {
+            list.append(Starter(action: "How ready am I?", flow: .recover, title: "How ready am I today?"))
+        }
+        if hour >= 11 && proteinLeft >= 30 {
+            list.append(Starter(action: "I still need \(proteinLeft) g of protein today. What could I eat?",
+                                flow: .fuel, title: "Ideas for my last \(proteinLeft) g of protein"))
+        } else {
+            list.append(Starter(action: "Create Meal Plan", flow: .fuel, title: "Make a meal plan"))
+        }
+        list.append(Starter(action: "Generate Weekly Plan", flow: .train, title: "Plan my training week"))
+        let daysLogged = Set(today.meals.map { DayKey($0.date) }).count
+        if daysLogged >= 3 {
+            list.append(Starter(action: "Analyze My Progress", flow: nil, title: "How is my week going?"))
+        }
+        return list
+    }
+
+    private func deleteActive() {
+        guard let active = store.active else { return }
+        Task { try? await store.delete(active) }
     }
 
     // MARK: Thread
@@ -62,6 +104,7 @@ struct CoachView: View {
                     if let conversation = store.active, !conversation.messages.isEmpty {
                         ForEach(conversation.messages) { message in
                             MessageView(message: message)
+                                .id(message.id)
                                 .transition(.nfArrive)
                         }
                         if store.isAwaitingReply {
@@ -70,10 +113,12 @@ struct CoachView: View {
                             if let remembered = store.remembered, remembered.conversationID == conversation.id {
                                 RememberedNote(text: remembered.text).transition(.nfArrive)
                             }
-                            FollowUps(suggestions: CoachAction.chips(from: last.suggestions), onPick: send)
+                            FollowUps(suggestions: CoachAction.chips(from: last.suggestions,
+                                                                     asked: conversation.messages.filter { $0.role == .user }.map(\.content)),
+                                      onPick: send)
                         }
                     } else {
-                        Starters(name: user.username, onPick: send)
+                        Starters(name: user.username, starters: starters, onPick: send)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -86,7 +131,15 @@ struct CoachView: View {
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(.bottom)
             .onChange(of: store.active?.messages.count) {
-                withAnimation(.nfBase) { proxy.scrollTo("bottom", anchor: .bottom) }
+                // A reply opens at its first line, so it reads from the top; anything else
+                // (a question just sent) goes to the bottom, where the reply will appear.
+                withAnimation(.nfExpand) {
+                    if let last = store.active?.messages.last, last.role == .assistant {
+                        proxy.scrollTo(last.id, anchor: .top)
+                    } else {
+                        proxy.scrollTo("bottom", anchor: .bottom)
+                    }
+                }
             }
             .onChange(of: store.activeID) {
                 proxy.scrollTo("bottom", anchor: .bottom)
@@ -146,6 +199,8 @@ struct CoachView: View {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         draft = ""
+        // The keyboard goes, so the reply has the screen.
+        composerFocused = false
         // The verdict on Today, once Today has loaded, so the coach talks about the same day.
         let readiness = today.phase == .loaded ? today.summary(goals: user.goals).readiness : nil
         Task { await store.send(text, verdict: readiness.map { .init(level: $0.level, score: $0.score) }) }
@@ -324,28 +379,24 @@ private struct FollowUps: View {
 }
 
 /// An empty conversation starts from four points, each tied to the flow it works on.
+/// One way to start a chat: what is sent, and what the row says.
+private struct Starter: Identifiable {
+    let action: String
+    let flow: Flow?
+    let title: String
+    var id: String { action }
+
+    static let usual = [
+        Starter(action: "How ready am I?", flow: .recover, title: "How ready am I today?"),
+        Starter(action: "Create Meal Plan", flow: .fuel, title: "Make a meal plan"),
+        Starter(action: "Generate Weekly Plan", flow: .train, title: "Plan my training week"),
+    ]
+}
+
 private struct Starters: View {
     let name: String
+    let starters: [Starter]
     let onPick: (String) -> Void
-
-    private struct Starter: Identifiable {
-        let action: String
-        let flow: Flow?
-        let title: String
-        let detail: String
-        var id: String { action }
-    }
-
-    private let starters = [
-        Starter(action: "Generate Weekly Plan", flow: .train, title: "Plan my training week",
-                detail: "Sessions sized to how recovered you are. Saved to your Library."),
-        Starter(action: "Create Meal Plan", flow: .fuel, title: "Make a meal plan",
-                detail: "A day of meals built around your calorie and protein targets."),
-        Starter(action: "How ready am I?", flow: .recover, title: "How ready am I today?",
-                detail: "Your readiness score, what drives it and what to do with it."),
-        Starter(action: "Analyze My Progress", flow: nil, title: "How is my week going?",
-                detail: "A read on your logs: what is working and what to adjust."),
-    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.section) {
@@ -353,7 +404,7 @@ private struct Starters: View {
                 Text("Hi, \(name).")
                     .nfFont(.title)
                     .foregroundStyle(.ink)
-                Text("Your coach reads your own logs, and answers in a few lines.")
+                Text("Ask about anything you log.")
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
             }
@@ -379,7 +430,6 @@ private struct Starters: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(starter.title)
-                    .accessibilityHint(starter.detail)
                 }
             }
         }
@@ -422,6 +472,9 @@ private struct ConversationsSheet: View {
                     .buttonStyle(.plain)
                     .listRowBackground(conversation.id == store.activeID ? Color.surfaceMuted : Color.surface)
                     .swipeActions {
+                        Button("Delete", systemImage: "trash", role: .destructive) { delete(conversation) }
+                    }
+                    .contextMenu {
                         Button("Delete", systemImage: "trash", role: .destructive) { delete(conversation) }
                     }
                 }

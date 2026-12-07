@@ -91,6 +91,8 @@ struct User: Codable, Equatable {
     var body = Body()
     /// The day's meals, in order (the usual four by default).
     var meals = Meal.Kind.defaults.map(\.rawValue)
+    /// Meals of a few foods saved under one name, newest last.
+    var savedMeals: [SavedMeal] = []
     /// When the profile photo last changed; nil without one. The photo itself is fetched apart.
     var avatarUpdatedAt: String?
     /// Whether the email link was opened. Unknown (older saved sessions) counts as confirmed
@@ -101,7 +103,7 @@ struct User: Codable, Equatable {
     var google = false
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals, emailVerified, hasPassword, google
+        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals, savedMeals, emailVerified, hasPassword, google
     }
 }
 
@@ -117,6 +119,7 @@ extension User {
         body = try container.decodeIfPresent(Body.self, forKey: .body) ?? Body()
         avatarUpdatedAt = try container.decodeIfPresent(String.self, forKey: .avatarUpdatedAt)
         meals = try container.decodeIfPresent([String].self, forKey: .meals) ?? Meal.Kind.defaults.map(\.rawValue)
+        savedMeals = try container.decodeIfPresent([SavedMeal].self, forKey: .savedMeals) ?? []
         emailVerified = try container.decodeIfPresent(Bool.self, forKey: .emailVerified) ?? true
         hasPassword = try container.decodeIfPresent(Bool.self, forKey: .hasPassword) ?? true
         google = try container.decodeIfPresent(Bool.self, forKey: .google) ?? false
@@ -260,6 +263,12 @@ extension APIClient {
         return response.user
     }
 
+    /// The whole list of saved meals; the server gives new ones their ids.
+    func updateSavedMeals(_ savedMeals: [SavedMeal], token: String) async throws -> User {
+        let response: UserResponse = try await send("PUT", "api/auth/me/saved-meals", body: SavedMealsBody(savedMeals: savedMeals), token: token)
+        return response.user
+    }
+
     func updateAbout(_ about: User.About, token: String) async throws -> User {
         let response: UserResponse = try await send("PUT", "api/auth/me/about", body: about, token: token)
         return response.user
@@ -307,4 +316,8 @@ extension APIClient {
         struct Body: Encodable { let password: String }
         let _: EmptyResponse = try await send("DELETE", "api/auth/me", body: Body(password: password), token: token)
     }
+}
+
+private struct SavedMealsBody: Encodable {
+    let savedMeals: [SavedMeal]
 }

@@ -4,7 +4,13 @@ import SwiftUI
 /// scan, a photo, describe it, or one of your usual foods), then set how much, and see what it adds.
 /// Typing numbers is there for anything else ("Quick add"), never in the way.
 struct LogMealSheet: View {
+    /// Logging to the diary, or picking one food for a saved meal (nothing is logged then).
+    enum Purpose { case log, addFood }
+
     @Environment(\.dismiss) private var dismiss
+    var purpose = Purpose.log
+    /// The account's saved meals, under History's Saved.
+    var savedMeals: [SavedMeal] = []
     /// The foods logged most often, newest version of each.
     let usualFoods: [Meal]
     /// The last foods logged, newest first.
@@ -24,6 +30,7 @@ struct LogMealSheet: View {
         case usual
         case described
         case typed
+        case saved(SavedMeal)
     }
 
     @State private var source: Source?
@@ -42,19 +49,25 @@ struct LogMealSheet: View {
     /// The estimate sheet, in words or from a photo.
     @State private var estimating: DescribeMealSheet.Mode?
     @State private var history = History.recent
+    @State private var creatingSavedMeal = false
 
-    /// Like a food diary: the foods logged lately, or the ones logged most.
-    private enum History: String, CaseIterable, Hashable { case recent = "Recent", frequent = "Frequent" }
+    /// Like a food diary: the foods logged lately, the ones logged most, or saved meals.
+    private enum History: String, CaseIterable, Hashable { case recent = "Recent", frequent = "Frequent", saved = "Saved" }
+
+    private var historyOptions: [History] { purpose == .log ? History.allCases : [.recent, .frequent] }
     @State private var isSaving = false
     @State private var errorMessage: String?
 
     /// Starts on `initialKind` (from a meal's "+"), or the meal that fits the time of day.
-    init(initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal], recentFoods: [Meal] = [], left: Nutrition,
+    init(purpose: Purpose = .log, savedMeals: [SavedMeal] = [],
+         initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal], recentFoods: [Meal] = [], left: Nutrition,
          search: @escaping (String) async throws -> SearchResults<FoodResult>,
          estimate: @escaping (String) async throws -> MealEstimate,
          estimatePhoto: @escaping (Data, String) async throws -> MealEstimate,
          startsWithPhoto: Bool = false,
          onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void) {
+        self.purpose = purpose
+        self.savedMeals = savedMeals
         self.usualFoods = usualFoods
         self.recentFoods = recentFoods
         self.left = left
@@ -77,13 +90,16 @@ struct LogMealSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Log a meal", detail: "Find it, set how much, done.") {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 8) {
-                    MenuChip(label: "Meal", options: Meal.Kind.allCases, selection: $mealType, title: \.rawValue)
-                        .accessibilityIdentifier("mealKind")
-                    DayChip(day: $day, allowsFuture: true)
-                    Spacer(minLength: 0)
+        SheetScaffold(title: purpose == .log ? "Log a meal" : "Add a food",
+                      detail: nil) {
+            VStack(alignment: .leading, spacing: 24) {
+                if purpose == .log {
+                    HStack(spacing: 8) {
+                        MenuChip(label: "Meal", options: Meal.Kind.allCases, selection: $mealType, title: \.rawValue)
+                            .accessibilityIdentifier("mealKind")
+                        DayChip(day: $day, allowsFuture: true)
+                        Spacer(minLength: 0)
+                    }
                 }
 
                 if let errorMessage {
@@ -101,6 +117,9 @@ struct LogMealSheet: View {
             .animation(.nfBase, value: source)
             .animation(.nfBase, value: editingNumbers)
             .errorFeedback(errorMessage)
+            .sheet(isPresented: $creatingSavedMeal) {
+                SavedMealSheet(meal: nil)
+            }
             .sheet(item: $estimating) { mode in
                 DescribeMealSheet(mode: mode, estimate: estimate, estimatePhoto: estimatePhoto) { name, nutrition in
                     choose(.described, name: name, nutrition: nutrition)
@@ -110,6 +129,8 @@ struct LogMealSheet: View {
             Button(action: save) {
                 if isSaving {
                     ProgressView().tint(.onInk)
+                } else if purpose == .addFood {
+                    Text("Add to meal")
                 } else if case .food = source, !editingNumbers {
                     Text("Log \(portion.description)")
                 } else {
@@ -124,19 +145,31 @@ struct LogMealSheet: View {
 
     // MARK: Finding the food
 
+    /// While a search is typed, the other ways in step aside so the results have the room.
+    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
     private var finding: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Above the search, so results appearing under the field never move them.
-            HStack(spacing: 8) {
-                EntryChip(title: "Scan", systemImage: "barcode.viewfinder", action: onScan)
-                EntryChip(title: "Photo", systemImage: "camera") { estimating = .photo }
-                    .accessibilityIdentifier("mealPhoto")
-                EntryChip(title: "Describe", systemImage: "text.bubble") { estimating = .words }
-                    .accessibilityIdentifier("describeMeal")
-                EntryChip(title: "Quick add", systemImage: "number") {
+        VStack(alignment: .leading, spacing: 24) {
+            if !isSearching {
+                ways.transition(.opacity.combined(with: .move(edge: .top)))
+            }
+
+            if isSearching {
+                // Not in the results? Type the numbers in, under the name already typed. Above the
+                // field, so the results under it never hide it.
+                Button {
                     choose(.typed, name: query.trimmingCharacters(in: .whitespaces), nutrition: nil)
+                } label: {
+                    Label("Quick add “\(query.trimmingCharacters(in: .whitespaces))”", systemImage: "number")
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("quickAdd")
+                .transition(.opacity)
             }
 
             SearchPicker(
@@ -152,15 +185,56 @@ struct LogMealSheet: View {
                 choose(.food(food), name: food.displayName, nutrition: food.portions.nutrition(for: portion))
             }
 
-            if !usualFoods.isEmpty || !recentFoods.isEmpty {
-                ChoiceBar(label: "History", options: History.allCases, selection: $history, title: \.rawValue)
-                    .accessibilityIdentifier("foodHistory")
-                UsualFoodsList(foods: history == .recent && !recentFoods.isEmpty ? recentFoods : usualFoods, onPick: { meal in
-                    choose(.usual, name: meal.foodName,
-                           nutrition: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs,
-                                                fats: meal.fats, fiber: meal.fiber ?? 0, sugar: meal.sugar ?? 0, sodium: meal.sodium ?? 0))
-                }, onLogAgain: logAgain)
+            if !isSearching && (!usualFoods.isEmpty || !recentFoods.isEmpty || purpose == .log) {
+                VStack(alignment: .leading, spacing: 14) {
+                    ChoiceBar(label: "History", options: historyOptions, selection: $history, title: \.rawValue)
+                        .accessibilityIdentifier("foodHistory")
+                    Group {
+                        if history == .saved {
+                            SavedMealsList(meals: savedMeals, onPick: { choose(.saved($0), name: $0.name, nutrition: $0.total) },
+                                           onLog: { submit(NewMeal(saved: $0, as: mealType, on: DayKey(day))) },
+                                           onNew: { creatingSavedMeal = true })
+                        } else {
+                            let foods = history == .recent && !recentFoods.isEmpty ? recentFoods : usualFoods
+                            if foods.isEmpty {
+                                Text("Foods you log show up here.")
+                                    .nfFont(.body)
+                                    .foregroundStyle(.inkMuted)
+                                    .padding(.horizontal, 4)
+                            } else {
+                                UsualFoodsList(foods: foods, onPick: { meal in
+                                    choose(.usual, name: meal.foodName,
+                                           nutrition: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs,
+                                                                fats: meal.fats, fiber: meal.fiber ?? 0, sugar: meal.sugar ?? 0, sodium: meal.sodium ?? 0))
+                                }, onLogAgain: logAgain, actionLabel: purpose == .log ? "Log" : "Add")
+                            }
+                        }
+                    }
+                    .id(history)
+                    .transition(.nfArrive)
+                }
+                .animation(.nfBase, value: history)
+                .transition(.opacity)
             }
+        }
+        .animation(.nfExpand, value: isSearching)
+    }
+
+    /// Scan, a photo, describe or quick add: four small ways in, in one row.
+    private var ways: some View {
+        HStack(spacing: 8) {
+            if purpose == .log {
+                WayTile(title: "Scan", systemImage: "barcode.viewfinder", action: onScan)
+                    .accessibilityIdentifier("scanBarcode")
+            }
+            WayTile(title: "Photo", systemImage: "camera") { estimating = .photo }
+                .accessibilityIdentifier("mealPhoto")
+            WayTile(title: "Describe", systemImage: "text.bubble") { estimating = .words }
+                .accessibilityIdentifier("describeMeal")
+            WayTile(title: "Quick add", systemImage: "number") {
+                choose(.typed, name: query.trimmingCharacters(in: .whitespaces), nutrition: nil)
+            }
+            .accessibilityIdentifier("quickAdd")
         }
     }
 
@@ -169,6 +243,24 @@ struct LogMealSheet: View {
     private func chosen(_ source: Source) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             ChosenHeader(name: source == .typed ? nil : foodName, detail: detail(for: source)) { startOver() }
+
+            if case .saved(let meal) = source {
+                VStack(spacing: 0) {
+                    ForEach(meal.items) { item in
+                        if item != meal.items.first { RowDivider() }
+                        HStack {
+                            Text(item.name).nfFont(.label).foregroundStyle(.ink).lineLimit(2)
+                            Spacer(minLength: 8)
+                            Text("\(Int(item.calories.rounded())) kcal")
+                                .nfFont(.caption)
+                                .foregroundStyle(.inkMuted)
+                                .monospacedDigit()
+                        }
+                        .padding(.vertical, 12)
+                    }
+                }
+                .rowGroup()
+            }
 
             if source == .typed {
                 FormField(label: "Name") {
@@ -197,7 +289,7 @@ struct LogMealSheet: View {
             }
 
             if source == .described {
-                Text("Estimated from your description. Change any number that looks off before logging.")
+                Text("An estimate. Fix anything that looks off.")
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
@@ -210,6 +302,7 @@ struct LogMealSheet: View {
         case .usual: "One of your usual foods"
         case .described: "Estimate"
         case .typed: nil
+        case .saved(let meal): "Saved meal · \(meal.items.count) \(meal.items.count == 1 ? "food" : "foods")"
         }
     }
 
@@ -244,6 +337,10 @@ struct LogMealSheet: View {
 
     private func save() {
         guard canSave, let kcal = calories.number else { return }
+        if case .saved(let saved) = source, !editingNumbers {
+            submit(NewMeal(saved: saved, as: mealType, on: DayKey(day)))
+            return
+        }
         var meal = NewMeal(
             date: DayKey(day).storedDate(),
             mealType: mealType,
@@ -274,24 +371,32 @@ struct LogMealSheet: View {
     }
 }
 
-/// A small way in: scan, a photo, describe or type.
-private struct EntryChip: View {
+/// A small way in: scan, a photo, describe or type. An icon over a word, so four fit one row.
+private struct WayTile: View {
     let title: String
     let systemImage: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .nfFont(.label)
-                .foregroundStyle(.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .background(.surface, in: .capsule)
+            VStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Flow.fuel.text)
+                    .frame(width: 44, height: 44)
+                    .background(Flow.fuel.subtle, in: .circle)
+                Text(title)
+                    .nfFont(.caption)
+                    .foregroundStyle(.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
         }
         .buttonStyle(PressableStyle())
+        .accessibilityLabel(title)
     }
 }
 
@@ -331,7 +436,7 @@ private struct ChosenHeader: View {
 }
 
 /// Calories and macros as four small fields in one row (two rows at large text sizes).
-private struct MacroFields: View {
+struct MacroFields: View {
     @Binding var calories: String
     @Binding var protein: String
     @Binding var carbs: String
@@ -350,7 +455,7 @@ private struct MacroFields: View {
     }
 }
 
-private struct CompactNumberField: View {
+struct CompactNumberField: View {
     let label: String
     @Binding var text: String
     var allowsDecimals = true
@@ -384,48 +489,93 @@ private struct UsualFoodsList: View {
     let foods: [Meal]
     let onPick: (Meal) -> Void
     let onLogAgain: (Meal) -> Void
+    var actionLabel = "Log"
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(spacing: 0) {
-                ForEach(foods) { meal in
-                    HStack(spacing: 12) {
-                        Button { onPick(meal) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(meal.foodName)
-                                    .nfFont(.label)
-                                    .foregroundStyle(.ink)
-                                    .lineLimit(2)
-                                Text("\(Int(meal.calories.rounded())) kcal, \(meal.protein.fieldText) g protein")
-                                    .nfFont(.caption)
-                                    .foregroundStyle(.inkMuted)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        Button { onLogAgain(meal) } label: {
-                            Image(systemName: "plus")
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundStyle(.onInk)
-                                .frame(width: 32, height: 32)
-                                .background(.ink, in: .circle)
-                                .frame(width: 44, height: 44)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityLabel("Log \(meal.foodName) again")
-                    }
-                    .padding(.leading, 12)
-                    .padding(.trailing, 4)
-                    .padding(.vertical, 4)
-                    if meal != foods.last {
-                        Divider().overlay(Color.border)
-                    }
-                }
+        VStack(spacing: 0) {
+            ForEach(foods) { meal in
+                if meal != foods.first { RowDivider() }
+                QuickRow(title: meal.foodName,
+                         detail: "\(Int(meal.calories.rounded())) kcal · \(meal.protein.fieldText) g protein",
+                         actionLabel: "\(actionLabel) \(meal.foodName) again",
+                         onPick: { onPick(meal) }, onAction: { onLogAgain(meal) })
             }
-            .background(.surface, in: .rect(cornerRadius: Radius.control))
-            .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
+        }
+        .rowGroup()
+    }
+}
+
+/// Saved meals: tap one to see its foods, or + to log it now. The last row makes a new one.
+private struct SavedMealsList: View {
+    let meals: [SavedMeal]
+    let onPick: (SavedMeal) -> Void
+    let onLog: (SavedMeal) -> Void
+    let onNew: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(meals) { meal in
+                QuickRow(title: meal.name, detail: meal.summary, actionLabel: "Log \(meal.name)",
+                         onPick: { onPick(meal) }, onAction: { onLog(meal) })
+                RowDivider()
+            }
+            Button(action: onNew) {
+                Label(meals.isEmpty ? "Save your first meal" : "New saved meal", systemImage: "plus")
+                    .nfFont(.label)
+                    .foregroundStyle(.ink)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("newSavedMeal")
+            if meals.isEmpty {
+                Text("Foods you eat together, logged in one tap.")
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 14)
+            }
+        }
+        .rowGroup()
+    }
+}
+
+/// One line of history: a name and its numbers to tap, and a round + to log it straight away.
+private struct QuickRow: View {
+    let title: String
+    let detail: String
+    let actionLabel: String
+    let onPick: () -> Void
+    let onAction: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: onPick) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                        .lineLimit(2)
+                    Text(detail)
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            Button(action: onAction) {
+                Image(systemName: "plus")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Flow.fuel.text)
+                    .frame(width: 34, height: 34)
+                    .background(Flow.fuel.subtle, in: .circle)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityLabel(actionLabel)
         }
     }
 }

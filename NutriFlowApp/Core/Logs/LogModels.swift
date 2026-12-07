@@ -81,6 +81,34 @@ struct Meal: Codable, Identifiable, Equatable {
     }
 }
 
+/// A correction to a logged meal: only what changed is sent.
+struct MealChange: Encodable, Equatable {
+    var mealType: Meal.Kind?
+    var foodName: String?
+    var calories: Double?
+    var protein: Double?
+    var carbs: Double?
+    var fats: Double?
+    var fiber: Double?
+    var sugar: Double?
+    var sodium: Double?
+
+    /// The meal with this change, as the server will have it.
+    func applied(to meal: Meal) -> Meal {
+        var meal = meal
+        if let mealType { meal.mealType = mealType }
+        if let foodName { meal.foodName = foodName }
+        if let calories { meal.calories = calories }
+        if let protein { meal.protein = protein }
+        if let carbs { meal.carbs = carbs }
+        if let fats { meal.fats = fats }
+        if let fiber { meal.fiber = fiber }
+        if let sugar { meal.sugar = sugar }
+        if let sodium { meal.sodium = sodium }
+        return meal
+    }
+}
+
 /// What the app sends to log a meal.
 struct NewMeal: Encodable, Equatable {
     var date: Date
@@ -94,6 +122,8 @@ struct NewMeal: Encodable, Equatable {
     var fiber: Double?
     var sugar: Double?
     var sodium: Double?
+    /// What was in it, for a saved meal; left out otherwise.
+    var notes: String?
 
     /// The extras from a food's numbers, rounded, leaving out what isn't known.
     mutating func setExtras(from nutrition: Nutrition) {
@@ -164,12 +194,16 @@ struct CheckIn: Codable, Equatable {
     /// rate against its average (beats per minute). Nil for a check-in typed by hand.
     var hrvChange: Double?
     var restingHrChange: Double?
+    /// Where it's sore today (empty is nowhere); nil on check-ins made before it was asked.
+    var soreAreas: [BodyArea]?
+    /// Minutes there are to train today; 0 is a rest day. Nil when not said.
+    var minutesAvailable: Int?
 
     /// What the sleep slider covers.
     static let sleepRange = 3.0...12.0
 
     static func starting(on day: DayKey) -> CheckIn {
-        CheckIn(dayKey: day, sleepHours: 7, energy: 3, soreness: 2, waterCups: 4)
+        CheckIn(dayKey: day, sleepHours: 7, energy: 3, soreness: 1, waterCups: 4, soreAreas: [], minutesAvailable: 45)
     }
 
     /// The fields the API takes; the day goes in the URL.
@@ -180,10 +214,13 @@ struct CheckIn: Codable, Equatable {
         let waterCups: Int
         let hrvChange: Double?
         let restingHrChange: Double?
+        let soreAreas: [BodyArea]?
+        let minutesAvailable: Int?
     }
 
     var body: Body {
         Body(sleepHours: sleepHours, energy: energy, soreness: soreness, waterCups: waterCups,
-             hrvChange: hrvChange, restingHrChange: restingHrChange)
+             hrvChange: hrvChange, restingHrChange: restingHrChange,
+             soreAreas: soreAreas, minutesAvailable: minutesAvailable)
     }
 }

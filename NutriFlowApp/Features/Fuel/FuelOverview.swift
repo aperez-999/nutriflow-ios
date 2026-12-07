@@ -99,6 +99,16 @@ enum FuelNutrient: String, CaseIterable, Identifiable {
 
     var unit: String { self == .sodium ? "mg" : "g" }
 
+    /// The macros as a letter, the rest by name, for a meal's totals line.
+    var short: String {
+        switch self {
+        case .protein: "P"
+        case .carbs: "C"
+        case .fat: "F"
+        default: title
+        }
+    }
+
     /// Sugar and sodium are limits to stay under, not targets to reach.
     var isLimit: Bool { self == .sugar || self == .sodium }
 

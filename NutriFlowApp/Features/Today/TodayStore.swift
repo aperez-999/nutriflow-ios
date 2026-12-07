@@ -174,6 +174,62 @@ final class TodayStore {
         }
     }
 
+    /// Today's plan, once the check-in has made one: the same on Today and in Coach.
+    func dayPlan(goals: User.Goals) -> DayPlan? {
+        let summary = summary(goals: goals)
+        guard let checkIn = summary.checkIn, checkIn.minutesAvailable != nil else { return nil }
+        return DayPlan.make(checkIn: checkIn, level: summary.readiness.level, goals: goals, lastWorkout: lastWorkoutBeforeToday)
+    }
+
+    /// What was trained last, before today, so the plan turns to something else.
+    var lastWorkoutBeforeToday: String? {
+        workouts.filter { DayKey($0.date) < today }.max { $0.date < $1.date }?.workoutName
+    }
+
+    /// Changed at once, and put back if the server refuses.
+    func update(_ meal: Meal, with change: MealChange) async throws {
+        guard let index = meals.firstIndex(where: { $0.id == meal.id }) else { return }
+        let before = meals[index]
+        meals[index] = change.applied(to: before)
+        do {
+            let saved = try await session.authorized { try await $0.updateMeal(id: meal.id, change: change, token: $1) }
+            if let now = meals.firstIndex(where: { $0.id == meal.id }) { meals[now] = saved }
+        } catch {
+            if let now = meals.firstIndex(where: { $0.id == meal.id }) { meals[now] = before }
+            throw error
+        }
+    }
+
+    /// Moves foods to another meal of their day. They move on screen at once; any the server
+    /// refuses go back.
+    func move(_ moving: [Meal], to kind: Meal.Kind) async throws {
+        let change = MealChange(mealType: kind)
+        let before = moving.filter { $0.mealType != kind }
+        for meal in before {
+            if let index = meals.firstIndex(where: { $0.id == meal.id }) { meals[index] = change.applied(to: meal) }
+        }
+        var failure: (any Error)?
+        for meal in before {
+            do {
+                let saved = try await session.authorized { try await $0.updateMeal(id: meal.id, change: change, token: $1) }
+                if let index = meals.firstIndex(where: { $0.id == meal.id }) { meals[index] = saved }
+            } catch {
+                if let index = meals.firstIndex(where: { $0.id == meal.id }) { meals[index] = meal }
+                failure = failure ?? error
+            }
+        }
+        if let failure { throw failure }
+    }
+
+    /// Deletes several foods; any the server refuses stay.
+    func delete(_ removing: [Meal]) async throws {
+        var failure: (any Error)?
+        for meal in removing {
+            do { try await delete(meal) } catch { failure = failure ?? error }
+        }
+        if let failure { throw failure }
+    }
+
     func delete(_ workout: Workout) async throws {
         guard let index = workouts.firstIndex(of: workout) else { return }
         workouts.remove(at: index)

@@ -261,7 +261,7 @@ struct WeightTimelineView: View {
                     .frame(width: 96)
                     .accessibilityIdentifier("saveGoalWeight")
             }
-            Text("Optional. With a goal, NutriFlow says when you’d get there at this pace.")
+            Text("Optional. Shows when you’d reach it.")
                 .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
         }

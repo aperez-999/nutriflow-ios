@@ -151,6 +151,9 @@ struct FuelDay: Equatable {
         byKind = kinds.map { kind in (kind, todays.filter { $0.mealType == kind }) }
     }
 
+    /// Every food of the day, meal by meal.
+    var meals: [Meal] { byKind.flatMap(\.meals) }
+
     static func == (lhs: FuelDay, rhs: FuelDay) -> Bool {
         lhs.day == rhs.day && lhs.eaten == rhs.eaten && lhs.byKind.map(\.meals) == rhs.byKind.map(\.meals)
     }
