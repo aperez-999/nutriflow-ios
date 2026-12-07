@@ -15,7 +15,7 @@ final class AboutYouUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
 
-        app.tabBars.buttons["Me"].tap()
+        app.tabBars.buttons["Profile"].tap()
         app.scrollTo(app.buttons["About you"]).tap()
         app.buttons["Build muscle"].tap()
         app.buttons["Vegetarian"].tap()
@@ -28,7 +28,7 @@ final class AboutYouUITests: XCTestCase {
         app.launchArguments = ["-skipIntro"]
         app.terminate()
         app.launch()
-        app.tabBars.buttons["Me"].tap()
+        app.tabBars.buttons["Profile"].tap()
         app.scrollTo(app.buttons["About you"]).tap()
         XCTAssertTrue(app.buttons["Build muscle"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Build muscle"].isSelected)

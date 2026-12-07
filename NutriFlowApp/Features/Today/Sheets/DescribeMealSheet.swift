@@ -1,11 +1,20 @@
+import PhotosUI
 import SwiftUI
 
-/// "Describe it": type what you ate, get an estimate per item, make any item smaller or
-/// bigger (or remove it), and the totals fill the meal form to check and log. Always called an
-/// estimate; nothing is logged from here.
+/// "Describe it" or "Photo": say what you ate, or show it, get an estimate per item, make any
+/// item smaller or bigger (or remove it), and the totals fill the meal form to check and log.
+/// Always called an estimate; nothing is logged from here.
 struct DescribeMealSheet: View {
+    enum Mode: String, Identifiable {
+        case words, photo
+        var id: String { rawValue }
+    }
+
     @Environment(\.dismiss) private var dismiss
+    var mode = Mode.words
     let estimate: (String) async throws -> MealEstimate
+    /// A shrunk JPEG and an optional note.
+    var estimatePhoto: ((Data, String) async throws -> MealEstimate)?
     /// The meal's name and its totals.
     let onUse: (String, Nutrition) -> Void
 
@@ -25,6 +34,10 @@ struct DescribeMealSheet: View {
     @State private var lines: [Line] = []
     @State private var isEstimating = false
     @State private var allowance: Allowance?
+    @State private var photo: Data?
+    @State private var preview: UIImage?
+    @State private var photoItem: PhotosPickerItem?
+    @State private var takingPhoto = false
     @State private var errorMessage: String?
     @FocusState private var isWriting: Bool
 
@@ -35,23 +48,35 @@ struct DescribeMealSheet: View {
         }
     }
 
-    private var canEstimate: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3 && !isEstimating }
+    private var canEstimate: Bool {
+        guard !isEstimating else { return false }
+        return mode == .photo ? photo != nil : text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3
+    }
+
+    private var noteLimit: Int { mode == .photo ? 200 : 300 }
 
     var body: some View {
-        SheetScaffold(title: "Describe it", detail: "Say what you ate in your own words. You get an estimate to check.") {
+        SheetScaffold(title: mode == .photo ? "Photo of your meal" : "Describe it",
+                      detail: mode == .photo ? "Show what you're eating. You get an estimate to check."
+                                             : "Say what you ate in your own words. You get an estimate to check.") {
             VStack(alignment: .leading, spacing: 20) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
 
-                FormField(label: "What you ate") {
-                    TextField("What you ate", text: $text, prompt: .placeholder("Chipotle bowl: chicken, white rice, black beans, guac"), axis: .vertical)
-                        .lineLimit(2...4)
+                if mode == .photo { photoArea }
+
+                FormField(label: mode == .photo ? "Note (optional)" : "What you ate") {
+                    TextField(mode == .photo ? "Note" : "What you ate", text: $text,
+                              prompt: .placeholder(mode == .photo ? "What the photo can't show, like oil or sauce"
+                                                                  : "Chipotle bowl: chicken, white rice, black beans, guac"),
+                              axis: .vertical)
+                        .lineLimit(mode == .photo ? 1...3 : 2...4)
                         .padding(.vertical, 12)
                         .focused($isWriting)
                         .submitLabel(.go)
                         .onSubmit(run)
                         .accessibilityIdentifier("describeText")
                 }
-                .onChange(of: text) { _, new in text = String(new.prefix(300)) }
+                .onChange(of: text) { _, new in text = String(new.prefix(noteLimit)) }
 
                 Button(action: run) {
                     if isEstimating {
@@ -119,7 +144,83 @@ struct DescribeMealSheet: View {
             .disabled(lines.isEmpty)
             .accessibilityIdentifier("useEstimate")
         }
-        .onAppear { isWriting = true }
+        .onAppear { isWriting = mode == .words }
+        .fullScreenCover(isPresented: $takingPhoto) {
+            CameraPicker { use($0) }.ignoresSafeArea()
+        }
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    use(image)
+                } else {
+                    errorMessage = "That photo couldn’t be opened. Try another one."
+                }
+                photoItem = nil
+            }
+        }
+    }
+
+    // MARK: Photo
+
+    /// The photo once there is one, with a way to swap it; until then, take one or choose one.
+    @ViewBuilder
+    private var photoArea: some View {
+        if let preview {
+            Image(uiImage: preview)
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity)
+                .frame(height: 220)
+                .clipShape(.rect(cornerRadius: Radius.panel, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    Button {
+                        withAnimation(.nfBase) {
+                            self.preview = nil
+                            photo = nil
+                            lines = []
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 32, height: 32)
+                            .background(.black.opacity(0.55), in: .circle)
+                    }
+                    .padding(10)
+                    .accessibilityLabel("Remove photo")
+                }
+                .accessibilityLabel("Your meal photo")
+                .accessibilityIdentifier("mealPhotoPreview")
+                .transition(.nfArrive)
+        } else {
+            HStack(spacing: 12) {
+                if CameraPicker.isAvailable {
+                    Button { takingPhoto = true } label: { PhotoTile(title: "Take a photo", systemImage: "camera") }
+                        .buttonStyle(PressableStyle())
+                        .accessibilityIdentifier("takePhoto")
+                }
+                PhotosPicker(selection: $photoItem, matching: .images) {
+                    PhotoTile(title: "Choose a photo", systemImage: "photo.on.rectangle")
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("choosePhoto")
+            }
+            .transition(.nfArrive)
+        }
+    }
+
+    private func use(_ image: UIImage) {
+        guard let data = MealPhoto.prepared(image) else {
+            errorMessage = "That photo couldn’t be used. Try another one."
+            return
+        }
+        errorMessage = nil
+        withAnimation(.nfBase) {
+            photo = data
+            preview = image
+            lines = []
+        }
     }
 
     /// "113 g" or "4 oz", in the units the user uses.
@@ -136,7 +237,13 @@ struct DescribeMealSheet: View {
         errorMessage = nil
         Task {
             do {
-                let result = try await estimate(text.trimmingCharacters(in: .whitespacesAndNewlines))
+                let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                let result: MealEstimate
+                if mode == .photo, let photo, let estimatePhoto {
+                    result = try await estimatePhoto(photo, words)
+                } else {
+                    result = try await estimate(words)
+                }
                 title = result.title
                 lines = result.items.map { Line(item: $0) }
                 allowance = result.allowance
@@ -184,5 +291,24 @@ private struct LineRow: View {
         }
         .padding(.vertical, 8)
         .haptic(.selection, trigger: scale)
+    }
+}
+
+/// A large tap target for taking or choosing the meal photo.
+private struct PhotoTile: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(Flow.fuel.text)
+            Text(title)
+                .nfFont(.label)
+                .foregroundStyle(.ink)
+        }
+        .frame(maxWidth: .infinity, minHeight: 120)
+        .background(.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
     }
 }

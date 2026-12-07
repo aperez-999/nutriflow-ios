@@ -21,7 +21,7 @@ final class HealthFlowUITests: XCTestCase {
                       "Health is off until the user turns it on")
 
         // Turn it on in Me. Apple asks the first time on this Simulator.
-        app.tabBars.buttons["Me"].tap()
+        app.tabBars.buttons["Profile"].tap()
         app.buttons["settings"].tap()
         app.scrollTo(app.switches["healthToggle"]).switches.firstMatch.tap()
         let turnOnAll = app.cells["UIA.Health.AuthSheet.AllCategoryButton"]

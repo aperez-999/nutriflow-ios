@@ -21,6 +21,8 @@ struct ScanView: View {
     let onSave: (NewMeal) async throws -> Void
     /// Closes the scanner and opens the meal form, for foods the databases don't know.
     let onTypeInstead: () -> Void
+    /// Closes the scanner and opens a photo estimate, for a plate rather than a package.
+    let onMealPhoto: () -> Void
 
     @State private var stage = Stage.starting
     @State private var camera = BarcodeScanner.Availability.ready
@@ -66,6 +68,7 @@ struct ScanView: View {
 
             VStack {
                 HStack {
+                    modeSwitch
                     Spacer()
                     Button("Close", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly)
@@ -111,6 +114,31 @@ struct ScanView: View {
         }
     }
 
+    /// Barcode or meal photo: a package scans here; a plate goes to a photo estimate.
+    private var modeSwitch: some View {
+        HStack(spacing: 2) {
+            Text("Barcode")
+                .nfFont(.label)
+                .foregroundStyle(.ink)
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .background(.white, in: .capsule)
+                .accessibilityAddTraits(.isSelected)
+            Button(action: onMealPhoto) {
+                Text("Meal photo")
+                    .nfFont(.label)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(height: 36)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("scanMealPhoto")
+        }
+        .padding(4)
+        .background(.black.opacity(0.55), in: .capsule)
+    }
+
     // MARK: Typing
 
     private var typingView: some View {
@@ -139,6 +167,11 @@ struct ScanView: View {
                         .foregroundStyle(.ink)
                         .underline()
                 }
+                Button("Estimate a meal from a photo instead", action: onMealPhoto)
+                    .nfFont(.label)
+                    .foregroundStyle(.ink)
+                    .underline()
+                    .accessibilityIdentifier("scanMealPhoto")
 
                 FormField(label: "Barcode", isFocused: true) {
                     TextField("Barcode", text: $typedCode, prompt: .placeholder("e.g. 038000138416"))

@@ -15,7 +15,7 @@ final class SecurityUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
 
-        app.tabBars.buttons["Me"].tap()
+        app.tabBars.buttons["Profile"].tap()
         app.buttons["settings"].tap()
 
         // A new account's email isn't confirmed; the link can be sent again from here.

@@ -234,7 +234,7 @@ struct TodayView: View {
             if entries.count > 2 {
                 RowDivider()
                 Button(showsAllLogged ? "Show less" : "Show all \(entries.count)") {
-                    withAnimation(.nfBase) { showsAllLogged.toggle() }
+                    withAnimation(.nfExpand) { showsAllLogged.toggle() }
                 }
                 .nfFont(.label)
                 .foregroundStyle(.ink)

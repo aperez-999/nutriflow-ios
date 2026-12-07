@@ -17,15 +17,10 @@ struct LibraryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.section) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Library")
-                            .nfFont(.display)
-                            .foregroundStyle(.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        Text(subtitle)
-                            .nfFont(.body)
-                            .foregroundStyle(.inkMuted)
-                    }
+                    Text("Library")
+                        .nfFont(.display)
+                        .foregroundStyle(.ink)
+                        .accessibilityAddTraits(.isHeader)
                     ChoiceBar(label: "Show", options: Section.allCases, selection: $section)
 
                     switch store.phase {
@@ -73,69 +68,61 @@ struct LibraryView: View {
         }
     }
 
-    private var subtitle: String {
-        let training = store.plans(of: .training).count
-        let meals = store.plans(of: .meal).count
-        let exercises = store.exercises?.exercises.count ?? 0
-        return "\(training) training plan\(training == 1 ? "" : "s"), \(meals) meal plan\(meals == 1 ? "" : "s"), \(exercises) exercises."
-    }
-
     @ViewBuilder
     private func plans(_ kind: SavedPlan.Kind) -> some View {
         let plans = store.plans(of: kind)
         if plans.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(kind == .training ? "No training plans yet." : "No meal plans yet.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text(kind == .training ? "No training plans yet" : "No meal plans yet")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Text(kind == .training
-                     ? "Ask your coach to plan your training week. It lands here, ready to log one session at a time."
+                     ? "Ask your coach to plan your week. It lands here, ready to log one session at a time."
                      : "Ask your coach for a meal plan. It lands here, and each meal logs in one tap.")
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
             }
-            .panel()
+            .padding(.horizontal, 4)
         } else {
-            VStack(spacing: 12) {
-                ForEach(plans) { plan in
-                    NavigationLink(value: plan.id) { PlanCard(plan: plan) }
-                        .buttonStyle(PressableStyle())
+            SettingsSection(title: kind == .training ? "Training plans" : "Meal plans") {
+                ForEach(Array(plans.enumerated()), id: \.element.id) { index, plan in
+                    if index > 0 { RowDivider() }
+                    NavigationLink(value: plan.id) { PlanRow(plan: plan) }
+                        .buttonStyle(.plain)
                 }
             }
         }
     }
 }
 
-/// A saved plan on the shelf: its name, when it was made, and one segment per session or meal.
-private struct PlanCard: View {
+/// A saved plan in the list: its name, how much of it is logged, and a thin bar for it.
+private struct PlanRow: View {
     let plan: SavedPlan
 
     var body: some View {
         let flow: Flow = plan.kind == .training ? .train : .fuel
+        let done = plan.items.isEmpty ? 0 : Double(plan.completedCount) / Double(plan.items.count)
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(plan.title)
-                    .nfFont(.headline)
-                    .foregroundStyle(.ink)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(2)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(plan.title)
+                        .nfFont(.headline)
+                        .foregroundStyle(.ink)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    Text("\(plan.completedCount) of \(plan.items.count) logged · \(plan.generatedAt.formatted(.dateTime.month(.abbreviated).day()))")
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.inkMuted)
             }
-            HStack(spacing: 4) {
-                ForEach(plan.items.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(plan.items[index].isCompleted ? flow.solid : Color.ink.opacity(0.1))
-                        .frame(height: 6)
-                }
-            }
-            Text("\(plan.completedCount) of \(plan.items.count) logged, made \(plan.generatedAt.formatted(.dateTime.month(.abbreviated).day()))")
-                .nfFont(.caption)
-                .foregroundStyle(.inkMuted)
+            FillBar(fraction: done, color: flow.solid, track: Color.ink.opacity(0.06), height: 4)
         }
-        .panel()
+        .padding(.vertical, 16)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }

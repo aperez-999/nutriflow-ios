@@ -58,7 +58,7 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Check in"].isHittable, "Today works once the tour is over")
 
         // What the welcome set up.
-        app.tabBars.buttons["Me"].tap()
+        app.tabBars.buttons["Profile"].tap()
         XCTAssertTrue(app.text(containing: "Build muscle").waitForExistence(timeout: 10))
         app.buttons["settings"].tap()
         XCTAssertTrue(app.text(containing: "Check-in, Streak, Sundays").waitForExistence(timeout: 5))

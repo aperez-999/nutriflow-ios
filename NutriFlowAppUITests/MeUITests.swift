@@ -19,7 +19,7 @@ final class MeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10))
 
         // The day just logged starts the streak.
-        app.tabBars.buttons["Me"].tap()
+        app.tabBars.buttons["Profile"].tap()
         XCTAssertTrue(app.text(containing: "1 days in a row").waitForExistence(timeout: 5)
                       || app.staticTexts["day in a row"].exists)
         XCTAssertTrue(app.buttons["shareWeek"].waitForExistence(timeout: 10), "The week card is ready to share")

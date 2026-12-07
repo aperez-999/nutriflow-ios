@@ -220,7 +220,7 @@ private struct GoalPage: View {
 
     var body: some View {
         PageLayout(title: "What are you training for?",
-                   detail: "Your coach and your plans fit around it. You can change it any time in Me.") {
+                   detail: "Your coach and your plans fit around it. You can change it any time in Profile.") {
             VStack(spacing: 10) {
                 ForEach(User.About.goals, id: \.self) { option in
                     Button { goal = goal == option ? nil : option } label: {

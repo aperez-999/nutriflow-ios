@@ -33,8 +33,8 @@ final class PreferencesUITests: XCTestCase {
         attach(app, "Coach")
         app.tabBars.buttons["Library"].tap()
         attach(app, "Library")
-        app.tabBars.buttons["Me"].tap()
-        attach(app, "Me")
+        app.tabBars.buttons["Profile"].tap()
+        attach(app, "Profile")
 
         // Preferences sit together in Settings, at their defaults.
         app.buttons["settings"].tap()
@@ -69,7 +69,7 @@ final class PreferencesUITests: XCTestCase {
         again.launchArguments = ["-skipIntro", "-skipOnboarding"]
         again.launchEnvironment = app.launchEnvironment
         again.launch()
-        again.tabBars.buttons["Me"].tap()
+        again.tabBars.buttons["Profile"].tap()
         again.buttons["settings"].tap()
         XCTAssertTrue(again.scrollTo(again.buttons["Smaller"]).isSelected)
         XCTAssertTrue(again.buttons["Sunday"].isSelected)

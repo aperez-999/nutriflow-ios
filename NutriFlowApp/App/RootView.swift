@@ -68,7 +68,7 @@ private struct SignedInView: View {
                 .tabItem { Label("Library", systemImage: "books.vertical") }
                 .tag(Tab.library)
             MeView(user: user)
-                .tabItem { Label("Me", systemImage: "person.crop.circle") }
+                .tabItem { Label("Profile", systemImage: "person.crop.circle") }
                 .tag(Tab.me)
         }
         .tint(.ink)

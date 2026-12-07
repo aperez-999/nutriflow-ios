@@ -65,7 +65,7 @@ struct FlowRow<Extra: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                withAnimation(.nfBase) { isOpen.toggle() }
+                withAnimation(.nfExpand) { isOpen.toggle() }
             } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 12) {

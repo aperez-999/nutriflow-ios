@@ -159,6 +159,13 @@ extension APIClient {
         try await send("POST", "api/food/estimate", body: ["description": description], token: token)
     }
 
+    /// A photo of a meal (a shrunk JPEG, see `MealPhoto`) as items with numbers, with an optional
+    /// note for what the photo can't show. The photo goes to the estimate and isn't kept.
+    func estimateMealPhoto(_ jpeg: Data, note: String, token: String) async throws -> MealEstimate {
+        try await send("POST", "api/food/estimate-photo",
+                       body: ["photo": jpeg.base64EncodedString(), "note": note], token: token)
+    }
+
     func searchExercises(_ query: String) async throws -> SearchResults<ExerciseResult> {
         let body: ExerciseSearchBody = try await send("GET", "api/exercise/search", query: [URLQueryItem(name: "query", value: query)])
         return SearchResults(items: body.workouts, message: body.message)

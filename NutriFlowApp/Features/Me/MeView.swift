@@ -1,7 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// Me: what is about you. Your photo, your rhythm, your goals and body, what your coach knows,
+/// Profile: what is about you. Your photo, your rhythm, your goals and body, what your coach knows,
 /// and friends. Everything about the app itself is in Settings, behind the gear.
 struct MeView: View {
     enum Sheet: String, Identifiable {

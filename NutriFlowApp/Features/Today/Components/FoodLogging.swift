@@ -3,6 +3,8 @@ import SwiftUI
 /// How a meal gets logged: the meal form (optionally for one meal, on one day), or the scanner.
 enum FoodEntry: Equatable {
     case form(Meal.Kind?, on: DayKey? = nil)
+    /// The meal form, opened straight onto a photo estimate.
+    case photo
     case scanner
 }
 
@@ -27,7 +29,8 @@ private struct FoodLoggingModifier: ViewModifier {
     private struct FormRequest: Identifiable {
         let kind: Meal.Kind?
         let day: DayKey?
-        var id: String { "\(kind?.rawValue ?? "any")-\(day?.rawValue ?? "today")" }
+        var photo = false
+        var id: String { "\(kind?.rawValue ?? "any")-\(day?.rawValue ?? "today")-\(photo)" }
     }
 
     func body(content: Content) -> some View {
@@ -41,6 +44,8 @@ private struct FoodLoggingModifier: ViewModifier {
                     left: leftToday,
                     search: { try await session.api.searchFoods($0) },
                     estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },
+                    estimatePhoto: { jpeg, note in try await session.authorized { try await $0.estimateMealPhoto(jpeg, note: note, token: $1) } },
+                    startsWithPhoto: request.photo,
                     onScan: { next = .scanner; entry = nil },
                     onSave: { try await store.log($0); onSaved() }
                 )
@@ -55,7 +60,8 @@ private struct FoodLoggingModifier: ViewModifier {
                                        targets: .today(goals: user.goals, level: summary.readiness.level))
                     },
                     onSave: { try await store.log($0); onSaved() },
-                    onTypeInstead: { next = .form(nil, on: nil); entry = nil }
+                    onTypeInstead: { next = .form(nil, on: nil); entry = nil },
+                    onMealPhoto: { next = .photo; entry = nil }
                 )
             }
     }
@@ -70,9 +76,13 @@ private struct FoodLoggingModifier: ViewModifier {
 
     private var formRequest: Binding<FormRequest?> {
         Binding {
-            if case .form(let kind, let day) = entry { FormRequest(kind: kind, day: day) } else { nil }
+            switch entry {
+            case .form(let kind, let day): FormRequest(kind: kind, day: day)
+            case .photo: FormRequest(kind: nil, day: nil, photo: true)
+            default: nil
+            }
         } set: { request in
-            if request == nil, case .form = entry { entry = nil }
+            if request == nil, entry != nil, entry != .scanner { entry = nil }
         }
     }
 

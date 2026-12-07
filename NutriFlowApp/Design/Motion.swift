@@ -9,6 +9,8 @@ extension Animation {
     static let nfFill = timingCurve(0.22, 1, 0.36, 1, duration: 0.6)
     /// Presses and selections.
     static let nfPress = spring(response: 0.3, dampingFraction: 0.7)
+    /// Rows opening and closing: a soft spring with no bounce, so the page settles instead of jumping.
+    static let nfExpand = spring(response: 0.38, dampingFraction: 0.9)
 }
 
 extension AnyTransition {

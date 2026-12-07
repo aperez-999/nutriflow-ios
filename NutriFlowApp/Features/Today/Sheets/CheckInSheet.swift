@@ -100,7 +100,7 @@ struct CheckInSheet: View {
                 HStack(alignment: .firstTextBaseline) {
                     MeasuredNote(summary: summary)
                     Spacer(minLength: 8)
-                    Button("Change") { withAnimation(.nfBase) { editsSleep = true } }
+                    Button("Change") { withAnimation(.nfExpand) { editsSleep = true } }
                         .nfFont(.label)
                         .foregroundStyle(.ink)
                         .underline()
@@ -119,7 +119,7 @@ struct CheckInSheet: View {
     /// Water and weight: optional, closed until wanted.
     private var more: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Button { withAnimation(.nfBase) { showsMore.toggle() } } label: {
+            Button { withAnimation(.nfExpand) { showsMore.toggle() } } label: {
                 HStack {
                     Text("Water and weight")
                         .nfFont(.label)

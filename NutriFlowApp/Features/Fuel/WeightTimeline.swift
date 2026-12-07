@@ -14,48 +14,48 @@ struct WeightCard: View {
     private var units: UnitSystem { UnitSystem(rawValue: system) ?? .metric }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Weight")
-                    .nfFont(.headline)
-                    .foregroundStyle(.ink)
-                Spacer()
-                Button("Log weight", action: onLogWeight)
-                    .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .underline()
-                    .accessibilityIdentifier("logWeight")
-            }
+        SettingsSection(title: "Weight") {
             NavigationLink(value: FuelRoute.weight) {
                 HStack(alignment: .center, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 2) {
                         if let trend = energy?.trendKg ?? weighIns.first?.kg {
                             Text(WeightUnit.display(trend, system: units))
-                                .nfFont(.figure)
+                                .nfFont(.headline)
                                 .foregroundStyle(.ink)
                                 .accessibilityLabel("Weight trend \(WeightUnit.display(trend, system: units))")
                         } else {
                             Text("No weigh-ins yet")
-                                .nfFont(.body)
-                                .foregroundStyle(.inkMuted)
+                                .nfFont(.headline)
+                                .foregroundStyle(.ink)
                         }
                         Text(plan.headline)
                             .nfFont(.caption)
-                            .foregroundStyle(plan.status == .offTrack ? Flow.train.text : Flow.fuel.text)
+                            .foregroundStyle(plan.status == .offTrack ? Flow.train.text : .inkMuted)
+                            .lineLimit(2)
                     }
                     Spacer(minLength: 8)
                     WeightSparkline(weighIns: weighIns)
-                        .frame(width: 96, height: 40)
+                        .frame(width: 72, height: 28)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.inkMuted)
                 }
+                .padding(.vertical, 16)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("weightTimeline")
+            RowDivider()
+            Button(action: onLogWeight) {
+                Label("Log weight", systemImage: "plus")
+                    .nfFont(.label)
+                    .foregroundStyle(.ink)
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("logWeight")
         }
-        .panel()
     }
 }
 

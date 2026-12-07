@@ -58,7 +58,7 @@ struct CoachView: View {
     private var thread: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 26) {
+                LazyVStack(alignment: .leading, spacing: 28) {
                     if let conversation = store.active, !conversation.messages.isEmpty {
                         ForEach(conversation.messages) { message in
                             MessageView(message: message)
@@ -313,7 +313,6 @@ private struct FollowUps: View {
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 9)
                                 .background(.surface, in: .capsule)
-                                .overlay(Capsule().strokeBorder(.border))
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -349,8 +348,8 @@ private struct Starters: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.section) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Hi, \(name).")
                     .nfFont(.title)
                     .foregroundStyle(.ink)
@@ -358,27 +357,33 @@ private struct Starters: View {
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
             }
-            ForEach(starters) { starter in
-                Button { onPick(starter.action) } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(starter.title)
-                            .nfFont(.headline)
-                            .foregroundStyle(starter.flow?.text ?? Color.ink)
-                        Text(starter.detail)
-                            .nfFont(.caption)
-                            .foregroundStyle(.inkMuted)
-                            .multilineTextAlignment(.leading)
+            SettingsSection(title: "Start with") {
+                ForEach(Array(starters.enumerated()), id: \.element.id) { index, starter in
+                    if index > 0 { RowDivider() }
+                    Button { onPick(starter.action) } label: {
+                        HStack(spacing: 14) {
+                            Circle()
+                                .fill(starter.flow?.solid ?? Color.ink)
+                                .frame(width: 8, height: 8)
+                            Text(starter.title)
+                                .nfFont(.headline)
+                                .foregroundStyle(.ink)
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: 8)
+                            Image(systemName: "arrow.up.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.inkMuted)
+                        }
+                        .padding(.vertical, 16)
+                        .contentShape(.rect)
                     }
-                    .padding(Space.inset)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(starter.flow?.subtle ?? Color.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(starter.title)
+                    .accessibilityHint(starter.detail)
                 }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel(starter.title)
-                .accessibilityHint(starter.detail)
             }
         }
-        .padding(.top, 8)
+        .padding(.top, 12)
     }
 }
 

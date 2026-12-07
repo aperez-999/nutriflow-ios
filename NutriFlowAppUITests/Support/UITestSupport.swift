@@ -62,7 +62,7 @@ extension XCUIApplication {
 
     /// Signs out from Settings, behind the gear in Me.
     @MainActor func signOut() {
-        tabBars.buttons["Me"].tap()
+        tabBars.buttons["Profile"].tap()
         buttons["settings"].tap()
         scrollTo(buttons["Sign out"]).tap()
     }

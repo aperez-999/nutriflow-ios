@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Log a meal, the way food apps that people stick with do it: find the food first (search,
-/// scan, describe it, or one of your usual foods), then set how much, and see what it adds.
+/// scan, a photo, describe it, or one of your usual foods), then set how much, and see what it adds.
 /// Typing numbers is there for anything else ("Quick add"), never in the way.
 struct LogMealSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -13,6 +13,7 @@ struct LogMealSheet: View {
     let left: Nutrition
     let search: (String) async throws -> SearchResults<FoodResult>
     let estimate: (String) async throws -> MealEstimate
+    let estimatePhoto: (Data, String) async throws -> MealEstimate
     /// Closes this sheet and opens the barcode scanner.
     let onScan: () -> Void
     let onSave: (NewMeal) async throws -> Void
@@ -38,7 +39,8 @@ struct LogMealSheet: View {
     @State private var day = Date.now
     @State private var portion = Portion(unit: .gram, quantity: 100)
     @State private var editingNumbers = false
-    @State private var describing = false
+    /// The estimate sheet, in words or from a photo.
+    @State private var estimating: DescribeMealSheet.Mode?
     @State private var history = History.recent
 
     /// Like a food diary: the foods logged lately, or the ones logged most.
@@ -50,12 +52,16 @@ struct LogMealSheet: View {
     init(initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal], recentFoods: [Meal] = [], left: Nutrition,
          search: @escaping (String) async throws -> SearchResults<FoodResult>,
          estimate: @escaping (String) async throws -> MealEstimate,
+         estimatePhoto: @escaping (Data, String) async throws -> MealEstimate,
+         startsWithPhoto: Bool = false,
          onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void) {
         self.usualFoods = usualFoods
         self.recentFoods = recentFoods
         self.left = left
         self.search = search
         self.estimate = estimate
+        self.estimatePhoto = estimatePhoto
+        _estimating = State(initialValue: startsWithPhoto ? .photo : nil)
         self.onScan = onScan
         self.onSave = onSave
         _mealType = State(initialValue: initialKind ?? .forHour(Calendar.current.component(.hour, from: .now)))
@@ -95,8 +101,8 @@ struct LogMealSheet: View {
             .animation(.nfBase, value: source)
             .animation(.nfBase, value: editingNumbers)
             .errorFeedback(errorMessage)
-            .sheet(isPresented: $describing) {
-                DescribeMealSheet(estimate: estimate) { name, nutrition in
+            .sheet(item: $estimating) { mode in
+                DescribeMealSheet(mode: mode, estimate: estimate, estimatePhoto: estimatePhoto) { name, nutrition in
                     choose(.described, name: name, nutrition: nutrition)
                 }
             }
@@ -123,7 +129,9 @@ struct LogMealSheet: View {
             // Above the search, so results appearing under the field never move them.
             HStack(spacing: 8) {
                 EntryChip(title: "Scan", systemImage: "barcode.viewfinder", action: onScan)
-                EntryChip(title: "Describe", systemImage: "text.bubble") { describing = true }
+                EntryChip(title: "Photo", systemImage: "camera") { estimating = .photo }
+                    .accessibilityIdentifier("mealPhoto")
+                EntryChip(title: "Describe", systemImage: "text.bubble") { estimating = .words }
                     .accessibilityIdentifier("describeMeal")
                 EntryChip(title: "Quick add", systemImage: "number") {
                     choose(.typed, name: query.trimmingCharacters(in: .whitespaces), nutrition: nil)
@@ -266,7 +274,7 @@ struct LogMealSheet: View {
     }
 }
 
-/// A small way in: scan, describe or type.
+/// A small way in: scan, a photo, describe or type.
 private struct EntryChip: View {
     let title: String
     let systemImage: String
@@ -279,10 +287,9 @@ private struct EntryChip: View {
                 .foregroundStyle(.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 8)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(.surface, in: .capsule)
-                .overlay(Capsule().strokeBorder(.border))
         }
         .buttonStyle(PressableStyle())
     }

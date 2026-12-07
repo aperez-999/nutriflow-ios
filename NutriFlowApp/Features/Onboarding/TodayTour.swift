@@ -140,7 +140,7 @@ enum TabTourStop: Int, CaseIterable {
         case .fuel: "Fuel: your food diary"
         case .coach: "Coach: ask anything"
         case .library: "Library: plans and exercises"
-        case .me: "Me: you and your settings"
+        case .me: "Profile: you and your settings"
         }
     }
 

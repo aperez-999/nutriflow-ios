@@ -23,7 +23,7 @@ final class MealsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Apple"].waitForExistence(timeout: 10))
 
         // Rename Snack, and add a fifth meal.
-        app.tabBars.buttons["Me"].tap()
+        app.tabBars.buttons["Profile"].tap()
         app.scrollTo(app.buttons["mealsSetting"]).tap()
         app.buttons["addMeal"].tap()
         app.type("Pre-bed", into: app.textFields["mealName-4"])

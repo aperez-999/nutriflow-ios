@@ -50,7 +50,7 @@ final class FuelAndMeUITests: XCTestCase {
         let app = XCUIApplication.fresh()
         app.launch()
         app.signUp(name: name, email: email)
-        app.tabBars.buttons["Me"].tap()
+        app.tabBars.buttons["Profile"].tap()
         XCTAssertTrue(app.staticTexts[email].waitForExistence(timeout: 5))
 
         // Rename, in Settings behind the gear; Me shows the new name.

@@ -105,18 +105,21 @@ struct FuelView: View {
             : ["Planning ahead: meals added here count on that day."]
     }
 
+    /// Every meal of the day in one group: a line each with its calories, open for the food.
     private func meals(_ fuel: FuelDay, today: DayKey) -> some View {
-        VStack(alignment: .leading, spacing: Space.group) {
-            let dayBefore = FuelDay(meals: store.meals, day: fuel.day.adding(days: -1))
-            ForEach(Array(fuel.byKind.enumerated()), id: \.offset) { _, group in
+        let dayBefore = FuelDay(meals: store.meals, day: fuel.day.adding(days: -1))
+        let groups = Array(fuel.byKind.enumerated())
+        return SettingsSection(title: "Meals") {
+            ForEach(groups, id: \.offset) { index, group in
                 let before = dayBefore.byKind.first { $0.kind == group.kind }?.meals ?? []
+                if index > 0 { RowDivider() }
                 MealGroup(kind: group.kind, meals: group.meals,
                           logAgainToday: fuel.day != today ? { logAgain($0, on: today) } : nil,
                           sameAsDayBefore: group.meals.isEmpty && !before.isEmpty ? { copy(before, to: fuel.day) } : nil,
                           dayBeforeCalories: before.reduce(0) { $0 + $1.calories },
                           onAdd: { foodEntry = .form(group.kind, on: fuel.day) },
                           onDelete: { delete($0) })
-                    .panel()
+                    .padding(.vertical, 16)
             }
         }
         .animation(.nfBase, value: fuel)
@@ -290,19 +293,24 @@ private struct MealGroup: View {
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Add to \(kind.rawValue.lowercased())")
-                Button { withAnimation(.nfBase) { isOpen = !open } } label: {
+                Button { withAnimation(.nfExpand) { isOpen = !open } } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(kind.rawValue)
                                 .nfFont(.headline)
                                 .foregroundStyle(.ink)
-                            Text(meals.isEmpty ? "Nothing yet" : "\(Int(total.calories.rounded()).formatted()) kcal · P \(total.protein.rounded().fieldText) · C \(total.carbs.rounded().fieldText) · F \(total.fats.rounded().fieldText) g")
+                            Text(meals.isEmpty ? "Nothing yet" : meals.count == 1 ? "1 item" : "\(meals.count) items")
                                 .nfFont(.caption)
                                 .foregroundStyle(.inkMuted)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
                         }
                         Spacer(minLength: 4)
+                        if !meals.isEmpty {
+                            Text("\(Int(total.calories.rounded()).formatted()) kcal")
+                                .nfFont(.label)
+                                .foregroundStyle(.ink)
+                                .monospacedDigit()
+                                .contentTransition(.numericText(value: total.calories))
+                        }
                         if !meals.isEmpty {
                             Image(systemName: "chevron.down")
                                 .font(.footnote.weight(.semibold))
@@ -358,9 +366,8 @@ private struct MealGroup: View {
     }
 }
 
-/// The top of the diary. Swipe between calories as rings and as goal − food = remaining; under
-/// both, the three nutrients picked in the overview, one line on what to do next, and the way
-/// into the overview.
+/// The top of the diary: what's left today as one number, or swipe for the rings; under both,
+/// the three nutrients picked in the overview, what to do next, and the way into the overview.
 private struct DiarySummary: View {
     let day: DayKey
     let isToday: Bool
@@ -375,7 +382,7 @@ private struct DiarySummary: View {
     /// The page last swiped to, kept between visits.
     @AppStorage("fuel.summaryPage") private var page = 0
 
-    private static let pages = ["Rings", "Remaining"]
+    private static let pages = ["Left", "Rings"]
 
     private var remaining: Int { targets.calories - Int(eaten.calories.rounded()) }
 
@@ -394,11 +401,11 @@ private struct DiarySummary: View {
 
             VStack(spacing: 10) {
                 TabView(selection: $page) {
-                    rings.tag(0)
-                    equation.tag(1)
+                    left.tag(0)
+                    rings.tag(1)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .frame(height: 128)
+                .frame(height: 124)
                 dots
             }
             .accessibilityElement(children: .contain)
@@ -488,53 +495,31 @@ private struct DiarySummary: View {
         }
     }
 
-    /// Goal − food = remaining, with calories as a bar under it.
-    private var equation: some View {
+    /// What's left today in one large number, with how far along the day is under it.
+    private var left: some View {
         let food = Int(eaten.calories.rounded())
-        return VStack(spacing: Space.group) {
-            HStack(alignment: .lastTextBaseline, spacing: 0) {
-                figure(targets.calories.formatted(), "Goal")
-                sign("−")
-                figure(food.formatted(), "Food")
-                sign("=")
-                VStack(spacing: 2) {
-                    Text(remaining >= 0 ? remaining.formatted() : "−\((-remaining).formatted())")
-                        .nfFont(.figure)
-                        .foregroundStyle(remaining >= 0 ? Flow.fuel.text : Color.danger)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .contentTransition(.numericText(value: Double(remaining)))
-                    Text(remaining >= 0 ? "Remaining" : "Over")
-                        .nfFont(.caption)
-                        .foregroundStyle(.inkMuted)
-                }
-                .frame(maxWidth: .infinity)
+        let over = remaining < 0
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                Text(abs(remaining).formatted())
+                    .nfFont(.display)
+                    .foregroundStyle(over ? Color.danger : Color.ink)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText(value: Double(remaining)))
+                Text(over ? "kcal over" : "kcal left")
+                    .nfFont(.label)
+                    .foregroundStyle(.inkMuted)
             }
             FillBar(fraction: targets.calories > 0 ? Double(food) / Double(targets.calories) : 0,
-                    color: remaining >= 0 ? Flow.fuel.solid : Color.danger, track: Color.ink.opacity(0.08), height: 10)
-        }
-        .frame(maxHeight: .infinity)
-        .animation(.nfFill, value: remaining)
-    }
-
-    private func figure(_ value: String, _ label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .nfFont(.headline)
-                .foregroundStyle(.ink)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
+                    color: over ? Color.danger : Flow.fuel.solid, track: Color.ink.opacity(0.06), height: 6)
+            Text("\(food.formatted()) eaten of \(targets.calories.formatted())\(burned.map { ". You burn about \($0.formatted()) a day" } ?? "")")
                 .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
         }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func sign(_ text: String) -> some View {
-        Text(text).nfFont(.label).foregroundStyle(.inkMuted)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .animation(.nfFill, value: remaining)
     }
 
     private func nutrient(nutrient: FuelNutrient) -> some View {
