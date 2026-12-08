@@ -595,7 +595,6 @@ private struct FoodLine<Leading: View>: View {
                 Text(meal.amountText)
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
-                    .monospacedDigit()
                     .lineLimit(1)
                     .accessibilityIdentifier("foodAmount")
             }
