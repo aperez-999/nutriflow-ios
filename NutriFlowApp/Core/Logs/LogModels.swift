@@ -65,9 +65,39 @@ struct Meal: Codable, Identifiable, Equatable {
     /// How much was eaten, when known: grams, or millilitres when `unit` is "ml".
     var grams: Double?
     var unit: String?
+    /// The amount as it was picked ("1.5 cups, cooked"), when it was picked from a food.
+    var portion: LoggedPortion?
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber, sugar, sodium, grams, unit
+        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber, sugar, sodium, grams, unit, portion
+    }
+
+    /// How much it was, under its name in the diary: "130 g", "1 bottle · 340 ml",
+    /// "1.5 cups, cooked · 237 g", "2 servings". Nil when nothing was kept.
+    var amountText: String? {
+        let weight = weightText
+        guard let portion else { return weight }
+        let unit = portion.portion.unit
+        // Picked by weight or volume: the weight says it all.
+        if unit.isWeightOrVolume { return portion.portion.description }
+        var picked = portion.portion.description
+        if unit.kind == .serving {
+            // "1 container (150 g)" → "1 container"; more than one reads as servings.
+            let name = unit.name.replacing(/\s*\(.*\)\s*$/, with: "")
+            picked = portion.quantity == 1 && !name.isEmpty ? name : picked
+        }
+        return [picked, weight].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// "130 g", "340 ml", or "4.6 oz" in US units; nil without a weight.
+    private var weightText: String? {
+        guard let grams, grams > 0 else { return nil }
+        let drink = unit == "ml"
+        if UnitSystem.current == .us {
+            let ounces = (grams / (drink ? PortionUnit.fluidOunce.size! : PortionUnit.ounce.size!) * 10).rounded() / 10
+            return "\(ounces.fieldText) \(drink ? "fl oz" : "oz")"
+        }
+        return "\(grams.rounded().fieldText) \(drink ? "ml" : "g")"
     }
 
     var nutrition: Nutrition {
@@ -153,6 +183,7 @@ struct MealChange: Encodable, Equatable {
     var sodium: Double?
     var grams: Double?
     var unit: String?
+    var portion: LoggedPortion?
 
     /// The meal with this change, as the server will have it.
     func applied(to meal: Meal) -> Meal {
@@ -167,6 +198,7 @@ struct MealChange: Encodable, Equatable {
         if let sugar { meal.sugar = sugar }
         if let sodium { meal.sodium = sodium }
         if let grams { meal.grams = grams; meal.unit = unit ?? meal.unit }
+        if let portion { meal.portion = portion }
         return meal
     }
 }
@@ -189,9 +221,11 @@ struct NewMeal: Codable, Equatable {
     /// How much was eaten, when the food's weight is known: grams, or millilitres ("ml").
     var grams: Double?
     var unit: String?
+    var portion: LoggedPortion?
 
-    /// The amount, from a portion of a food whose size is known.
+    /// The amount as picked, and its weight when the food's size is known.
     mutating func setAmount(_ portion: Portion, of portions: FoodPortions) {
+        self.portion = LoggedPortion(portion)
         guard let size = portion.unit.size else { return }
         grams = ((portion.quantity * size) * 10).rounded() / 10
         unit = portions.unit
@@ -320,5 +354,26 @@ struct CheckIn: Codable, Equatable {
         Body(sleepHours: sleepHours, energy: energy, soreness: soreness, waterCups: waterCups,
              hrvChange: hrvChange, restingHrChange: restingHrChange,
              soreAreas: soreAreas, minutesAvailable: minutesAvailable)
+    }
+}
+
+/// The amount of a food as it was picked: how many of which measure. Kept with the meal, so
+/// the diary shows "1.5 cups, cooked" and editing starts from the same measure.
+struct LoggedPortion: Codable, Equatable {
+    var quantity: Double
+    var kind: PortionUnit.Kind
+    var name: String
+    /// Grams (or ml) in one; nil for a serving the label doesn't weigh.
+    var size: Double?
+
+    init(_ portion: Portion) {
+        quantity = (portion.quantity * 100).rounded() / 100
+        kind = portion.unit.kind
+        name = portion.unit.name
+        size = portion.unit.size
+    }
+
+    var portion: Portion {
+        Portion(unit: PortionUnit(kind: kind, name: name, size: size), quantity: quantity)
     }
 }

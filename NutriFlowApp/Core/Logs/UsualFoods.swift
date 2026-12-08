@@ -38,6 +38,6 @@ extension NewMeal {
     init(again meal: Meal, as kind: Meal.Kind, on day: DayKey) {
         self.init(date: day.storedDate(), mealType: kind, foodName: meal.foodName, calories: meal.calories,
                   protein: meal.protein, carbs: meal.carbs, fats: meal.fats,
-                  fiber: meal.fiber, sugar: meal.sugar, sodium: meal.sodium, grams: meal.grams, unit: meal.unit)
+                  fiber: meal.fiber, sugar: meal.sugar, sodium: meal.sodium, grams: meal.grams, unit: meal.unit, portion: meal.portion)
     }
 }

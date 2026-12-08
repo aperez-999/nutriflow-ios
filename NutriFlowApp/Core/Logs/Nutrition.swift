@@ -38,7 +38,7 @@ extension Nutrition {
 /// A way to measure a food: its label serving, a household measure ("cup, cooked"), or a
 /// weight or volume. `size` is how many grams (millilitres for drinks) one of it is.
 struct PortionUnit: Hashable, Identifiable {
-    enum Kind: Hashable { case serving, measure, gram, ounce, millilitre, fluidOunce }
+    enum Kind: String, Hashable, Codable { case serving, measure, gram, ounce, millilitre, fluidOunce }
 
     let kind: Kind
     /// "1 container (150 g)" for a serving, "cup, cooked" for a measure, "g", "oz", ...

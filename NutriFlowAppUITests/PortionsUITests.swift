@@ -30,7 +30,19 @@ final class PortionsUITests: XCTestCase {
         app.buttons["Ounces"].tap()
         XCTAssertEqual(app.textFields["portionAmount"].value as? String, "4.5")
         XCTAssertTrue(app.text(containing: "= 128 g").exists)
+        app.buttons["saveMeal"].tap()
+        XCTAssertTrue(app.buttons["saveMeal"].waitForNonExistence(timeout: 10))
+
+        // The diary says how much, beside its calories; opening it shows the same picker, in ounces.
+        app.tabBars.buttons["Fuel"].tap()
+        XCTAssertTrue(app.staticTexts["4.5 oz"].waitForExistence(timeout: 10), "The amount shows in the diary")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Banana'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Edit food"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "4.5")
+        XCTAssertEqual(app.buttons["portionUnit"].label, "Unit, Ounces")
+        attach(app, "Edit a logged food")
         app.buttons["Close"].tap()
+        app.tabBars.buttons["Today"].tap()
 
         // Described in words: an estimate to check, then the form to log.
         app.todayAction("Log meal")

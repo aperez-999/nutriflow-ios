@@ -98,3 +98,24 @@ struct StreakBadgeTests {
         #expect(StreakBadge.Tier(30) == .blaze)
     }
 }
+
+struct DiaryAmountTests {
+    private func meal(grams: Double?, unit: String? = nil, portion: Portion? = nil) -> Meal {
+        Meal(id: "m", date: .now, mealType: .lunch, foodName: "Food", calories: 100, protein: 0, carbs: 0, fats: 0,
+             grams: grams, unit: unit, portion: portion.map(LoggedPortion.init))
+    }
+
+    @Test func theAmountReadsUnderTheFoodWithItsWeight() {
+        UserDefaults.standard.set(UnitSystem.metric.rawValue, forKey: UnitSystem.storageKey)
+        defer { UserDefaults.standard.removeObject(forKey: UnitSystem.storageKey) }
+        #expect(meal(grams: 130, portion: Portion(unit: .gram, quantity: 130)).amountText == "130 g")
+        let bottle = PortionUnit(kind: .serving, name: "1 bottle (340 ml)", size: 340)
+        #expect(meal(grams: 340, unit: "ml", portion: Portion(unit: bottle, quantity: 1)).amountText == "1 bottle · 340 ml")
+        let cup = PortionUnit(kind: .measure, name: "cup, cooked", size: 158)
+        #expect(meal(grams: 237, portion: Portion(unit: cup, quantity: 1.5)).amountText == "1.5 cups, cooked · 237 g")
+        let unweighed = PortionUnit(kind: .serving, name: "1 bar", size: nil)
+        #expect(meal(grams: nil, portion: Portion(unit: unweighed, quantity: 2)).amountText == "2 servings")
+        #expect(meal(grams: 90).amountText == "90 g")
+        #expect(meal(grams: nil).amountText == nil)
+    }
+}

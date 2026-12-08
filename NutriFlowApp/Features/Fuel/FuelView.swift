@@ -580,38 +580,33 @@ private struct FoodLine<Leading: View>: View {
     @ViewBuilder let leading: Leading
     @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
 
-    /// "160 g" or "5.6 oz", when its weight was saved.
-    private var amount: String? {
-        guard let grams = meal.grams, grams > 0 else { return nil }
-        let drink = meal.unit == "ml"
-        let unit = FoodAmountUnit.starting(drink: drink, system: UnitSystem(rawValue: system) ?? .metric)
-        guard let size = unit.size else { return nil }
-        return "\((grams / size).fieldText) \(unit.rawValue)"
-    }
-
     var body: some View {
+        // Read here so the amount follows a change of units.
+        let _ = system
         HStack(spacing: 12) {
             leading
                 .frame(width: 24)
-            Text(meal.foodName)
-                .nfFont(.body)
-                .foregroundStyle(.ink)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            // Calories, and under them how much it was when its weight is known.
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(Int(meal.calories.rounded())) kcal")
-                    .nfFont(.label)
+            // The food, and under it how much: "130 g", "1 bottle · 340 ml".
+            VStack(alignment: .leading, spacing: 2) {
+                Text(meal.foodName)
+                    .nfFont(.body)
                     .foregroundStyle(.ink)
-                    .monospacedDigit()
-                if let amount {
+                    .lineLimit(2)
+                if let amount = meal.amountText {
                     Text(amount)
                         .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                         .monospacedDigit()
+                        .lineLimit(1)
                         .accessibilityIdentifier("foodAmount")
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text("\(Int(meal.calories.rounded())) kcal")
+                .nfFont(.label)
+                .foregroundStyle(.ink)
+                .monospacedDigit()
+                .fixedSize()
         }
         .frame(minHeight: 48)
         .contentShape(.rect)

@@ -435,7 +435,7 @@ struct Outbox: Codable, Equatable {
             guard case .meal(let id, let meal) = self else { return nil }
             return Meal(id: id, date: meal.date, mealType: meal.mealType, foodName: meal.foodName, calories: meal.calories,
                         protein: meal.protein, carbs: meal.carbs, fats: meal.fats, fiber: meal.fiber, sugar: meal.sugar,
-                        sodium: meal.sodium, grams: meal.grams, unit: meal.unit)
+                        sodium: meal.sodium, grams: meal.grams, unit: meal.unit, portion: meal.portion)
         }
 
         var shownWorkout: Workout? {
@@ -465,6 +465,7 @@ struct Outbox: Codable, Equatable {
         waiting.sodium = meal.sodium
         waiting.grams = meal.grams
         waiting.unit = meal.unit
+        waiting.portion = meal.portion
         items[index] = .meal(id: id, waiting)
     }
 
