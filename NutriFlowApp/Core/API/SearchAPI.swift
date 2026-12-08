@@ -91,6 +91,23 @@ extension String {
     }
 }
 
+/// A described workout ("45 min push day"), read for the user to check before logging. The
+/// calories are MET × weight × hours, so changing the minutes can work them out again.
+struct WorkoutEstimate: Decodable, Equatable {
+    struct Read: Decodable, Equatable {
+        let workoutName: String
+        let type: Workout.Kind
+        let duration: Double
+        let intensity: Workout.Intensity
+        let met: Double
+        let caloriesBurned: Double
+    }
+    let workout: Read
+    let kg: Double
+
+    var caloriesPerMinute: Double { workout.met * kg / 60 }
+}
+
 /// An AI estimate of a described meal, item by item, for the user to check before logging.
 struct MealEstimate: Decodable, Equatable {
     struct Item: Decodable, Equatable {
@@ -162,8 +179,18 @@ extension APIClient {
     /// A photo of a meal (a shrunk JPEG, see `MealPhoto`) as items with numbers, with an optional
     /// note for what the photo can't show. The photo goes to the estimate and isn't kept.
     func estimateMealPhoto(_ jpeg: Data, note: String, token: String) async throws -> MealEstimate {
-        try await send("POST", "api/food/estimate-photo",
-                       body: ["photo": jpeg.base64EncodedString(), "note": note], token: token)
+        do {
+            return try await send("POST", "api/food/estimate-photo",
+                                  body: ["photo": jpeg.base64EncodedString(), "note": note], token: token)
+        } catch APIError.server(status: 404, _) {
+            // A server from before photo estimates.
+            throw APIError.server(status: 404, message: "Photo estimates aren’t available yet. Describe it works in the meantime.")
+        }
+    }
+
+    /// A described workout read by the AI; its calories are worked out from your weight.
+    func estimateWorkout(_ description: String, token: String) async throws -> WorkoutEstimate {
+        try await send("POST", "api/workouts/estimate", body: ["description": description], token: token)
     }
 
     func searchExercises(_ query: String) async throws -> SearchResults<ExerciseResult> {

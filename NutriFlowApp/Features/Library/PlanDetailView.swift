@@ -8,7 +8,6 @@ struct PlanDetailView: View {
     let planID: String
 
     @State private var logging: Int?
-    @State private var loggedCount = 0
     @State private var confirmingDelete = false
     @State private var errorMessage: String?
 
@@ -25,7 +24,6 @@ struct PlanDetailView: View {
         }
         .background(.canvas)
         .navigationBarTitleDisplayMode(.inline)
-        .haptic(.success, trigger: loggedCount)
     }
 
     private func content(_ plan: SavedPlan) -> some View {
@@ -93,7 +91,7 @@ struct PlanDetailView: View {
         Task {
             do {
                 try await store.log(itemAt: index, of: plan, into: today)
-                loggedCount += 1
+                Toaster.shared.show("Logged")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }
@@ -196,10 +194,9 @@ private struct ItemCard: View {
                     if isLogging { ProgressView().tint(.onInk) } else { Text("Log") }
                 }
                 .nfFont(.label)
-                .foregroundStyle(.onInk)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 36)
-                .background(.ink, in: .capsule)
+                .accentFill(.capsule)
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel(kind == .training ? "Log \(item.title)" : "Log \(item.foodName)")

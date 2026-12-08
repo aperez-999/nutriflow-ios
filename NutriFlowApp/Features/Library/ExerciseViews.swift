@@ -80,10 +80,9 @@ struct ExerciseList: View {
     private func chip(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
             .nfFont(.label)
-            .foregroundStyle(isSelected ? Color.onInk : Color.ink)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .background(isSelected ? Color.ink : Color.surface, in: .capsule)
+            .accentFill(.capsule, isOn: isSelected)
             .overlay(Capsule().strokeBorder(isSelected ? Color.clear : Color.border))
             .buttonStyle(PressableStyle())
             .accessibilityAddTraits(isSelected ? .isSelected : [])

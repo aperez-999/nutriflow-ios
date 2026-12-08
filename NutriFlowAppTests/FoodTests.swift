@@ -32,8 +32,8 @@ struct PortionTests {
         #expect(portions.nutrition(for: portion).calories.fieldText == "205.4")
         #expect(portions.equivalent(of: portion) == "= 158 g")
         #expect(Portion(unit: portion.unit, quantity: 1.5).description == "1.5 cups, cooked")
-        #expect(portions.units(for: .metric).map(\.name) == ["cup, cooked", "g", "oz"])
-        #expect(portions.units(for: .us).map(\.name) == ["cup, cooked", "oz", "g"])
+        #expect(portions.units(for: .metric).map(\.name) == ["cup, cooked", "g", "oz", "ml", "fl oz"])
+        #expect(portions.units(for: .us).map(\.name) == ["cup, cooked", "oz", "g", "fl oz", "ml"])
     }
 
     @Test func withoutAServingOrMeasureItIsAWeightInTheirUnits() {
@@ -44,7 +44,7 @@ struct PortionTests {
 
         let milk = FoodPortions(unit: "ml", per100: Nutrition(calories: 61, protein: 3.2, carbs: 4.8, fats: 3.3), serving: nil)
         #expect(milk.defaultPortion(for: .us) == Portion(unit: .fluidOunce, quantity: 8))
-        #expect(milk.units(for: .metric).map(\.name) == ["ml", "fl oz"])
+        #expect(milk.units(for: .metric).map(\.name) == ["ml", "fl oz", "cup", "g", "oz"])
     }
 
     @Test func switchingUnitsKeepsTheAmountOfFood() {

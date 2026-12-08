@@ -12,6 +12,7 @@ struct ChoiceBar<Value: Hashable>: View {
     var highLabel: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.themeAccent) private var accent
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -75,8 +76,8 @@ struct ChoiceBar<Value: Hashable>: View {
         .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
     }
 
-    private var selectedFill: Color { flow?.subtle ?? .ink }
-    private var selectedText: Color { flow?.text ?? .onInk }
+    private var selectedFill: Color { flow?.subtle ?? accent ?? .ink }
+    private var selectedText: Color { flow?.text ?? .onAccent(accent) }
 }
 
 extension ChoiceBar where Value: RawRepresentable, Value.RawValue == String {
@@ -161,10 +162,9 @@ struct MenuChip<Value: Hashable>: View {
                 Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
             }
             .nfFont(.label)
-            .foregroundStyle(.onInk)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(.ink, in: .capsule)
+            .accentFill(.capsule)
         }
         .accessibilityLabel("\(label), \(title(selection))")
     }

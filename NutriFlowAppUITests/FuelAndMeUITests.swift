@@ -18,7 +18,10 @@ final class FuelAndMeUITests: XCTestCase {
 
         // Yesterday: add a dinner, then log it again today from its menu.
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
-        app.buttons[yesterday.formatted(date: .complete, time: .omitted)].tap()
+        let yesterdayButton = app.buttons[yesterday.formatted(date: .complete, time: .omitted)]
+        // On a Monday, yesterday is in the week before.
+        if !yesterdayButton.exists { app.buttons["Week before"].tap() }
+        yesterdayButton.tap()
         XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
         app.buttons["Add to dinner"].tap()
         app.type("Pasta bake\n", into: app.textFields["search"])
@@ -52,7 +55,8 @@ final class FuelAndMeUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
         app.tabBars.buttons["Profile"].tap()
-        XCTAssertTrue(app.staticTexts[email].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["profileDetail"].exists)
 
         // Rename, in Settings behind the gear; Me shows the new name.
         app.buttons["settings"].tap()
@@ -80,12 +84,12 @@ final class FuelAndMeUITests: XCTestCase {
 
         // Deleting the account ends at the welcome screen, and the login is gone.
         app.scrollTo(app.buttons["Delete account"]).tap()
-        app.type("secret12", into: app.secureTextFields["deletePassword"])
+        app.type("blue kayak river", into: app.secureTextFields["deletePassword"])
         app.buttons["confirmDelete"].tap()
         XCTAssertTrue(app.buttons["Create account"].waitForExistence(timeout: 15))
         app.buttons["Log in"].tap()
         app.type(email, into: app.textFields["email"])
-        app.type("secret12", into: app.secureTextFields["password"])
+        app.type("blue kayak river", into: app.secureTextFields["password"])
         app.buttons["Log in"].tap()
         XCTAssertTrue(app.staticTexts["Invalid email or password"].waitForExistence(timeout: 10))
     }

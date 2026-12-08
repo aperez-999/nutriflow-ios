@@ -43,6 +43,11 @@ struct LogMealSheet: View {
     @State private var fats = ""
     /// From the food's data; there is no field for it, and Quick add leaves it out.
     @State private var extras = Nutrition.zero
+    /// The weight of a described or photographed meal, so its amount can be changed later.
+    @State private var describedGrams: Double?
+    /// Quick add's optional amount and its unit.
+    @State private var typedAmount = ""
+    @State private var typedUnit = FoodAmountUnit.starting(drink: false)
     @State private var day = Date.now
     @State private var portion = Portion(unit: .gram, quantity: 100)
     @State private var editingNumbers = false
@@ -121,8 +126,9 @@ struct LogMealSheet: View {
                 SavedMealSheet(meal: nil)
             }
             .sheet(item: $estimating) { mode in
-                DescribeMealSheet(mode: mode, estimate: estimate, estimatePhoto: estimatePhoto) { name, nutrition in
+                DescribeMealSheet(mode: mode, estimate: estimate, estimatePhoto: estimatePhoto) { name, nutrition, grams in
                     choose(.described, name: name, nutrition: nutrition)
+                    describedGrams = grams
                 }
             }
         } action: {
@@ -277,6 +283,23 @@ struct LogMealSheet: View {
 
             if editingNumbers {
                 MacroFields(calories: $calories, protein: $protein, carbs: $carbs, fats: $fats)
+                if source == .typed {
+                    // Optional: with a weight, the amount can be changed later and the numbers follow.
+                    HStack(spacing: 8) {
+                        NumberField(label: "Amount (optional)", unit: typedUnit.rawValue, text: $typedAmount, identifier: "quickAddAmount")
+                        Menu {
+                            Picker("Unit", selection: $typedUnit) {
+                                ForEach(FoodAmountUnit.measured) { Text($0.rawValue).tag($0) }
+                            }
+                        } label: {
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.ink)
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Unit, \(typedUnit.rawValue)")
+                    }
+                }
             } else {
                 VStack(alignment: .trailing, spacing: 8) {
                     MacroStrip(nutrition: typedNutrition)
@@ -309,6 +332,7 @@ struct LogMealSheet: View {
     // MARK: Actions
 
     private func choose(_ source: Source, name: String, nutrition: Nutrition?) {
+        describedGrams = nil
         foodName = name
         if let nutrition { fill(with: nutrition) } else { fill(with: .zero, blank: true) }
         editingNumbers = source == .typed
@@ -352,6 +376,15 @@ struct LogMealSheet: View {
         )
         // Fiber, sugar and sodium come from the food's data, unless the numbers were typed.
         if source != .typed { meal.setExtras(from: extras) }
+        if case .food(let food) = source { meal.setAmount(portion, of: food.portions) }
+        if source == .typed, let amount = typedAmount.number, amount > 0, let size = typedUnit.size {
+            meal.grams = (amount * size * 10).rounded() / 10
+            meal.unit = typedUnit == .millilitre || typedUnit == .fluidOunce || typedUnit == .cup ? "ml" : "g"
+        }
+        if source == .described, let describedGrams, describedGrams > 0 {
+            meal.grams = (describedGrams * 10).rounded() / 10
+            meal.unit = "g"
+        }
         submit(meal)
     }
 

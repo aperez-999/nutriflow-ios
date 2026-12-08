@@ -74,3 +74,30 @@ struct DayPlanTests {
         #expect(chips == ["Is whey fine?", "What about dinner?"])
     }
 }
+
+struct LabelPieceTests {
+    private func portions(_ label: String, grams: Double, calories: Double) -> FoodPortions {
+        FoodPortions(unit: "g", per100: Nutrition(calories: calories / grams * 100, protein: 0, carbs: 0, fats: 0),
+                     serving: .init(label: label, amount: grams, nutrition: Nutrition(calories: calories, protein: 0, carbs: 0, fats: 0)))
+    }
+
+    @Test func aHalfBagelServingLogsAWholeBagel() {
+        let half = portions("1/2 bagel (57 g)", grams: 57, calories: 150)
+        let portion = half.defaultPortion(for: .us)
+        #expect(portion.unit.name == "bagel")
+        #expect(portion.unit.size == 114)
+        #expect(half.nutrition(for: portion).calories.rounded() == 300)
+    }
+
+    @Test func twoSlicesOfferOneSliceButKeepTheServing() {
+        let bread = portions("2 slices (56 g)", grams: 56, calories: 140)
+        #expect(bread.defaultPortion(for: .metric).unit.kind == .serving)
+        #expect(bread.units(for: .metric).contains { $0.name == "slice" && $0.size == 28 })
+    }
+
+    @Test func plainServingsStayAsTheyAre() {
+        #expect(portions("1 bagel (95 g)", grams: 95, calories: 270).labelPiece == nil)
+        #expect(portions("1 serving (95 g)", grams: 95, calories: 270).labelPiece == nil)
+        #expect(portions("113 g", grams: 113, calories: 300).labelPiece == nil)
+    }
+}

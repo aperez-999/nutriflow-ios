@@ -4,21 +4,24 @@ import SwiftUI
 /// reminders, Apple Health, privacy and security, your data, and the legal pages. Me keeps what is about you.
 struct SettingsView: View {
     enum Sheet: String, Identifiable {
-        case profile, password, deleteAccount
+        case profile, password, deleteAccount, twoStep
         var id: String { rawValue }
     }
 
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var today
+    @Environment(LibraryStore.self) private var library
     @Environment(AppLock.self) private var lock
     let user: User
 
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system.rawValue
+    @AppStorage(AppTheme.storageKey) private var theme = AppTheme.plain.rawValue
     @AppStorage(UnitSystem.storageKey) private var units = UnitSystem.current.rawValue
     @AppStorage(AppleHealth.connectedKey) private var healthOn = false
     @AppStorage(AppLock.enabledKey) private var lockOn = false
     @AppStorage(TextSize.storageKey) private var textSize = TextSize.standard
     @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
+    @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @AppStorage(Haptics.storageKey) private var hapticsOn = true
     @AppStorage(CardStyle.storageKey) private var cardStyle = CardStyle.soft
     @AppStorage(StartTab.storageKey) private var startTab = StartTab.today
@@ -38,7 +41,7 @@ struct SettingsView: View {
     @State private var notice: String?
     @State private var isSendingLink = false
     @State private var isSigningOutOthers = false
-    @State private var savedCount = 0
+    @State private var isRefreshing = false
 
     var body: some View {
         ScrollView {
@@ -100,6 +103,12 @@ struct SettingsView: View {
                             .accessibilityIdentifier("appLockToggle")
                         RowDivider()
                     }
+                    if user.hasPassword {
+                        SettingsRow(title: "Two-step sign-in", systemImage: "lock.shield",
+                                    detail: user.twoFactor ? "On, a code by email" : "Off") { sheet = .twoStep }
+                            .accessibilityIdentifier("twoStep")
+                        RowDivider()
+                    }
                     SettingsRow(title: "Sign out other devices", systemImage: "rectangle.portrait.and.arrow.right",
                                 detail: "Other devices and the website",
                                 isWorking: isSigningOutOthers) { signOutOthers() }
@@ -109,6 +118,11 @@ struct SettingsView: View {
                 SettingsSection(title: "Your data") {
                     SettingsRow(title: "Download your data", systemImage: "square.and.arrow.down",
                                 detail: nil, isWorking: isExporting) { download() }
+                    RowDivider()
+                    SettingsRow(title: "Reload from the server", systemImage: "arrow.clockwise",
+                                detail: "If something here doesn’t match the website",
+                                isWorking: isRefreshing) { reloadEverything() }
+                        .accessibilityIdentifier("reloadData")
                     RowDivider()
                     SettingsRow(title: "Delete account", systemImage: "trash", detail: nil, isDestructive: true) {
                         sheet = .deleteAccount
@@ -141,14 +155,16 @@ struct SettingsView: View {
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .profile:
-                ProfileSheet(user: user) { name, email in try await session.updateProfile(name: name, email: email); savedCount += 1 }
+                ProfileSheet(user: user) { name, email in try await session.updateProfile(name: name, email: email); Toaster.shared.show("Profile saved") }
             case .password:
                 PasswordSheet(hasPassword: user.hasPassword) { current, new in
                     try await session.changePassword(current: current, new: new)
-                    savedCount += 1
+                    Toaster.shared.show("Password changed", systemImage: "lock.fill")
                 }
             case .deleteAccount:
                 DeleteAccountSheet(hasPassword: user.hasPassword) { try await session.deleteAccount(password: $0) }
+            case .twoStep:
+                TwoStepSheet(user: user)
             }
         }
         .navigationDestination(isPresented: $showingNotifications) { NotificationsView() }
@@ -156,7 +172,6 @@ struct SettingsView: View {
             ShareSheet(items: [file.url])
                 .presentationDetents([.medium, .large])
         }
-        .haptic(.success, trigger: savedCount)
     }
 
     /// "Check-in, streak" or "Off".
@@ -168,9 +183,12 @@ struct SettingsView: View {
     /// How the app looks on this phone. None of it touches the account.
     private var appearanceSettings: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ChoiceBar(label: "Theme", options: Appearance.allCases,
+            ChoiceBar(label: "Mode", options: Appearance.allCases,
                       selection: Binding(get: { Appearance(rawValue: appearance) ?? .system },
                                          set: { appearance = $0.rawValue }))
+                .padding(.vertical, 16)
+            RowDivider()
+            ThemePicker(selection: $theme)
                 .padding(.vertical, 16)
             RowDivider()
             ChoiceBar(label: "Text size", options: TextSize.allCases, selection: $textSize)
@@ -208,6 +226,10 @@ struct SettingsView: View {
             RowDivider()
             ChoiceBar(label: "Weeks start on", options: WeekStart.allCases, selection: $weekStart)
                 .padding(.vertical, 16)
+            RowDivider()
+            ChoiceBar(label: "Water a day", options: WaterGoal.options, selection: $waterGoal, title: { "\($0) cups" })
+                .padding(.vertical, 16)
+                .accessibilityIdentifier("waterGoal")
             RowDivider()
             SettingsToggle(title: "Haptics", detail: nil,
                            isOn: $hapticsOn)
@@ -275,11 +297,28 @@ struct SettingsView: View {
             do {
                 try await session.signOutOtherDevices()
                 notice = "Signed out everywhere else. You’re still signed in here."
-                savedCount += 1
+                Toaster.shared.show("Signed out on other devices")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }
             isSigningOutOthers = false
+        }
+    }
+
+    /// Drops this phone's copy of the account's logs and plans, and loads them again.
+    private func reloadEverything() {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        errorMessage = nil
+        notice = nil
+        DiskCache.forAccount(user.id).clear()
+        Task {
+            async let logs: Void = today.load()
+            async let plans: Void = library.load()
+            async let account: Void = session.refreshUser()
+            _ = await (logs, plans, account)
+            notice = "Up to date."
+            isRefreshing = false
         }
     }
 

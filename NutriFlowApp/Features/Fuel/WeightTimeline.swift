@@ -98,9 +98,11 @@ struct WeightTimelineView: View {
     @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
     @State private var range = Range.month
     @State private var loggingWeight = false
+    /// A past weigh-in being fixed.
+    @State private var editing: WeighIn?
+    @State private var showsAllEntries = false
     @State private var goalText = ""
     @State private var errorMessage: String?
-    @State private var savedCount = 0
 
     private var units: UnitSystem { UnitSystem(rawValue: system) ?? .metric }
 
@@ -128,6 +130,7 @@ struct WeightTimelineView: View {
                 .panel()
 
                 advicePanel
+                entries
                 goal
             }
             .screenPadding()
@@ -143,12 +146,74 @@ struct WeightTimelineView: View {
                     .tint(.ink)
             }
         }
-        .sheet(isPresented: $loggingWeight) {
-            WeightSheet(current: store.todaysWeight?.kg) { try await store.saveWeight(kg: $0); savedCount += 1 }
+        .sheet(item: $editing) { weighIn in
+            WeightSheet(current: weighIn.kg, day: weighIn.dayKey) {
+                try await store.saveWeight(kg: $0, on: weighIn.dayKey); Toaster.shared.show("Weigh-in updated")
+            }
         }
-        .haptic(.success, trigger: savedCount)
+        .sheet(isPresented: $loggingWeight) {
+            WeightSheet(current: store.todaysWeight?.kg) { try await store.saveWeight(kg: $0); Toaster.shared.show("Weight saved") }
+        }
         .onAppear {
             goalText = user.body.goalKg.map { WeightUnit.typed(fromKilograms: $0, system: units).fieldText } ?? ""
+        }
+    }
+
+    /// Every weigh-in, newest first: tap one to fix it, or hold it to delete it.
+    @ViewBuilder
+    private var entries: some View {
+        let all = store.weighIns.sorted { $0.dayKey > $1.dayKey }
+        if !all.isEmpty {
+            let list = showsAllEntries ? all : Array(all.prefix(5))
+            SettingsSection(title: "Weigh-ins") {
+                ForEach(list) { weighIn in
+                    if weighIn.id != list.first?.id { RowDivider() }
+                    Button { editing = weighIn } label: {
+                        HStack {
+                            Text(weighIn.dayKey.startDate().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                                .nfFont(.body)
+                                .foregroundStyle(.ink)
+                            Spacer()
+                            Text(WeightUnit.display(weighIn.kg, system: units))
+                                .nfFont(.label)
+                                .foregroundStyle(.ink)
+                                .monospacedDigit()
+                        }
+                        .frame(minHeight: 48)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("Edit", systemImage: "pencil") { editing = weighIn }
+                        Button("Delete", systemImage: "trash", role: .destructive) { remove(weighIn) }
+                    }
+                    .accessibilityHint("Edits this weigh-in")
+                    .accessibilityIdentifier("weighIn-\(weighIn.dayKey)")
+                    .transition(.nfArrive)
+                }
+                if all.count > 5 {
+                    RowDivider()
+                    Button(showsAllEntries ? "Show less" : "Show all \(all.count)") {
+                        withAnimation(.nfExpand) { showsAllEntries.toggle() }
+                    }
+                    .nfFont(.label)
+                    .foregroundStyle(.ink)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
+            }
+            .animation(.nfBase, value: store.weighIns)
+        }
+    }
+
+    private func remove(_ weighIn: WeighIn) {
+        errorMessage = nil
+        Task {
+            do {
+                try await store.deleteWeight(on: weighIn.dayKey)
+                Toaster.shared.show("Weigh-in deleted", systemImage: "trash")
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
         }
     }
 
@@ -294,7 +359,7 @@ struct WeightTimelineView: View {
         Task {
             do {
                 try await session.updateBody(body)
-                savedCount += 1
+                Toaster.shared.show("Goal weight saved")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }
@@ -308,7 +373,7 @@ struct WeightTimelineView: View {
             do {
                 try await store.updateGoals(goals)
                 await store.loadWeight()
-                savedCount += 1
+                Toaster.shared.show("Calorie target updated")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }

@@ -166,29 +166,36 @@ struct FuelDay: Equatable {
 
 /// What to eat next, in one sentence, from what is left of today's targets. The point of Fuel
 /// is that you always know the next step, without reading numbers.
+/// One short line for what to eat next: what's still missing today, split across the meals
+/// left, the most-lacking first ("Lunch · 60 g protein · 75 g carbs").
 enum FuelAdvice {
     static func next(eaten: Nutrition, targets: FuelTargets, level: Readiness.Level, hour: Int) -> String {
         let caloriesLeft = targets.calories - Int(eaten.calories.rounded())
-        let proteinLeft = targets.protein - Int(eaten.protein.rounded())
-        let carbsLeft = targets.carbs - Int(eaten.carbs.rounded())
-
-        if eaten.calories == 0 {
-            let meal = Meal.Kind.forHour(hour).rawValue.lowercased()
-            let share = Int((Double(targets.protein) / 4).rounded())
-            return "Start with \(meal): about \(share) g protein."
-        }
         if caloriesLeft < -100 {
-            return "Over by \((-caloriesLeft).formatted()) kcal. Keep the rest light."
+            return "Over by \((-caloriesLeft).formatted()) kcal · keep it light"
         }
-        if proteinLeft >= 25 {
-            return "\(proteinLeft) g protein left. Lead your next meal with it."
+        let mealsLeft: Double = switch hour {
+        case ..<11: 3
+        case 11..<15: 2
+        default: 1
         }
-        if level == .high, carbsLeft >= 40 {
-            return "Push day: \(carbsLeft) g carbs left to train on."
-        }
-        if caloriesLeft >= 300 {
-            return "\(caloriesLeft.formatted()) kcal left. A balanced meal finishes the day."
-        }
-        return "On target for today."
+        // (name, left, target, the least worth mentioning for one meal)
+        let macros: [(String, Double, Double, Double)] = [
+            ("protein", Double(targets.protein) - eaten.protein, Double(targets.protein), 10),
+            ("carbs", Double(targets.carbs) - eaten.carbs, Double(targets.carbs), 15),
+            ("fat", Double(targets.fats) - eaten.fats, Double(targets.fats), 5),
+        ]
+        let lacking = macros
+            .filter { $0.2 > 0 && $0.1 / $0.2 >= 0.1 && $0.1 / mealsLeft >= $0.3 }
+            .sorted { $0.1 / $0.2 > $1.1 / $1.2 }
+            .map { "\(roundedToFive($0.1 / mealsLeft)) g \($0.0)" }
+        guard !lacking.isEmpty else { return "On target for today" }
+        let kind = Meal.Kind.forHour(hour)
+        let label = hour >= 21 ? "Before bed" : kind == .snack ? "Next meal" : kind.rawValue
+        return ([label] + lacking).joined(separator: " · ")
+    }
+
+    private static func roundedToFive(_ grams: Double) -> Int {
+        max(5, Int((grams / 5).rounded()) * 5)
     }
 }

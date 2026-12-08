@@ -72,6 +72,8 @@ struct NutriFlow: App {
                 }
             }
             .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
+            .toastHost()
+            .themeAccent()
             .appTextSize()
             .appAnimations()
             .environment(lock)

@@ -37,9 +37,8 @@ struct InkButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .nfFont(.headline)
-            .foregroundStyle(.onInk)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(.ink, in: .rect(cornerRadius: Radius.control))
+            .accentFill(.rect(cornerRadius: Radius.control))
             .opacity(isEnabled ? 1 : 0.35)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.nfPress, value: configuration.isPressed)
@@ -88,7 +87,7 @@ extension View {
 }
 
 /// The surface behind a panel or a group of rows, in the card style chosen in Settings.
-private struct Card: ViewModifier {
+struct Card: ViewModifier {
     @AppStorage(CardStyle.storageKey) private var style = CardStyle.soft
 
     func body(content: Content) -> some View {

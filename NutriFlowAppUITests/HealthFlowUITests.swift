@@ -34,7 +34,7 @@ final class HealthFlowUITests: XCTestCase {
 
         // The run the "watch" recorded is on Today without being typed in.
         app.tabBars.buttons["Today"].tap()
-        XCTAssertTrue(app.text(containing: "from Apple Health").waitForExistence(timeout: 15))
+        XCTAssertTrue(app.text(containing: "· Apple Health").waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Run"].firstMatch.exists)
 
         // The check-in: sleep already set, and the heart numbers shown and counted.

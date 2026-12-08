@@ -24,7 +24,6 @@ struct MeView: View {
     @State private var invites: Invites?
     @State private var weekCard: Image?
     @State private var errorMessage: String?
-    @State private var savedCount = 0
 
     var body: some View {
         NavigationStack {
@@ -73,7 +72,7 @@ struct MeView: View {
                 .screenPadding()
                 .errorFeedback(errorMessage)
             }
-            .background(.canvas)
+            .themedBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "gearshape") { showingSettings = true }
@@ -87,25 +86,25 @@ struct MeView: View {
             .sheet(item: $sheet) { sheet in
                 switch sheet {
                 case .targets:
-                    TargetsSheet(goals: user.goals) { try await today.updateGoals($0); savedCount += 1 }
+                    TargetsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Targets saved") }
                 case .training:
-                    GoalsSheet(goals: user.goals) { try await today.updateGoals($0); savedCount += 1 }
+                    GoalsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Goal saved") }
                 case .body:
                     BodySheet(user: user) { body in
                         try await session.updateBody(body)
-                        savedCount += 1
+                        Toaster.shared.show("Body saved")
                     } onUseTargets: { body, suggestion in
                         try await session.updateBody(body)
                         var goals = user.goals
                         goals.dailyCalories = suggestion.calories
                         goals.dailyProtein = suggestion.protein
                         try await today.updateGoals(goals)
-                        savedCount += 1
+                        Toaster.shared.show("Targets updated")
                     }
                 case .meals:
-                    MealsSheet(meals: user.meals) { try await session.updateMeals($0); await today.load(); savedCount += 1 }
+                    MealsSheet(meals: user.meals) { try await session.updateMeals($0); await today.load(); Toaster.shared.show("Meals saved") }
                 case .about:
-                    AboutSheet(about: user.about) { try await session.updateAbout($0); savedCount += 1 }
+                    AboutSheet(about: user.about) { try await session.updateAbout($0); Toaster.shared.show("Saved") }
                 }
             }
             .photosPicker(isPresented: $choosingPhoto, selection: $photoItem, matching: .images)
@@ -118,7 +117,6 @@ struct MeView: View {
                 weekCard = WeekCard.image(recap, name: user.username, scheme: colorScheme)
             }
         }
-        .haptic(.success, trigger: savedCount)
     }
 
     // MARK: Header
@@ -135,9 +133,8 @@ struct MeView: View {
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: isSavingPhoto ? "ellipsis" : "camera.fill")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.onInk)
                             .frame(width: 26, height: 26)
-                            .background(.ink, in: .circle)
+                            .accentFill(.circle)
                             .overlay(Circle().strokeBorder(Color.canvas, lineWidth: 2))
                     }
             }
@@ -151,16 +148,24 @@ struct MeView: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
-                Text(user.email)
+                Text(headerDetail)
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .lineLimit(1)
+                    .accessibilityIdentifier("profileDetail")
             }
         }
         .padding(.top, 4)
     }
 
     // MARK: Details
+
+    /// "Build muscle · Since Mar 2026": what they train for and how long they've been here.
+    private var headerDetail: String {
+        let since = user.memberSince.map { "Since \($0.formatted(.dateTime.month(.abbreviated).year()))" }
+        let parts = [user.about.goal, since].compactMap { $0 }
+        return parts.isEmpty ? user.email : parts.joined(separator: " · ")
+    }
 
     /// "178 cm, 76 kg" (or feet and pounds), or what it's for when empty.
     private var bodyDetail: String {
@@ -197,7 +202,7 @@ struct MeView: View {
             }
             do {
                 try await session.uploadAvatar(jpeg)
-                savedCount += 1
+                Toaster.shared.show("Photo updated")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }

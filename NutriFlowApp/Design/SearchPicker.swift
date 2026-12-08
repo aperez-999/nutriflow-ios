@@ -13,6 +13,8 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View
 
     @State private var results: [Item] = []
     @State private var note: String?
+    /// The query spelled right, when it looked misspelled: its results are shown with it.
+    @State private var correction: String?
     @State private var isSearching = false
     /// The text a pick put in the field, which shouldn't trigger another search.
     @State private var pickedText: String?
@@ -27,7 +29,6 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View
                         .accessibilityHidden(true)
                     TextField(label, text: $text, prompt: .placeholder(prompt))
                         .focused($isFocused)
-                        .autocorrectionDisabled()
                         .submitLabel(.search)
                         .accessibilityIdentifier("search")
                     if isSearching {
@@ -63,6 +64,18 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View
                 .transition(.nfArrive)
             }
 
+            if let correction {
+                Button {
+                    text = correction
+                } label: {
+                    (Text("Did you mean ").foregroundStyle(.inkMuted) + Text(correction).foregroundStyle(.ink).underline())
+                        .nfFont(.caption)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("didYouMean")
+                .transition(.opacity)
+            }
+
             if let note {
                 Text(note)
                     .nfFont(.caption)
@@ -79,6 +92,7 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View
         guard isFocused, query.count >= 2, query != pickedText else {
             results = []
             note = nil
+            correction = nil
             return
         }
         try? await Task.sleep(for: .milliseconds(350))
@@ -87,13 +101,25 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View
         isSearching = true
         defer { isSearching = false }
         do {
-            let found = try await search(query)
+            var found = try await search(query)
             guard !Task.isCancelled else { return }
+            // Few matches: try the words spelled right, and show those matches after.
+            var fixed: String?
+            if found.items.count < 3, let spelled = SpellFix.corrected(query),
+               let more = try? await search(spelled), !more.items.isEmpty {
+                guard !Task.isCancelled else { return }
+                let names = Set(found.items.map { name($0).lowercased() })
+                found = SearchResults(items: found.items + more.items.filter { !names.contains(name($0).lowercased()) },
+                                      message: nil)
+                fixed = spelled
+            }
             results = Array(found.items.prefix(6))
+            correction = fixed
             note = found.message ?? (found.items.isEmpty ? "No matches. You can still log it by typing the numbers." : nil)
         } catch {
             guard !Task.isCancelled else { return }
             results = []
+            correction = nil
             note = (error as? APIError)?.message ?? APIError.genericMessage
         }
     }

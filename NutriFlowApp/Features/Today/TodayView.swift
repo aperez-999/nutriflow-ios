@@ -14,12 +14,13 @@ struct TodayView: View {
     let user: User
 
     @State private var sheet: Sheet?
+    @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @State private var editingMeal: Meal?
+    @State private var editingWorkout: Workout?
     @State private var tourStop: TourStop?
     @AppStorage private var welcomed: Bool
     @AppStorage private var toured: Bool
     @State private var foodEntry: FoodEntry?
-    @State private var savedCount = 0
     @State private var errorMessage: String?
     @State private var showsAllLogged = false
     @AppStorage(TodayCalories.storageKey) private var caloriesShown = TodayCalories.eaten
@@ -57,7 +58,7 @@ struct TodayView: View {
                 .animation(.nfBase, value: store.phase)
                 .errorFeedback(errorMessage)
             }
-            .background(.canvas)
+            .themedBackground()
             .tour($tourStop, onFinish: onTourFinished)
             .onChange(of: tourStop) { _, stop in
                 if stop == nil { toured = true }
@@ -77,15 +78,17 @@ struct TodayView: View {
                     .ignoresSafeArea(edges: .top)
                     .frame(height: 0)
             }
+            .sheet(item: $editingWorkout) { workout in
+                EditWorkoutSheet(workout: workout, kg: store.latestKg ?? user.body.weightKg) { try await store.update(workout, with: $0); Toaster.shared.show("Workout updated") }
+            }
             .sheet(item: $editingMeal) { meal in
-                EditMealSheet(meal: meal) { try await store.update(meal, with: $0); savedCount += 1 }
+                EditMealSheet(meal: meal) { try await store.update(meal, with: $0); Toaster.shared.show("Food updated") }
             }
             .sheet(item: $sheet) { sheet in
                 sheetView(sheet, summary: summary)
             }
-            .foodLogging($foodEntry, user: user) { savedCount += 1 }
+            .foodLogging($foodEntry, user: user) { Toaster.shared.show("Food logged") }
         }
-        .haptic(.success, trigger: savedCount)
     }
 
     // MARK: Sections
@@ -200,7 +203,7 @@ struct TodayView: View {
         Task {
             do {
                 try await store.log(NewMeal(saved: saved, as: kind, on: DayKey(.now)))
-                savedCount += 1
+                Toaster.shared.show("\(saved.name) logged")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }
@@ -231,9 +234,16 @@ struct TodayView: View {
                 textButton("Change weekly goal") { sheet = .goals }
             }
             RowDivider()
-            FlowRow(flow: .recover, value: summary.checkIn == nil ? "Not checked in" : "Checked in",
+            FlowRow(flow: .recover,
+                    value: summary.checkIn.map { "\($0.sleepHours.fieldText) h · \($0.waterCups)/\(waterGoal) cups" }
+                        ?? (store.waterToday > 0 ? "\(store.waterToday)/\(waterGoal) cups" : "Not checked in"),
+                    fraction: Double(store.waterToday) / Double(max(waterGoal, 1)),
                     advice: summary.plan.recover,
-                    status: summary.checkIn == nil ? "Check in to add how you feel." : "From your check-in and logs.") {
+                    status: summary.checkIn.map(recoverFacts) ?? "Check in to add how you feel.") {
+                WaterBottle(cups: store.waterToday, goal: waterGoal,
+                            onAdd: { store.setWater(cups: store.waterToday + 1) },
+                            onRemove: { store.setWater(cups: store.waterToday - 1) })
+                    .padding(.vertical, 4)
                 textButton(summary.checkIn == nil ? "Check in" : "Edit check-in") { sheet = .checkIn }
             }
         }
@@ -245,6 +255,16 @@ struct TodayView: View {
             .sorted { $0.date > $1.date }
         let shown = showsAllLogged ? entries : Array(entries.prefix(2))
         return SettingsSection(title: "Logged today") {
+            if store.pendingCount > 0 {
+                Label(store.pendingCount == 1 ? "1 waiting to send. It goes when you’re back online."
+                      : "\(store.pendingCount) waiting to send. They go when you’re back online.",
+                      systemImage: "icloud.and.arrow.up")
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
+                    .padding(.top, 12)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("pendingNote")
+            }
             if entries.isEmpty {
                 Text("Nothing logged yet today.")
                     .nfFont(.body)
@@ -279,10 +299,11 @@ struct TodayView: View {
             LogRow(
                 flow: .train,
                 title: workout.title,
-                detail: [workout.type.rawValue, workout.intensity.map { "\($0.rawValue) intensity" },
-                         workout.isFromHealth ? "from Apple Health" : nil]
-                    .compactMap { $0 }.joined(separator: ", "),
-                figure: "\(Int(workout.duration)) min"
+                detail: [workout.activity ?? workout.type.rawValue, workout.pace(),
+                         workout.isFromHealth ? "Apple Health" : nil]
+                    .compactMap { $0 }.joined(separator: " · "),
+                figure: "\(Int(workout.duration)) min",
+                extra: .init(title: "Edit", systemImage: "pencil") { editingWorkout = workout }
             ) { delete { try await store.delete(workout) } }
         case .meal(let meal):
             LogRow(
@@ -352,7 +373,7 @@ struct TodayView: View {
             ReadinessSheet(readiness: summary.readiness, checkIn: summary.checkIn) { self.sheet = .checkIn }
         case .checkIn:
             CheckInSheet(
-                checkIn: summary.checkIn ?? .starting(on: store.today),
+                checkIn: summary.checkIn ?? { var fresh = CheckIn.starting(on: store.today); fresh.waterCups = store.waterToday; return fresh }(),
                 isUpdate: summary.checkIn != nil,
                 goals: user.goals,
                 calories: summary.calories,
@@ -361,22 +382,31 @@ struct TodayView: View {
                 preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
                 onSave: {
                     try await store.save($0)
-                    savedCount += 1
+                    Toaster.shared.show("Checked in")
                 },
                 savedWeightKg: store.todaysWeight?.kg,
                 onSaveWeight: { kg, fromHealth in try await store.saveWeight(kg: kg, fromHealth: fromHealth) }
             )
         case .workout:
             LogWorkoutSheet(
-                search: { try await session.api.searchExercises($0) },
-                onSave: { try await store.log($0); savedCount += 1 }
+                kg: store.latestKg ?? user.body.weightKg,
+                history: store.workouts.sorted { $0.date > $1.date },
+                estimate: { description in try await session.authorized { try await $0.estimateWorkout(description, token: $1) } },
+                onSave: { try await store.log($0); Toaster.shared.show("Workout logged") }
             )
         case .goals:
-            GoalsSheet(goals: user.goals, onSave: { try await store.updateGoals($0); savedCount += 1 })
+            GoalsSheet(goals: user.goals, onSave: { try await store.updateGoals($0); Toaster.shared.show("Goal saved") })
         }
     }
 
     // MARK: Helpers
+
+    /// "Slept 7 h · energy OK · sore legs", from the check-in.
+    private func recoverFacts(_ checkIn: CheckIn) -> String {
+        let sore = checkIn.soreAreas.map { $0.isEmpty ? "nothing sore" : "sore " + $0.map(\.rawValue).joined(separator: ", ") }
+        return ["Slept \(checkIn.sleepHours.fieldText) h", "energy \(EnergyChoice(rating: checkIn.energy).spoken)", sore]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
 
 
     private func readinessDetail(_ summary: DaySummary) -> String {
@@ -388,6 +418,7 @@ struct TodayView: View {
         Task {
             do {
                 try await action()
+                Toaster.shared.show("Deleted", systemImage: "trash")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }

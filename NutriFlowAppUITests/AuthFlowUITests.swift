@@ -51,16 +51,24 @@ final class AuthFlowUITests: XCTestCase {
         let app = XCUIApplication.fresh()
         app.launch()
 
-        // Mismatched passwords are caught before anything is sent.
+        // An unfinished email is caught before anything is sent, and the password counts down
+        // to its 10 characters; a well-known one is refused at the password field.
         app.buttons["Create account"].tap()
         app.type(name, into: app.textFields["name"])
-        app.type(email, into: app.textFields["email"])
-        app.type("secret12", into: app.secureTextFields["password"])
-        app.type("secret13", into: app.secureTextFields["confirmPassword"])
-        XCTAssertTrue(app.staticTexts["The passwords don’t match."].waitForExistence(timeout: 2))
-        app.clearAndType("secret12", into: app.secureTextFields["confirmPassword"])
+        app.type("riley@example", into: app.textFields["email"])
+        app.type("blue", into: app.secureTextFields["password"])
+        XCTAssertTrue(app.staticTexts["That email doesn’t look complete."].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["6 more characters"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["legalNote"].exists)
+        XCTAssertFalse(app.buttons["Create account"].isEnabled)
+        app.clearAndType(email, into: app.textFields["email"])
+        app.clearAndType("password123", into: app.secureTextFields["password"])
+        app.buttons["Create account"].tap()
+        XCTAssertTrue(app.text(containing: "too easy to guess").waitForExistence(timeout: 10))
+        app.clearAndType("blue kayak river", into: app.secureTextFields["password"])
         app.buttons["Create account"].tap()
         XCTAssertTrue(app.text(containing: "\(name).").waitForExistence(timeout: 15))
+        app.dismissSavePassword()
 
         // Sign out: log in greets the account by name with its email filled in.
         app.signOut()
@@ -72,9 +80,10 @@ final class AuthFlowUITests: XCTestCase {
         app.buttons["Log in"].tap()
         XCTAssertTrue(app.staticTexts["Invalid email or password"].waitForExistence(timeout: 10))
 
-        app.clearAndType("secret12", into: app.secureTextFields["password"])
+        app.clearAndType("blue kayak river", into: app.secureTextFields["password"])
         app.buttons["Log in"].tap()
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 10))
+        app.dismissSavePassword()
 
         // Relaunching keeps the session (it is in the Keychain).
         app.launchArguments = []
@@ -87,8 +96,7 @@ final class AuthFlowUITests: XCTestCase {
         app.buttons["Create an account"].tap()
         app.type(name, into: app.textFields["name"])
         app.type("other-\(email)", into: app.textFields["email"])
-        app.type("secret12", into: app.secureTextFields["password"])
-        app.type("secret12", into: app.secureTextFields["confirmPassword"])
+        app.type("blue kayak river", into: app.secureTextFields["password"])
         app.buttons["Create account"].tap()
         XCTAssertTrue(app.staticTexts["That name is taken. Try adding an initial or a nickname."].waitForExistence(timeout: 10))
     }

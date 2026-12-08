@@ -9,6 +9,9 @@ struct ForgotPasswordView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var confirmation: String?
+    /// Seconds until another link can be sent.
+    @State private var wait = 0
+    @Environment(\.openURL) private var openURL
     @FocusState private var emailFocused: Bool
 
     var body: some View {
@@ -24,8 +27,20 @@ struct ForgotPasswordView: View {
                         .foregroundStyle(.ink)
                         .panel()
                         .transition(.nfArrive)
-                    Button("Back to log in", action: onDone)
+                    // Mail's own link; without Mail installed the button does nothing.
+                    Button("Open Mail") { openURL(URL(string: "message://")!) }
                         .buttonStyle(InkButtonStyle())
+                        .accessibilityIdentifier("openMail")
+                    Button(wait > 0 ? "Send again in \(wait) s" : "Send again", action: send)
+                        .buttonStyle(OutlineButtonStyle())
+                        .disabled(wait > 0 || isLoading)
+                        .contentTransition(.numericText(countsDown: true))
+                        .accessibilityIdentifier("sendAgain")
+                    Button("Back to log in", action: onDone)
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                        .underline()
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 } else {
                     FormField(label: "Email", isFocused: emailFocused) {
                         TextField("Email", text: $email, prompt: .placeholder("you@example.com"))
@@ -43,7 +58,7 @@ struct ForgotPasswordView: View {
                         if isLoading { ProgressView().tint(.onInk) } else { Text("Send reset link") }
                     }
                     .buttonStyle(InkButtonStyle())
-                    .disabled(!email.contains("@") || isLoading)
+                    .disabled(!EmailCheck.isValid(email) || isLoading)
                 }
             }
             .errorFeedback(errorMessage)
@@ -58,14 +73,26 @@ struct ForgotPasswordView: View {
         .onAppear { emailFocused = email.isEmpty }
     }
 
+    /// 30 seconds before another link, counted down on the button.
+    private func startWait() {
+        wait = 30
+        Task {
+            while wait > 0 {
+                try? await Task.sleep(for: .seconds(1))
+                withAnimation(.nfFast) { wait -= 1 }
+            }
+        }
+    }
+
     private func send() {
-        guard email.contains("@"), !isLoading else { return }
+        guard EmailCheck.isValid(email), !isLoading, wait == 0 else { return }
         isLoading = true
         errorMessage = nil
         Task {
             do {
                 confirmation = try await store.requestPasswordReset(email: email)
                 emailFocused = false
+                startWait()
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }

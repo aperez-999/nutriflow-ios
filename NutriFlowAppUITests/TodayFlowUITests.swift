@@ -29,8 +29,9 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["30 min upper body"].waitForExistence(timeout: 5), "Sore legs: the session is upper body")
         XCTAssertTrue(app.text(containing: "Legs rests.").exists)
         app.buttons["saveCheckIn"].tap()
-        XCTAssertTrue(app.text(containing: "30 min upper body.").waitForExistence(timeout: 10), "Today leads with the plan")
+        // The toast first, while it shows.
         XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "30 min upper body.").waitForExistence(timeout: 10), "Today leads with the plan")
         XCTAssertTrue(app.text(containing: "Your logs and today’s check-in").exists)
         // With the check-in done, the one button moves on to food; the check-in is under +.
         XCTAssertFalse(app.buttons["Check in"].exists)
@@ -43,7 +44,8 @@ final class TodayFlowUITests: XCTestCase {
 
         // The plan reads as one line per flow; a tap opens the rest.
         app.scrollTo(app.buttons["plan-Recover"]).tap()
-        XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "sore legs").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Edit check-in"].exists)
         app.swipeDown()
 
         // Log a meal by hand.
@@ -58,10 +60,16 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "22 of 150 g protein").waitForExistence(timeout: 5))
         app.buttons["plan-Fuel"].tap()
 
-        // Log a workout with a quick duration.
+        // Log a run: cardio by speed, named, with a quick duration; the calories follow.
         app.todayAction("Log workout")
-        app.type("Morning run\n", into: app.textFields["search"])
+        app.buttons["Cardio"].tap()
+        app.buttons["Run"].tap()
+        app.clearAndType("Morning run", into: app.textFields["workoutName"])
+        let burned = app.staticTexts["workoutCalories"].label
+        app.buttons["Faster"].tap()
+        XCTAssertNotEqual(app.staticTexts["workoutCalories"].label, burned, "Speed moves the calories")
         app.buttons["30 minutes"].tap()
+        attach(app, "Log a run")
         app.buttons["saveWorkout"].tap()
         XCTAssertTrue(app.staticTexts["Morning run"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["30 min"].exists)
@@ -83,7 +91,7 @@ final class TodayFlowUITests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["Morning run"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "Checked in").exists)
+        XCTAssertTrue(app.text(containing: "7 h ·").exists, "The check-in is still there")
         XCTAssertTrue(app.text(containing: "/ 6 sessions").exists)
     }
 }

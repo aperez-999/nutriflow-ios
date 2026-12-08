@@ -76,6 +76,8 @@ struct GoogleSignUpView: View {
                 .disabled(!canSubmit)
                 .padding(.top, 4)
                 .accessibilityIdentifier("finishGoogleSignUp")
+
+                LegalNote()
             }
             .errorFeedback(errorMessage)
         } footer: {

@@ -4,6 +4,8 @@ import SwiftUI
 struct WeightSheet: View {
     @Environment(\.dismiss) private var dismiss
     let current: Double?
+    /// A past day's weigh-in being fixed; nil for today's.
+    var day: DayKey? = nil
     let onSave: (Double) async throws -> Void
 
     @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
@@ -14,14 +16,16 @@ struct WeightSheet: View {
     private var units: UnitSystem { UnitSystem(rawValue: system) ?? .metric }
 
     /// Starts on today's weight, if there is one (set once: the sheet appears again as it resizes).
-    init(current: Double?, onSave: @escaping (Double) async throws -> Void) {
+    init(current: Double?, day: DayKey? = nil, onSave: @escaping (Double) async throws -> Void) {
         self.current = current
+        self.day = day
         self.onSave = onSave
         _text = State(initialValue: current.map { WeightUnit.typed(fromKilograms: $0, system: .current).fieldText } ?? "")
     }
 
     var body: some View {
-        SheetScaffold(title: "Today’s weight", detail: "Mornings, before breakfast, are the most even.") {
+        SheetScaffold(title: day.map { "Weight, \($0.startDate().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))" } ?? "Today’s weight",
+                      detail: day == nil ? "Mornings, before breakfast, are the most even." : nil) {
             VStack(alignment: .leading, spacing: 16) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
                 NumberField(label: "Weight", unit: units == .us ? "lb" : "kg", text: $text, identifier: "weightField")

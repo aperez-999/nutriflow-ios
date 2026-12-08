@@ -52,6 +52,7 @@ struct PortionUnit: Hashable, Identifiable {
     static let ounce = PortionUnit(kind: .ounce, name: "oz", size: 28.3495)
     static let millilitre = PortionUnit(kind: .millilitre, name: "ml", size: 1)
     static let fluidOunce = PortionUnit(kind: .fluidOunce, name: "fl oz", size: 29.5735)
+    static let cup = PortionUnit(kind: .measure, name: "cup", size: 240)
 
     var isWeightOrVolume: Bool { [.gram, .ounce, .millilitre, .fluidOunce].contains(kind) }
 
@@ -168,17 +169,61 @@ struct FoodPortions: Equatable {
     /// (or volume) in the system the user uses first.
     func units(for system: UnitSystem = .current) -> [PortionUnit] {
         var units: [PortionUnit] = []
+        if let piece = labelPiece, piece.count < 1 {
+            // "1/2 bagel (57 g)": a whole one first, since that's what people eat.
+            units.append(piece.unit)
+        }
         if let serving {
             units.append(PortionUnit(kind: .serving, name: serving.label, size: serving.amount))
+        }
+        if let piece = labelPiece, piece.count > 1 {
+            // "2 slices (56 g)": one slice too.
+            units.append(piece.unit)
         }
         guard per100 != nil || serving?.amount != nil else { return units }
         if per100 != nil {
             units += measures.map { PortionUnit(kind: .measure, name: $0.label, size: $0.grams) }
         }
-        let metric: PortionUnit = isDrink ? .millilitre : .gram
-        let us: PortionUnit = isDrink ? .fluidOunce : .ounce
-        return units + (system == .us ? [us, metric] : [metric, us])
+        // Weight and volume both, the food's own kind first (a millilitre counts as a gram, as
+        // labels do); drinks also by the cup.
+        let weight: [PortionUnit] = system == .us ? [.ounce, .gram] : [.gram, .ounce]
+        let volume: [PortionUnit] = system == .us ? [.fluidOunce, .millilitre] : [.millilitre, .fluidOunce]
+        return units + (isDrink ? volume + [.cup] + weight : weight + volume)
     }
+
+    /// The piece a label serving counts ("1/2 bagel (57 g)", "2 slices (56 g)"), and how many of
+    /// it the serving is; nil when the label names no piece or doesn't weigh it.
+    var labelPiece: (unit: PortionUnit, count: Double)? {
+        guard let serving, let amount = serving.amount, amount > 0,
+              let match = serving.label.firstMatch(of: /^\s*(\d+\s*\/\s*\d+|½|¼|¾|\d*\.\d+|\d+)\s+([A-Za-z][A-Za-z -]*?)\s*\(/)
+        else { return nil }
+        let raw = String(match.1).replacingOccurrences(of: " ", with: "")
+        let count: Double? = switch raw {
+        case "½": 0.5
+        case "¼": 0.25
+        case "¾": 0.75
+        default:
+            Self.fraction(raw)
+        }
+        let noun = String(match.2).trimmingCharacters(in: .whitespaces).lowercased()
+        // "1 serving" and "1 portion" are the serving itself, not a piece of it.
+        guard let count, count > 0, count != 1, !["serving", "servings", "portion", "portions"].contains(noun) else { return nil }
+        let singular = count > 1 && noun.hasSuffix("s") && !noun.hasSuffix("ss") ? String(noun.dropLast()) : noun
+        return (PortionUnit(kind: .measure, name: singular, size: amount / count), count)
+    }
+
+    /// "1/2" → 0.5, "3" → 3; nil for anything else.
+    private static func fraction(_ text: String) -> Double? {
+        let parts = text.split(separator: "/").compactMap { Double($0) }
+        switch parts.count {
+        case 1 where !text.contains("/"): return parts[0]
+        case 2 where parts[1] > 0: return parts[0] / parts[1]
+        default: return nil
+        }
+    }
+
+    /// Whether the label gives a serving at all; without one the amount is a guess to check.
+    var hasLabelServing: Bool { serving != nil || !measures.isEmpty }
 
     /// One serving, else one of its first household measure, else 100 g (4 oz in US units).
     func defaultPortion(for system: UnitSystem = .current) -> Portion {

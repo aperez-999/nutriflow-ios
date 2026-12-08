@@ -160,3 +160,10 @@ private struct AppAnimations: ViewModifier {
         }
     }
 }
+
+/// How many cups of water a day the bottle fills toward. Kept on this phone.
+enum WaterGoal {
+    static let storageKey = "waterGoal"
+    static let standard = 8
+    static let options = [6, 8, 10, 12]
+}

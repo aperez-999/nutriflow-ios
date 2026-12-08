@@ -16,14 +16,28 @@ extension XCUIApplication {
     }
 
     /// Creates an account from the welcome screen and waits for Today.
-    @MainActor func signUp(name: String, email: String, password: String = "secret12") {
+    @MainActor func signUp(name: String, email: String, password: String = "blue kayak river") {
         buttons["Create account"].tap()
         type(name, into: textFields["name"])
         type(email, into: textFields["email"])
         type(password, into: secureTextFields["password"])
-        type(password, into: secureTextFields["confirmPassword"])
         buttons["Create account"].tap()
         XCTAssertTrue(tabBars.buttons["Today"].waitForExistence(timeout: 15), "Signed in")
+        dismissSavePassword()
+    }
+
+    /// iOS offers to save a new password to the keychain once the account is made, as it does
+    /// for users; a test says no.
+    @MainActor func dismissSavePassword() {
+        let notNow = buttons["Not Now"]
+        // It can come back once more after the first answer; answer until it stays away.
+        var wait: TimeInterval = 4
+        while notNow.waitForExistence(timeout: wait) {
+            notNow.tap()
+            // A tap while the prompt is still leaving would be lost.
+            _ = notNow.waitForNonExistence(timeout: 5)
+            wait = 2
+        }
     }
 
     @MainActor func type(_ text: String, into field: XCUIElement) {

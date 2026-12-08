@@ -69,6 +69,10 @@ final class CoachStore {
         }
     }
 
+    /// A question another tab asked the coach ("Plan my training week"); Coach sends it in a
+    /// fresh conversation when it opens.
+    var pendingAsk: String?
+
     /// Opens an empty conversation, reusing one that is already empty.
     func startNew() {
         if let empty = conversations.first(where: { $0.messages.isEmpty }) {

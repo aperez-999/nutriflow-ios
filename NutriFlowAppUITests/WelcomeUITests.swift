@@ -18,12 +18,12 @@ final class WelcomeUITests: XCTestCase {
         app.buttons["Create account"].tap()
         app.type(name, into: app.textFields["name"])
         app.type(email, into: app.textFields["email"])
-        app.type("secret12", into: app.secureTextFields["password"])
-        app.type("secret12", into: app.secureTextFields["confirmPassword"])
+        app.type("blue kayak river", into: app.secureTextFields["password"])
         app.buttons["Create account"].tap()
 
         // Three pages on how it works.
         XCTAssertTrue(app.staticTexts["Every morning, a verdict."].waitForExistence(timeout: 15))
+        app.dismissSavePassword()
         app.buttons["welcomeNext"].tap()
         XCTAssertTrue(app.staticTexts["Food that follows the day."].waitForExistence(timeout: 3))
         app.buttons["welcomeNext"].tap()

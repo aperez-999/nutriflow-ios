@@ -33,8 +33,36 @@ final class SessionStore {
 
     var user: User? { session?.user }
 
-    func logIn(email: String, password: String) async throws {
-        start(try await api.logIn(email: normalized(email), password: password))
+    /// Signs in; returns the challenge when the account wants an emailed code too.
+    @discardableResult
+    func logIn(email: String, password: String) async throws -> LogInChallenge? {
+        switch try await api.logIn(email: normalized(email), password: password) {
+        case .signedIn(let response):
+            start(response)
+            return nil
+        case .needsCode(let challenge):
+            return challenge
+        }
+    }
+
+    func finishLogIn(code: String, challenge: LogInChallenge) async throws {
+        start(try await api.verifyLogInCode(code, challenge: challenge))
+    }
+
+    func resendLogInCode(_ challenge: LogInChallenge) async throws -> String {
+        try await api.resendLogInCode(challenge)
+    }
+
+    func startTwoFactor() async throws {
+        try await authorized { try await $0.startTwoFactor(token: $1) }
+    }
+
+    func enableTwoFactor(code: String) async throws {
+        update(try await authorized { try await $0.enableTwoFactor(code: code, token: $1) })
+    }
+
+    func disableTwoFactor(password: String) async throws {
+        update(try await authorized { try await $0.disableTwoFactor(password: password, token: $1) })
     }
 
     func signUp(name: String, email: String, password: String) async throws {

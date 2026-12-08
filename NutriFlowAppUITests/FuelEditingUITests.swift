@@ -22,21 +22,36 @@ final class FuelEditingUITests: XCTestCase {
 
         // The meal's header adds them up; the foods show only their calories.
         app.tabBars.buttons["Fuel"].tap()
-        let totals = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'mealTotals-'")).firstMatch
+        let totals = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'mealTotals-'")).firstMatch
         XCTAssertTrue(app.scrollTo(totals).waitForExistence(timeout: 10))
-        XCTAssertTrue(totals.label.replacingOccurrences(of: "\u{00A0}", with: " ").hasPrefix("P 30 g"), totals.label)
+        XCTAssertTrue(totals.label.hasPrefix("Protein 30 grams"), totals.label)
         attach(app, "Fuel diary")
 
-        // A tap on a food fixes it: the name, and "I had two".
+        // A tap on a food fixes it: the name, and "I had two" (servings, since a quick add has no weight).
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chiken wrap'")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Edit food"].waitForExistence(timeout: 5))
         app.clearAndType("Chicken wrap", into: app.textFields["editFoodName"])
-        app.buttons["2×"].tap()
+        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "1")
+        app.clearAndType("2", into: app.textFields["portionAmount"])
         XCTAssertEqual(app.textFields["calories"].value as? String, "900")
         attach(app, "Edit food")
         app.buttons["saveEditedFood"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["toast"].waitForExistence(timeout: 5), "A toast says it saved")
         XCTAssertTrue(app.text(containing: "Chicken wrap").waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "900 kcal").exists)
+
+        // No weight on it yet: give it one, then half that weight halves the numbers.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chicken wrap'")).firstMatch.tap()
+        app.buttons["addFoodWeight"].tap()
+        app.type("10", into: app.textFields["loggedWeight"])
+        app.buttons["useLoggedWeight"].tap()
+        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "10")
+        app.clearAndType("5", into: app.textFields["portionAmount"])
+        XCTAssertEqual(app.textFields["calories"].value as? String, "450")
+        attach(app, "Edit food by weight")
+        app.buttons["saveEditedFood"].tap()
+        XCTAssertTrue(app.text(containing: "450 kcal").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["foodAmount"].waitForExistence(timeout: 5), "The diary shows how much it was")
 
         // Move it to breakfast from its menu.
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chicken wrap'")).firstMatch.press(forDuration: 1)
@@ -45,7 +60,7 @@ final class FuelEditingUITests: XCTestCase {
         let choice = app.collectionViews.buttons["Breakfast"]
         XCTAssertTrue(choice.waitForExistence(timeout: 5))
         choice.tap()
-        XCTAssertTrue(app.staticTexts["mealTotals-Breakfast"].waitForExistence(timeout: 10), "Breakfast has it now")
+        XCTAssertTrue(app.descendants(matching: .any)["mealTotals-Breakfast"].waitForExistence(timeout: 10), "Breakfast has it now")
 
         // Select both and delete them together.
         app.scrollToTop()

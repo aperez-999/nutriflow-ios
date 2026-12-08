@@ -31,7 +31,7 @@ struct CoachView: View {
                     thread
                 }
             }
-            .background(.canvas)
+            .themedBackground()
             .navigationTitle(store.active?.title ?? "Coach")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -92,7 +92,7 @@ struct CoachView: View {
 
     private func deleteActive() {
         guard let active = store.active else { return }
-        Task { try? await store.delete(active) }
+        Task { try await store.delete(active); Toaster.shared.show("Chat deleted", systemImage: "trash") }
     }
 
     // MARK: Thread
@@ -145,6 +145,12 @@ struct CoachView: View {
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
             .safeAreaInset(edge: .bottom) { composer }
+            .onChange(of: store.pendingAsk, initial: true) { _, ask in
+                guard let ask else { return }
+                store.pendingAsk = nil
+                store.startNew()
+                send(ask)
+            }
         }
     }
 
@@ -179,9 +185,8 @@ struct CoachView: View {
             } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(.onInk)
                     .frame(width: 44, height: 44)
-                    .background(.ink, in: .circle)
+                    .accentFill(.circle)
             }
             .buttonStyle(PressableStyle())
             .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isAwaitingReply)
@@ -245,10 +250,9 @@ private struct MessageView: View {
         case .user:
             Text(message.content)
                 .nfFont(.body)
-                .foregroundStyle(.onInk)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(.ink, in: .rect(cornerRadius: 18))
+                .accentFill(.rect(cornerRadius: 18))
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.leading, 48)
                 .textSelection(.enabled)
@@ -504,6 +508,7 @@ private struct ConversationsSheet: View {
         Task {
             do {
                 try await store.delete(conversation)
+                Toaster.shared.show("Chat deleted", systemImage: "trash")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }

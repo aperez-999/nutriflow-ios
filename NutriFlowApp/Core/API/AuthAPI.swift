@@ -101,9 +101,17 @@ struct User: Codable, Equatable {
     /// Accounts made with Google have no password until they add one.
     var hasPassword = true
     var google = false
+    /// Two-step sign-in: a code by email after the password.
+    var twoFactor = false
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals, savedMeals, emailVerified, hasPassword, google
+        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals, savedMeals, emailVerified, hasPassword, google, twoFactor
+    }
+
+    /// When the account was made, read from its id (a MongoDB id starts with its creation time).
+    var memberSince: Date? {
+        guard id.count >= 8, let seconds = UInt32(id.prefix(8), radix: 16) else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(seconds))
     }
 }
 
@@ -123,6 +131,7 @@ extension User {
         emailVerified = try container.decodeIfPresent(Bool.self, forKey: .emailVerified) ?? true
         hasPassword = try container.decodeIfPresent(Bool.self, forKey: .hasPassword) ?? true
         google = try container.decodeIfPresent(Bool.self, forKey: .google) ?? false
+        twoFactor = try container.decodeIfPresent(Bool.self, forKey: .twoFactor) ?? false
     }
 }
 
@@ -183,6 +192,19 @@ private struct GoogleAnswer: Decodable {
 }
 
 /// The answers that carry the account: goals, profile and "me".
+/// A password that was right, on an account with two-step sign-in: the code went to `email`
+/// (shown partly hidden), and `challenge` goes back with it.
+struct LogInChallenge: Decodable, Equatable {
+    let twoFactor: Bool
+    let challenge: String
+    let email: String
+}
+
+enum LogInResult {
+    case signedIn(AuthResponse)
+    case needsCode(LogInChallenge)
+}
+
 private struct UserResponse: Decodable {
     let user: User
 }
@@ -197,9 +219,39 @@ private struct TokenResponse: Decodable {
 }
 
 extension APIClient {
-    func logIn(email: String, password: String) async throws -> AuthResponse {
+    /// Signed in, or (with two-step sign-in on) a code was emailed and must be sent back.
+    func logIn(email: String, password: String) async throws -> LogInResult {
         struct Body: Encodable { let email, password: String }
-        return try await send("POST", "api/auth/login", body: Body(email: email, password: password))
+        let data = try await data("POST", "api/auth/login", body: Body(email: email, password: password))
+        if let challenge = try? Self.decoder.decode(LogInChallenge.self, from: data), challenge.twoFactor {
+            return .needsCode(challenge)
+        }
+        guard let response = try? Self.decoder.decode(AuthResponse.self, from: data) else { throw APIError.invalidResponse }
+        return .signedIn(response)
+    }
+
+    func verifyLogInCode(_ code: String, challenge: LogInChallenge) async throws -> AuthResponse {
+        try await send("POST", "api/auth/login/code", body: ["challenge": challenge.challenge, "code": code])
+    }
+
+    func resendLogInCode(_ challenge: LogInChallenge) async throws -> String {
+        let response: MessageResponse = try await send("POST", "api/auth/login/code/resend", body: ["challenge": challenge.challenge])
+        return response.message
+    }
+
+    /// Turning two-step sign-in on: a code to the inbox first, then that code back.
+    func startTwoFactor(token: String) async throws {
+        let _: MessageResponse = try await send("POST", "api/auth/me/two-factor/start", token: token)
+    }
+
+    func enableTwoFactor(code: String, token: String) async throws -> User {
+        let response: UserResponse = try await send("POST", "api/auth/me/two-factor", body: ["code": code], token: token)
+        return response.user
+    }
+
+    func disableTwoFactor(password: String, token: String) async throws -> User {
+        let response: UserResponse = try await send("DELETE", "api/auth/me/two-factor", body: ["password": password], token: token)
+        return response.user
     }
 
     func register(name: String, email: String, password: String) async throws -> AuthResponse {

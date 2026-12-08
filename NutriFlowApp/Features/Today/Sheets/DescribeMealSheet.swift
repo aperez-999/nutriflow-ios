@@ -15,8 +15,8 @@ struct DescribeMealSheet: View {
     let estimate: (String) async throws -> MealEstimate
     /// A shrunk JPEG and an optional note.
     var estimatePhoto: ((Data, String) async throws -> MealEstimate)?
-    /// The meal's name and its totals.
-    let onUse: (String, Nutrition) -> Void
+    /// The meal's name, its totals, and its weight in grams.
+    let onUse: (String, Nutrition, Double) -> Void
 
     private struct Line: Identifiable, Equatable {
         let id = UUID()
@@ -110,7 +110,7 @@ struct DescribeMealSheet: View {
                         }
                         .padding(.bottom, 6)
                         ForEach($lines) { $line in
-                            LineRow(line: line.item.name, amount: amount(line.grams),
+                            LineRow(line: line.item.name, baseGrams: line.item.grams, amount: amount(line.grams),
                                     calories: line.nutrition.calories, scale: $line.scale) {
                                 lines.removeAll { $0.id == line.id }
                             }
@@ -136,7 +136,7 @@ struct DescribeMealSheet: View {
             .errorFeedback(errorMessage)
         } action: {
             Button("Use these numbers") {
-                onUse(title, total)
+                onUse(title, total, lines.reduce(0) { $0 + $1.grams })
                 dismiss()
             }
             .buttonStyle(InkButtonStyle())
@@ -254,42 +254,104 @@ struct DescribeMealSheet: View {
     }
 }
 
-/// One estimated food: its amount, made smaller or bigger a quarter at a time, or removed.
+/// One estimated food: a quarter more or less with the buttons, or tap it to type the amount
+/// in grams, ounces, millilitres, fluid ounces or cups. Or remove it.
 private struct LineRow: View {
     let line: String
+    /// The amount the estimate was for; `scale` is the share of it eaten.
+    let baseGrams: Double
     let amount: String
     let calories: Double
     @Binding var scale: Double
     let onRemove: () -> Void
 
+    @State private var isEditing = false
+    @State private var unit = FoodAmountUnit.starting(drink: false)
+    @State private var text = ""
+    @FocusState private var typing: Bool
+
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(line)
-                    .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .lineLimit(2)
-                Text("\(amount), \(Int(calories.rounded())) kcal")
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: calories))
-            }
-            Spacer(minLength: 6)
-            StepButton(systemImage: "minus", label: "Less \(line)", isEnabled: scale > 0.25) { scale -= 0.25 }
-            StepButton(systemImage: "plus", label: "More \(line)", isEnabled: scale < 3) { scale += 0.25 }
-            Button(action: onRemove) {
-                Image(systemName: "xmark")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.inkMuted)
-                    .frame(width: 32, height: 44)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Button {
+                    withAnimation(.nfExpand) { isEditing.toggle() }
+                    if isEditing { syncText(); typing = true }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(line)
+                            .nfFont(.label)
+                            .foregroundStyle(.ink)
+                            .lineLimit(2)
+                        Text("\(amount), \(Int(calories.rounded())) kcal")
+                            .nfFont(.caption)
+                            .foregroundStyle(.inkMuted)
+                            .underline(isEditing)
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: calories))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Changes the amount")
+                .accessibilityIdentifier("estimateLine-\(line)")
+                StepButton(systemImage: "minus", label: "Less \(line)", isEnabled: scale > 0.25) { scale = max(scale - 0.25, 0.05); syncText() }
+                StepButton(systemImage: "plus", label: "More \(line)", isEnabled: scale < 3) { scale += 0.25; syncText() }
+                Button(action: onRemove) {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.inkMuted)
+                        .frame(width: 32, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Remove \(line)")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Remove \(line)")
+            if isEditing {
+                HStack(spacing: 8) {
+                    TextField("Amount", text: $text)
+                        .keyboardType(.decimalPad)
+                        .focused($typing)
+                        .nfFont(.headline)
+                        .padding(.horizontal, 12)
+                        .frame(height: 40)
+                        .background(.surfaceMuted, in: .rect(cornerRadius: Radius.control))
+                        .accessibilityIdentifier("estimateAmount")
+                    Menu {
+                        Picker("Unit", selection: $unit) {
+                            ForEach(FoodAmountUnit.measured) { Text($0.rawValue).tag($0) }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(unit.rawValue)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+                        }
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                        .padding(.horizontal, 12)
+                        .frame(height: 40)
+                        .background(.surfaceMuted, in: .rect(cornerRadius: Radius.control))
+                    }
+                    .accessibilityIdentifier("estimateUnit")
+                }
+                .transition(.nfArrive)
+                .onChange(of: text) { _, new in
+                    guard typing, let typed = Double(new.replacingOccurrences(of: ",", with: ".")), typed > 0,
+                          let size = unit.size, baseGrams > 0 else { return }
+                    scale = min(typed * size / baseGrams, 20)
+                }
+                .onChange(of: unit) { syncText() }
+            }
         }
         .padding(.vertical, 8)
         .haptic(.selection, trigger: scale)
+    }
+
+    /// The amount eaten, said in the chosen unit.
+    private func syncText() {
+        guard let size = unit.size else { return }
+        let value = baseGrams * scale / size
+        text = ((value * (size >= 28 ? 4 : 1)).rounded() / (size >= 28 ? 4 : 1)).fieldText
     }
 }
 

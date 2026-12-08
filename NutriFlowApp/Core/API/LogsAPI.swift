@@ -49,6 +49,14 @@ extension APIClient {
         return try await send("PUT", "api/weights/\(day)", body: Body(kg: kg, source: fromHealth ? "health" : "manual"), token: token)
     }
 
+    func updateWorkout(id: String, change: WorkoutChange, token: String) async throws -> Workout {
+        try await send("PUT", "api/workouts/\(id)", body: change, token: token)
+    }
+
+    func deleteWeighIn(on day: DayKey, token: String) async throws {
+        let _: EmptyResponse = try await send("DELETE", "api/weights/\(day)", token: token)
+    }
+
     /// The weekly check-in, counted in this phone's time zone.
     func energyBalance(token: String) async throws -> EnergyBalance {
         try await send("GET", "api/weights/energy", query: [URLQueryItem(name: "timeZone", value: TimeZone.current.identifier)], token: token)

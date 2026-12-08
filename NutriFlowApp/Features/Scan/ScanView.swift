@@ -117,12 +117,13 @@ struct ScanView: View {
     /// Barcode or meal photo: a package scans here; a plate goes to a photo estimate.
     private var modeSwitch: some View {
         HStack(spacing: 2) {
+            // Over the camera, which is dark in light and dark mode alike: fixed colors.
             Text("Barcode")
                 .nfFont(.label)
-                .foregroundStyle(.ink)
+                .foregroundStyle(Color.black)
                 .padding(.horizontal, 14)
                 .frame(height: 36)
-                .background(.white, in: .capsule)
+                .background(Color.white, in: .capsule)
                 .accessibilityAddTraits(.isSelected)
             Button(action: onMealPhoto) {
                 Text("Meal photo")
@@ -137,6 +138,7 @@ struct ScanView: View {
         }
         .padding(4)
         .background(.black.opacity(0.55), in: .capsule)
+        .environment(\.colorScheme, .dark)
     }
 
     // MARK: Typing
@@ -202,6 +204,12 @@ struct ScanView: View {
                     ErrorNote(message: errorMessage)
                 }
                 PortionPicker(portions: portions, portion: $portion, left: left)
+                if !portions.hasLabelServing {
+                    Label("No serving size on file. Check the amount against the label.", systemImage: "scalemass")
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                        .accessibilityIdentifier("noServingNote")
+                }
                 MacroStrip(nutrition: nutrition)
                 FoodFitCard(fit: fit(nutrition))
                 MenuChip(label: "Meal", options: Meal.Kind.allCases, selection: $mealType, title: \.rawValue)
@@ -269,6 +277,7 @@ struct ScanView: View {
             fats: (nutrition.fats * 10).rounded() / 10
         )
         meal.setExtras(from: nutrition)
+        meal.setAmount(portion, of: food.portions)
         Task {
             do {
                 try await onSave(meal)

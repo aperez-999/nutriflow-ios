@@ -21,6 +21,7 @@ struct CheckInSheet: View {
     var onSaveWeight: ((Double, Bool) async throws -> Void)?
 
     @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
+    @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @State private var draft: CheckIn
     @State private var weightText = ""
     @State private var healthWeightText: String?
@@ -186,25 +187,10 @@ struct CheckInSheet: View {
             .accessibilityIdentifier("checkInMore")
 
             if showsMore {
-                HStack {
-                    Text("Water so far")
-                        .nfFont(.label)
-                        .foregroundStyle(.ink)
-                    Spacer()
-                    StepButton(systemImage: "minus", label: "One less cup of water", isEnabled: draft.waterCups > 0) {
-                        draft.waterCups -= 1
-                    }
-                    Text("\(draft.waterCups) cups")
-                        .nfFont(.headline)
-                        .foregroundStyle(.ink)
-                        .contentTransition(.numericText(value: Double(draft.waterCups)))
-                        .frame(minWidth: 76)
-                    StepButton(systemImage: "plus", label: "One more cup of water", isEnabled: draft.waterCups < 20) {
-                        draft.waterCups += 1
-                    }
-                }
-                .haptic(.selection, trigger: draft.waterCups)
-                .transition(.nfArrive)
+                WaterBottle(cups: draft.waterCups, goal: waterGoal, height: 80,
+                            onAdd: { if draft.waterCups < 20 { draft.waterCups += 1 } },
+                            onRemove: { draft.waterCups -= 1 })
+                    .transition(.nfArrive)
 
                 if onSaveWeight != nil {
                     HStack {

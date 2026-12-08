@@ -112,6 +112,16 @@ enum FuelNutrient: String, CaseIterable, Identifiable {
     /// Sugar and sodium are limits to stay under, not targets to reach.
     var isLimit: Bool { self == .sugar || self == .sodium }
 
+    /// Its dot in the diary: the three main nutrients each their own, the rest quiet.
+    var color: Color {
+        switch self {
+        case .protein: Flow.train.solid
+        case .carbs: Flow.fuel.solid
+        case .fat: Flow.recover.solid
+        case .fiber, .sugar, .sodium: .inkMuted
+        }
+    }
+
     func eaten(_ nutrition: Nutrition) -> Double {
         switch self {
         case .protein: nutrition.protein

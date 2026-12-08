@@ -17,7 +17,7 @@ struct ProfileSheet: View {
     }
 
     private var canSave: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty && email.contains("@") && !isSaving
+        !name.trimmingCharacters(in: .whitespaces).isEmpty && EmailCheck.isValid(email) && !isSaving
     }
 
     var body: some View {

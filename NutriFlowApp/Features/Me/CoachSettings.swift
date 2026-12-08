@@ -186,11 +186,10 @@ private struct Chip: View {
         Button(action: action) {
             Text(title)
                 .nfFont(.label)
-                .foregroundStyle(isOn ? Color.onInk : Color.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .background(isOn ? Color.ink : Color.surface, in: .capsule)
-                .overlay(Capsule().strokeBorder(isOn ? Color.ink : Color.border))
+                .accentFill(.capsule, isOn: isOn)
+                .overlay(Capsule().strokeBorder(isOn ? Color.clear : Color.border))
         }
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])

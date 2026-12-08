@@ -64,14 +64,16 @@ private struct SignedInView: View {
             CoachView(user: user)
                 .tabItem { Label("Coach", systemImage: "bubble.left.and.text.bubble.right") }
                 .tag(Tab.coach)
-            LibraryView()
+            LibraryView { ask in
+                coach.pendingAsk = ask
+                tab = .coach
+            }
                 .tabItem { Label("Library", systemImage: "books.vertical") }
                 .tag(Tab.library)
             MeView(user: user)
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
                 .tag(Tab.me)
         }
-        .tint(.ink)
         .environment(today)
         .environment(library)
         .environment(coach)
@@ -97,6 +99,10 @@ private struct SignedInView: View {
             UserDefaults.standard.set(meals, forKey: Meal.Kind.storageKey)
         }
         .task { await refreshAll() }
+        // Back online: send what was logged without a connection.
+        .task {
+            for await _ in Connectivity.restored() { await today.sendPending() }
+        }
         // Whenever anything is logged (here or on the website), the reminders are re-planned:
         // today's streak reminder goes once there is something to keep it.
         .task(id: reminderInputs) { await today.planReminders() }
@@ -114,6 +120,7 @@ private struct SignedInView: View {
                     async let account: Void = session.refreshUser()
                     async let logs: Void = today.refreshIfStale()
                     _ = await (account, logs)
+                    await today.sendPending()
                     await today.importFromHealth()
                 }
             }

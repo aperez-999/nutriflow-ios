@@ -229,11 +229,10 @@ private struct GoalPage: View {
                             Spacer()
                             if goal == option { Image(systemName: "checkmark").font(.footnote.weight(.bold)) }
                         }
-                        .foregroundStyle(goal == option ? Color.onInk : Color.ink)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 52)
-                        .background(goal == option ? Color.ink : Color.surface, in: .rect(cornerRadius: Radius.control))
-                        .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(goal == option ? Color.ink : Color.border))
+                        .accentFill(.rect(cornerRadius: Radius.control), isOn: goal == option)
+                        .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(goal == option ? Color.clear : Color.border))
                     }
                     .buttonStyle(PressableStyle())
                     .accessibilityAddTraits(goal == option ? .isSelected : [])

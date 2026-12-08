@@ -139,19 +139,20 @@ struct SavedMealSheet: View {
             }
             list.append(saved)
         }
-        write(list)
+        write(list, done: "Meal saved")
     }
 
     private func delete() {
-        write((session.user?.savedMeals ?? []).filter { $0.id != meal?.id })
+        write((session.user?.savedMeals ?? []).filter { $0.id != meal?.id }, done: "Meal deleted")
     }
 
-    private func write(_ list: [SavedMeal]) {
+    private func write(_ list: [SavedMeal], done: String) {
         isSaving = true
         errorMessage = nil
         Task {
             do {
                 try await session.updateSavedMeals(list)
+                Toaster.shared.show(done, systemImage: done == "Meal deleted" ? "trash" : "checkmark.circle.fill")
                 dismiss()
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage

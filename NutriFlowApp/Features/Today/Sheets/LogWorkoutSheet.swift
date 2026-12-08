@@ -1,102 +1,55 @@
 import SwiftUI
 
-/// Log a workout: search exercises or name your own, then how long and how hard.
-/// Calories are estimated from the exercise until you type your own.
+/// Log a workout the way people train: a lifting day as one session (Push, Pull, Legs...) with
+/// its length and effort; cardio by machine, with speed and incline where they matter; or
+/// anything else (see `WorkoutFields`). "Same again" repeats the last session of the same kind.
 struct LogWorkoutSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let search: (String) async throws -> SearchResults<ExerciseResult>
+    /// The user's latest weight; nil uses `WorkoutCalories.fallbackKg`.
+    let kg: Double?
+    /// Past workouts, newest first.
+    var history: [Workout] = []
+    /// Reads a described workout; nil hides "Describe it".
+    var estimate: ((String) async throws -> WorkoutEstimate)?
     let onSave: (NewWorkout) async throws -> Void
 
-    private static let quickDurations = [15, 30, 45, 60, 90]
-
-    @State private var name = ""
-    @State private var type = Workout.Kind.strength
-    @State private var duration = 45
-    @State private var intensity = Workout.Intensity.medium
-    @State private var calories = ""
-    /// Per minute, from the picked exercise; drives the estimate until calories are typed.
-    @State private var caloriesPerMinute: Double?
+    @State private var draft = WorkoutDraft()
     @State private var day = Date.now
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var describing = false
+    @State private var description = ""
+    @State private var isEstimating = false
 
     private var canSave: Bool {
-        duration > 0 && !isSaving
+        !draft.name.trimmingCharacters(in: .whitespaces).isEmpty && !isSaving
     }
 
     var body: some View {
         SheetScaffold(title: "Log a workout", detail: nil) {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: Space.group) {
                 HStack(spacing: 8) {
-                    MenuChip(label: "Type", options: Workout.Kind.allCases, selection: $type, title: \.rawValue)
-                        .accessibilityIdentifier("workoutType")
                     DayChip(day: $day)
                     Spacer(minLength: 0)
+                    if estimate != nil && !describing {
+                        Button { describing = true } label: {
+                            Label("Describe it", systemImage: "sparkles")
+                                .nfFont(.label)
+                                .foregroundStyle(Flow.train.text)
+                                .frame(minHeight: 36)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("describeWorkoutToggle")
+                    }
                 }
-
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
-
-                SearchPicker(
-                    label: "Exercise",
-                    prompt: "Search exercises, e.g. squat",
-                    text: $name,
-                    search: search,
-                    name: \.name
-                ) { exercise in
-                    ExerciseResultRow(exercise: exercise)
-                } onPick: { exercise in
-                    type = exercise.type
-                    intensity = exercise.intensity
-                    caloriesPerMinute = exercise.caloriesPerMinute
-                    estimateCalories()
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("Duration")
-                            .nfFont(.label)
-                            .foregroundStyle(.ink)
-                        Spacer()
-                        StepButton(systemImage: "minus", label: "Five minutes less", isEnabled: duration > 5) {
-                            duration -= 5
-                        }
-                        Text("\(duration) min")
-                            .nfFont(.headline)
-                            .foregroundStyle(.ink)
-                            .contentTransition(.numericText(value: Double(duration)))
-                            .frame(minWidth: 72)
-                        StepButton(systemImage: "plus", label: "Five minutes more", isEnabled: duration < 600) {
-                            duration += 5
-                        }
-                    }
-                    HStack(spacing: 8) {
-                        ForEach(Self.quickDurations, id: \.self) { minutes in
-                            Button("\(minutes)") { duration = minutes }
-                                .nfFont(.label)
-                                .foregroundStyle(duration == minutes ? Color.onInk : Color.ink)
-                                .frame(maxWidth: .infinity, minHeight: 36)
-                                .background(duration == minutes ? Color.ink : Color.surface, in: .capsule)
-                                .overlay(Capsule().strokeBorder(.border))
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("\(minutes) minutes")
-                        }
-                    }
-                }
-                .haptic(.selection, trigger: duration)
-
-                ChoiceBar(label: "Intensity", options: Workout.Intensity.allCases, selection: $intensity, flow: .train)
-
-                NumberField(label: "Calories burned", unit: "kcal", text: $calories, allowsDecimals: false, identifier: "caloriesBurned")
+                if describing { describeRow }
+                WorkoutFields(draft: $draft, kg: kg, history: history)
             }
-            .animation(.nfFast, value: duration)
+            .animation(.nfExpand, value: describing)
             .errorFeedback(errorMessage)
-            .onChange(of: duration) { estimateCalories() }
-            .onChange(of: calories) { _, new in
-                // Typing your own number stops the estimate from overwriting it.
-                if new != estimate { caloriesPerMinute = nil }
-            }
         } action: {
             Button(action: save) {
                 if isSaving { ProgressView().tint(.onInk) } else { Text("Log workout") }
@@ -107,26 +60,52 @@ struct LogWorkoutSheet: View {
         }
     }
 
-    private var estimate: String? {
-        caloriesPerMinute.map { (($0 * Double(duration)).rounded()).fieldText }
+    /// "Describe it": a sentence the AI reads into the fields, which stay editable.
+    private var describeRow: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FormField(label: "Describe it") {
+                TextField("Describe it", text: $description, prompt: .placeholder("45 min push day, heavy"), axis: .vertical)
+                    .lineLimit(1...3)
+                    .submitLabel(.done)
+                    .onSubmit(runEstimate)
+                    .accessibilityIdentifier("describeWorkout")
+            }
+            HStack(spacing: 16) {
+                Button(action: runEstimate) {
+                    if isEstimating { ProgressView().controlSize(.small) } else { Text("Estimate") }
+                }
+                .buttonStyle(OutlineButtonStyle())
+                .disabled(description.trimmingCharacters(in: .whitespaces).count < 3 || isEstimating)
+                .accessibilityIdentifier("estimateWorkout")
+                Button("Cancel") { describing = false }
+                    .nfFont(.label)
+                    .foregroundStyle(.inkMuted)
+            }
+        }
+        .transition(.nfArrive)
     }
 
-    private func estimateCalories() {
-        if let estimate { calories = estimate }
+    private func runEstimate() {
+        let text = description.trimmingCharacters(in: .whitespaces)
+        guard let estimate, text.count >= 3, !isEstimating else { return }
+        isEstimating = true
+        errorMessage = nil
+        Task {
+            do {
+                draft.apply(try await estimate(text).workout)
+                describing = false
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+            }
+            isEstimating = false
+        }
     }
 
     private func save() {
         guard canSave else { return }
         isSaving = true
         errorMessage = nil
-        let workout = NewWorkout(
-            date: DayKey(day).storedDate(),
-            type: type,
-            workoutName: name.trimmingCharacters(in: .whitespaces),
-            duration: Double(duration),
-            caloriesBurned: calories.number ?? 0,
-            intensity: intensity
-        )
+        let workout = draft.newWorkout(on: day, kg: kg ?? WorkoutCalories.fallbackKg)
         Task {
             do {
                 try await onSave(workout)
@@ -135,29 +114,6 @@ struct LogWorkoutSheet: View {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
                 isSaving = false
             }
-        }
-    }
-}
-
-private struct ExerciseResultRow: View {
-    let exercise: ExerciseResult
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(exercise.name)
-                    .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .lineLimit(2)
-                Text([exercise.type.rawValue, exercise.target?.capitalized ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            Text(exercise.intensity.rawValue)
-                .nfFont(.caption)
-                .foregroundStyle(Flow.train.text)
         }
     }
 }

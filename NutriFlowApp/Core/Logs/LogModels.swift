@@ -62,9 +62,12 @@ struct Meal: Codable, Identifiable, Equatable {
     var sugar: Double?
     /// Milligrams.
     var sodium: Double?
+    /// How much was eaten, when known: grams, or millilitres when `unit` is "ml".
+    var grams: Double?
+    var unit: String?
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber, sugar, sodium
+        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber, sugar, sodium, grams, unit
     }
 
     var nutrition: Nutrition {
@@ -81,6 +84,62 @@ struct Meal: Codable, Identifiable, Equatable {
     }
 }
 
+/// A correction to a logged workout: only what changed is sent.
+struct WorkoutChange: Encodable, Equatable {
+    var workoutName: String?
+    var type: Workout.Kind?
+    var duration: Double?
+    var caloriesBurned: Double?
+    var intensity: Workout.Intensity?
+    var activity: String?
+    var speedKmh: Double?
+    var inclinePercent: Double?
+    /// Set when it no longer goes by speed (a treadmill edited into a bike ride).
+    var clearsSpeed = false
+
+    var isEmpty: Bool { self == WorkoutChange() }
+
+    private enum CodingKeys: String, CodingKey {
+        case workoutName, type, duration, caloriesBurned, intensity, activity, speedKmh, inclinePercent
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(workoutName, forKey: .workoutName)
+        try container.encodeIfPresent(type, forKey: .type)
+        try container.encodeIfPresent(duration, forKey: .duration)
+        try container.encodeIfPresent(caloriesBurned, forKey: .caloriesBurned)
+        try container.encodeIfPresent(intensity, forKey: .intensity)
+        try container.encodeIfPresent(activity, forKey: .activity)
+        if clearsSpeed {
+            try container.encodeNil(forKey: .speedKmh)
+            try container.encodeNil(forKey: .inclinePercent)
+        } else {
+            try container.encodeIfPresent(speedKmh, forKey: .speedKmh)
+            try container.encodeIfPresent(inclinePercent, forKey: .inclinePercent)
+        }
+    }
+
+    /// The workout with this change, as the server will have it.
+    func applied(to workout: Workout) -> Workout {
+        var workout = workout
+        if let workoutName { workout.workoutName = workoutName }
+        if let type { workout.type = type }
+        if let duration { workout.duration = duration }
+        if let caloriesBurned { workout.caloriesBurned = caloriesBurned }
+        if let intensity { workout.intensity = intensity }
+        if let activity { workout.activity = activity }
+        if clearsSpeed {
+            workout.speedKmh = nil
+            workout.inclinePercent = nil
+        } else {
+            if let speedKmh { workout.speedKmh = speedKmh }
+            if let inclinePercent { workout.inclinePercent = inclinePercent }
+        }
+        return workout
+    }
+}
+
 /// A correction to a logged meal: only what changed is sent.
 struct MealChange: Encodable, Equatable {
     var mealType: Meal.Kind?
@@ -92,6 +151,8 @@ struct MealChange: Encodable, Equatable {
     var fiber: Double?
     var sugar: Double?
     var sodium: Double?
+    var grams: Double?
+    var unit: String?
 
     /// The meal with this change, as the server will have it.
     func applied(to meal: Meal) -> Meal {
@@ -105,12 +166,13 @@ struct MealChange: Encodable, Equatable {
         if let fiber { meal.fiber = fiber }
         if let sugar { meal.sugar = sugar }
         if let sodium { meal.sodium = sodium }
+        if let grams { meal.grams = grams; meal.unit = unit ?? meal.unit }
         return meal
     }
 }
 
 /// What the app sends to log a meal.
-struct NewMeal: Encodable, Equatable {
+struct NewMeal: Codable, Equatable {
     var date: Date
     var mealType: Meal.Kind
     var foodName: String
@@ -124,6 +186,16 @@ struct NewMeal: Encodable, Equatable {
     var sodium: Double?
     /// What was in it, for a saved meal; left out otherwise.
     var notes: String?
+    /// How much was eaten, when the food's weight is known: grams, or millilitres ("ml").
+    var grams: Double?
+    var unit: String?
+
+    /// The amount, from a portion of a food whose size is known.
+    mutating func setAmount(_ portion: Portion, of portions: FoodPortions) {
+        guard let size = portion.unit.size else { return }
+        grams = ((portion.quantity * size) * 10).rounded() / 10
+        unit = portions.unit
+    }
 
     /// The extras from a food's numbers, rounded, leaving out what isn't known.
     mutating func setExtras(from nutrition: Nutrition) {
@@ -142,6 +214,11 @@ struct Workout: Codable, Identifiable, Equatable {
     enum Intensity: String, Codable, CaseIterable, Identifiable {
         case low = "Low", medium = "Medium", high = "High"
         var id: String { rawValue }
+
+        /// How people say it about a workout.
+        var effort: String {
+            switch self { case .low: "Light"; case .medium: "Moderate"; case .high: "Hard" }
+        }
     }
 
     let id: String
@@ -154,8 +231,25 @@ struct Workout: Codable, Identifiable, Equatable {
     var intensity: Intensity?
     /// Set when the workout came from Apple Health.
     var externalId: String?
+    /// What it was, when picked from a list: a lifting day ("Push") or a machine ("Treadmill").
+    var activity: String?
+    var speedKmh: Double?
+    var inclinePercent: Double?
 
     var isFromHealth: Bool { externalId?.hasPrefix("apple-health:") == true }
+
+    /// "5.5 km/h · 12%" for a walk or run by speed, else "Hard".
+    func pace(us: Bool = UnitSystem.current == .us) -> String? {
+        guard let speedKmh, speedKmh > 0 else { return intensity?.effort }
+        let speed = us ? "\((((speedKmh / 1.609344) * 10).rounded() / 10).fieldText) mph" : "\(speedKmh.fieldText) km/h"
+        guard let inclinePercent, inclinePercent > 0 else { return speed }
+        return "\(speed) · \(inclinePercent.fieldText)%"
+    }
+
+    /// "45 min · Hard", or "30 min · 5.5 km/h · 12%".
+    func detail(us: Bool = UnitSystem.current == .us) -> String {
+        (["\(Int(duration.rounded())) min"] + [pace(us: us)].compactMap { $0 }).joined(separator: " · ")
+    }
 
     /// The name to show: the exercise, or the kind of session when it has none.
     var title: String {
@@ -165,11 +259,12 @@ struct Workout: Codable, Identifiable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id = "_id", date, type, workoutName, duration, caloriesBurned, intensity, externalId
+        case activity, speedKmh, inclinePercent
     }
 }
 
 /// What the app sends to log a workout.
-struct NewWorkout: Encodable, Equatable {
+struct NewWorkout: Codable, Equatable {
     var date: Date
     var type: Workout.Kind
     var workoutName: String
@@ -178,6 +273,9 @@ struct NewWorkout: Encodable, Equatable {
     var intensity: Workout.Intensity
     /// Where it was recorded, so importing it again doesn't log it twice.
     var externalId: String?
+    var activity: String?
+    var speedKmh: Double?
+    var inclinePercent: Double?
 }
 
 /// The morning check-in: one per day.

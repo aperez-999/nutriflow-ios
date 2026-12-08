@@ -6,7 +6,10 @@ struct APIClientTests {
     @Test func logInPostsCredentialsAndReadsTheUser() async throws {
         let server = StubServer(status: 200, json: #"{"user":\#(userJSON),"token":"t0k"}"#)
 
-        let response = try await server.client.logIn(email: "sam@example.com", password: "secret1")
+        guard case .signedIn(let response) = try await server.client.logIn(email: "sam@example.com", password: "secret1") else {
+            Issue.record("Expected a session")
+            return
+        }
 
         #expect(response.token == "t0k")
         #expect(response.user.username == "Sam")
@@ -16,6 +19,17 @@ struct APIClientTests {
         #expect(request.url?.path() == "/api/auth/login")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
         #expect(try server.lastBody() == ["email": "sam@example.com", "password": "secret1"])
+    }
+
+    @Test func twoStepSignInAsksForTheCode() async throws {
+        let server = StubServer(status: 200, json: #"{"twoFactor":true,"challenge":"ch4","email":"s••@example.com"}"#)
+
+        guard case .needsCode(let challenge) = try await server.client.logIn(email: "sam@example.com", password: "secret1") else {
+            Issue.record("Expected a code to be asked for")
+            return
+        }
+        #expect(challenge.challenge == "ch4")
+        #expect(challenge.email == "s••@example.com")
     }
 
     @Test func signUpReadsTheUserFromResult() async throws {

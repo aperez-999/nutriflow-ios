@@ -69,6 +69,11 @@ nonisolated final class StubURLProtocol: URLProtocol {
         }
 
         let (status, data) = StubServer.handle(request)
+        // A status of 0 stands for no connection at all.
+        if status == 0 {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)
