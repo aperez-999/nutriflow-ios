@@ -455,9 +455,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = NutriFlow;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "NutriFlow uses the camera to scan food barcodes and to photograph meals for an estimate.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "NutriFlow uses the camera to scan food barcodes and to photograph meals and nutrition labels for an estimate.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "NutriFlow uses Face ID to unlock when you turn on the app lock.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "NutriFlow reads your sleep, heart rate variability, resting heart rate and workouts to fill in your check-in, set today's verdict and log workouts your watch records.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "NutriFlow reads your sleep, heart rate variability, resting heart rate, active energy, weight and workouts to fill in your check-in, set today's verdict and log workouts your watch records.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Debug builds can add sample health data, for trying NutriFlow in the Simulator.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -493,9 +493,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = NutriFlow;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "NutriFlow uses the camera to scan food barcodes and to photograph meals for an estimate.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "NutriFlow uses the camera to scan food barcodes and to photograph meals and nutrition labels for an estimate.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "NutriFlow uses Face ID to unlock when you turn on the app lock.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "NutriFlow reads your sleep, heart rate variability, resting heart rate and workouts to fill in your check-in, set today's verdict and log workouts your watch records.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "NutriFlow reads your sleep, heart rate variability, resting heart rate, active energy, weight and workouts to fill in your check-in, set today's verdict and log workouts your watch records.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

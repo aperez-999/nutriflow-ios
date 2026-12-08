@@ -141,3 +141,11 @@ struct LoggedAmountTests {
         #expect(older.amountText == "1 serving")
     }
 }
+
+struct LegalDocumentTests {
+    @Test func linksOpenTheAppsOwnPages() {
+        #expect(LegalDocument.from(LegalDocument.privacy.url)?.title == "Privacy Policy")
+        #expect(LegalDocument.from(LegalDocument.terms.url)?.title == "Terms of Service")
+        #expect(LegalDocument.from(URL(string: "https://example.com/privacy")!) == nil, "Other links open as usual")
+    }
+}

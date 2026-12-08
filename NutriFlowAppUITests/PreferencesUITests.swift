@@ -42,6 +42,11 @@ final class PreferencesUITests: XCTestCase {
         attach(app, "Settings")
         app.swipeUp()
         attach(app, "Settings, appearance")
+        // The privacy policy opens in the app, written for the phone.
+        app.scrollTo(app.buttons["open-privacy"]).tap()
+        XCTAssertTrue(app.text(containing: "Apple Health").waitForExistence(timeout: 5))
+        attach(app, "Privacy policy")
+        app.navigationBars.buttons.firstMatch.tap()
         app.scrollToTop()
         XCTAssertTrue(app.scrollTo(app.buttons["Default"]).isSelected)
         XCTAssertTrue(app.buttons["Monday"].isSelected)

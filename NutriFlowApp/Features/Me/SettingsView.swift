@@ -130,9 +130,9 @@ struct SettingsView: View {
                 }
 
                 SettingsSection(title: "About") {
-                    LinkRow(title: "Privacy policy", url: AppConfig.productionURL.appending(path: "privacy"))
+                    LegalRow(document: .privacy)
                     RowDivider()
-                    LinkRow(title: "Terms of use", url: AppConfig.productionURL.appending(path: "terms"))
+                    LegalRow(document: .terms)
                     RowDivider()
                     LinkRow(title: "Contact", url: AppConfig.productionURL.appending(path: "contact"))
                 }
@@ -344,6 +344,29 @@ struct SettingsView: View {
 private struct ExportFile: Identifiable {
     let url: URL
     var id: URL { url }
+}
+
+/// The privacy policy or terms, opened in the app.
+private struct LegalRow: View {
+    let document: LegalDocument
+
+    var body: some View {
+        NavigationLink { LegalView(document: document) } label: {
+            HStack {
+                Text(document.title)
+                    .nfFont(.headline)
+                    .foregroundStyle(.ink)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.inkMuted)
+            }
+            .padding(.vertical, 12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("open-\(document.id)")
+    }
 }
 
 private struct LinkRow: View {

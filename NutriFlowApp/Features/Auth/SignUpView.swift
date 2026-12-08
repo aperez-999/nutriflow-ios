@@ -147,14 +147,14 @@ struct SignUpView: View {
 /// "By creating an account you agree to the Terms and the Privacy Policy", with both linked.
 struct LegalNote: View {
     var body: some View {
-        let terms = AppConfig.productionURL.appending(path: "terms")
-        let privacy = AppConfig.productionURL.appending(path: "privacy")
-        let markdown = "By creating an account, you agree to the [Terms](\(terms.absoluteString)) and the [Privacy Policy](\(privacy.absoluteString))."
+        // The links open the app's own pages (see `legalLinks()`).
+        let markdown = "By creating an account, you agree to the [Terms](\(LegalDocument.terms.url.absoluteString)) and the [Privacy Policy](\(LegalDocument.privacy.url.absoluteString))."
         Text((try? AttributedString(markdown: markdown)) ?? AttributedString(markdown))
             .nfFont(.caption)
             .foregroundStyle(.inkMuted)
             .tint(.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .legalLinks()
             .accessibilityIdentifier("legalNote")
     }
 }
