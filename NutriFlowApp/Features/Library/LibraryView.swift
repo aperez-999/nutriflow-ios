@@ -44,7 +44,7 @@ struct LibraryView: View {
                                 case .training:
                                     VStack(alignment: .leading, spacing: Space.section) {
                                         TrainingHistory(workouts: today.workouts, onEdit: { editingWorkout = $0 },
-                                                        onDelete: { workout in Task { try await today.delete(workout); Toaster.shared.show("Workout deleted", systemImage: "trash") } })
+                                                        onDelete: deleteWorkout)
                                         weekMuscles
                                         plans(.training)
                                     }
@@ -71,6 +71,18 @@ struct LibraryView: View {
             }
             .navigationDestination(for: LibraryExercise.self) { exercise in
                 ExerciseDetailView(exercise: exercise)
+            }
+        }
+    }
+
+    /// Deletes a past workout; it comes back if the server refuses, and a toast says so.
+    private func deleteWorkout(_ workout: Workout) {
+        Task {
+            do {
+                try await today.delete(workout)
+                Toaster.shared.show("Workout deleted", systemImage: "trash")
+            } catch {
+                Toaster.shared.show("Couldn’t delete. Try again.", systemImage: "exclamationmark.circle.fill")
             }
         }
     }

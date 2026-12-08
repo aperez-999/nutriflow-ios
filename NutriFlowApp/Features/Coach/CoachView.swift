@@ -92,7 +92,14 @@ struct CoachView: View {
 
     private func deleteActive() {
         guard let active = store.active else { return }
-        Task { try await store.delete(active); Toaster.shared.show("Chat deleted", systemImage: "trash") }
+        Task {
+            do {
+                try await store.delete(active)
+                Toaster.shared.show("Chat deleted", systemImage: "trash")
+            } catch {
+                Toaster.shared.show("Couldn’t delete. Try again.", systemImage: "exclamationmark.circle.fill")
+            }
+        }
     }
 
     // MARK: Thread
