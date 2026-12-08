@@ -65,7 +65,7 @@ struct MealsSheet: View {
                     .buttonStyle(OutlineButtonStyle())
                     .accessibilityIdentifier("addMeal")
                 }
-                Text(problem ?? "Up to \(Self.maximum). Removing one keeps its foods; they show at the end of that day.")
+                Text(problem ?? "Up to \(Self.maximum). Removing one keeps its foods. They move to the end of that day.")
                     .nfFont(.caption)
                     .foregroundStyle(problem == nil ? Color.inkMuted : Color.danger)
             }

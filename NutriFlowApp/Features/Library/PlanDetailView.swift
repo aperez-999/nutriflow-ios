@@ -5,6 +5,7 @@ struct PlanDetailView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(TodayStore.self) private var today
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openDestination) private var openDestination
     let planID: String
 
     @State private var logging: Int?
@@ -48,7 +49,9 @@ struct PlanDetailView: View {
                     }
                 }
                 ForEach(plan.items.indices, id: \.self) { index in
-                    ItemCard(item: plan.items[index], kind: plan.kind, flow: flow, isLogging: logging == index) {
+                    ItemCard(item: plan.items[index], kind: plan.kind, flow: flow, isLogging: logging == index,
+                             logged: loggedLine(plan.items[index], kind: plan.kind),
+                             onOpen: { openDestination(plan.kind == .meal ? .fuel : .today) }) {
                         log(index, of: plan)
                     }
                 }
@@ -91,11 +94,27 @@ struct PlanDetailView: View {
         Task {
             do {
                 try await store.log(itemAt: index, of: plan, into: today)
-                Toaster.shared.show("Logged")
+                let item = plan.items[index]
+                Toaster.shared.show(plan.kind == .meal ? "Added to \(item.mealType.rawValue.lowercased())" : "Workout logged")
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }
             logging = nil
+        }
+    }
+
+    /// What a logged item became, read from today's log: "Added to Lunch today, 520 kcal".
+    private func loggedLine(_ item: PlanItem, kind: SavedPlan.Kind) -> String? {
+        guard let id = item.completedRecordId else { return nil }
+        switch kind {
+        case .meal:
+            guard let meal = today.meals.first(where: { $0.id == id }) else { return "Logged" }
+            let day = Calendar.current.isDateInToday(meal.date) ? "today" : meal.date.formatted(.dateTime.weekday(.wide))
+            return "Added to \(meal.mealType.rawValue) \(day), \(Int(meal.calories.rounded())) kcal"
+        case .training:
+            guard let workout = today.workouts.first(where: { $0.id == id }) else { return "Logged" }
+            let day = Calendar.current.isDateInToday(workout.date) ? "today" : workout.date.formatted(.dateTime.weekday(.wide))
+            return "Logged \(day), \(Int(workout.duration)) min, \(Int(workout.caloriesBurned.rounded())) kcal"
         }
     }
 
@@ -117,6 +136,9 @@ private struct ItemCard: View {
     let kind: SavedPlan.Kind
     let flow: Flow
     let isLogging: Bool
+    /// Once logged, what it became.
+    let logged: String?
+    let onOpen: () -> Void
     let onLog: () -> Void
 
     var body: some View {
@@ -140,6 +162,23 @@ private struct ItemCard: View {
                 }
                 Spacer(minLength: 8)
                 logButton
+            }
+
+            if let logged {
+                HStack(spacing: 8) {
+                    Text(logged)
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                    Spacer(minLength: 8)
+                    Button(kind == .meal ? "See in Fuel" : "See on Today", action: onOpen)
+                        .nfFont(.label)
+                        .foregroundStyle(flow.text)
+                        .frame(minHeight: 36)
+                        .accessibilityIdentifier("openLogged")
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("loggedLine")
             }
 
             if kind == .training {

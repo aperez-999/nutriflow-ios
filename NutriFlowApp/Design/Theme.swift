@@ -137,6 +137,8 @@ struct ThemedCanvas: View {
                     .transition(.opacity)
             }
         }
+        // One flat layer, drawn once, instead of gradients and masks blended under every scroll.
+        .drawingGroup()
         .ignoresSafeArea()
         .animation(.nfBase, value: raw)
         .accessibilityHidden(true)

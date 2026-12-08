@@ -301,7 +301,7 @@ private struct PlanPreview: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 ScoreRing(score: readiness.score, size: 28)
-                Text("Readiness \(readiness.score) · \(readiness.level.verdict)")
+                Text("Readiness \(readiness.score), \(readiness.level.verdict)")
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .contentTransition(.numericText(value: Double(readiness.score)))

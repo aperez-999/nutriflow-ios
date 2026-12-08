@@ -16,9 +16,9 @@ final class FuelEditingUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
         app.quickAdd("Chiken wrap", calories: "450", protein: "30")
-        XCTAssertTrue(app.staticTexts["Chiken wrap"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "450 of").waitForExistence(timeout: 10), "Logged, on Today's summary")
         app.quickAdd("Apple", calories: "95", protein: "0")
-        XCTAssertTrue(app.staticTexts["Apple"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "545 of").waitForExistence(timeout: 10), "Logged, on Today's summary")
 
         // The meal's header adds them up; the foods show only their calories.
         app.tabBars.buttons["Fuel"].tap()

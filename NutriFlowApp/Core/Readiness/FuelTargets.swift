@@ -172,7 +172,7 @@ enum FuelAdvice {
     static func next(eaten: Nutrition, targets: FuelTargets, level: Readiness.Level, hour: Int) -> String {
         let caloriesLeft = targets.calories - Int(eaten.calories.rounded())
         if caloriesLeft < -100 {
-            return "Over by \((-caloriesLeft).formatted()) kcal · keep it light"
+            return "Over by \((-caloriesLeft).formatted()) kcal, keep it light"
         }
         let mealsLeft: Double = switch hour {
         case ..<11: 3
@@ -192,7 +192,7 @@ enum FuelAdvice {
         guard !lacking.isEmpty else { return "On target for today" }
         let kind = Meal.Kind.forHour(hour)
         let label = hour >= 21 ? "Before bed" : kind == .snack ? "Next meal" : kind.rawValue
-        return ([label] + lacking).joined(separator: " · ")
+        return ([label] + lacking).joined(separator: ", ")
     }
 
     private static func roundedToFive(_ grams: Double) -> Int {

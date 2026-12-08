@@ -164,7 +164,7 @@ struct MeView: View {
     private var headerDetail: String {
         let since = user.memberSince.map { "Since \($0.formatted(.dateTime.month(.abbreviated).year()))" }
         let parts = [user.about.goal, since].compactMap { $0 }
-        return parts.isEmpty ? user.email : parts.joined(separator: " · ")
+        return parts.isEmpty ? user.email : parts.joined(separator: ", ")
     }
 
     /// "178 cm, 76 kg" (or feet and pounds), or what it's for when empty.

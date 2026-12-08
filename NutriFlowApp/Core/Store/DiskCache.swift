@@ -13,20 +13,29 @@ struct DiskCache {
         return DiskCache(directory: caches.appending(path: "NutriFlow/\(id)", directoryHint: .isDirectory))
     }
 
+    /// Writes happen here, in order and off the main thread, so saving never holds up the screen.
+    private static let writer = DispatchQueue(label: "NutriFlow.DiskCache", qos: .utility)
+
     func load<Value: Decodable>(_ type: Value.Type, _ key: String) -> Value? {
+        Self.writer.sync {}  // Anything still being written lands first.
         guard let data = try? Data(contentsOf: file(key)) else { return nil }
         return try? APIClient.decoder.decode(type, from: data)
     }
 
     func save(_ value: some Encodable, _ key: String) {
-        // A failed write only means a slower next launch.
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Encoded now, so it's this moment's copy; written in the background. A failed write
+        // only means a slower next launch.
         guard let data = try? APIClient.encoder.encode(value) else { return }
-        try? data.write(to: file(key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        let directory = directory, url = file(key)
+        Self.writer.async {
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
     }
 
     func clear() {
-        try? FileManager.default.removeItem(at: directory)
+        let directory = directory
+        Self.writer.sync { try? FileManager.default.removeItem(at: directory) }
     }
 
     private func file(_ key: String) -> URL {

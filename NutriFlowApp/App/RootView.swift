@@ -77,6 +77,9 @@ private struct SignedInView: View {
         .environment(today)
         .environment(library)
         .environment(coach)
+        .environment(\.openDestination, OpenDestinationAction { destination in
+            withAnimation(.nfBase) { tab = destination == .fuel ? .fuel : .today }
+        })
         .haptic(.selection, trigger: tab)
         .overlay(alignment: .bottom) {
             if let tabTour {
@@ -157,4 +160,16 @@ private struct SignedInView: View {
         await today.load()
         await today.importFromHealth()
     }
+}
+
+/// Where another tab can send you (Library's "See in Fuel").
+enum AppDestination { case today, fuel }
+
+struct OpenDestinationAction {
+    let action: (AppDestination) -> Void
+    func callAsFunction(_ destination: AppDestination) { action(destination) }
+}
+
+extension EnvironmentValues {
+    @Entry var openDestination = OpenDestinationAction { _ in }
 }

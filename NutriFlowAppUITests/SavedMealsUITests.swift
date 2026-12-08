@@ -16,7 +16,7 @@ final class SavedMealsUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
         app.quickAdd("Overnight oats", calories: "420", protein: "24")
-        XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "420 of").waitForExistence(timeout: 10), "Logged, on Today's summary")
 
         // Fuel: save that meal, and add a banana to it.
         app.tabBars.buttons["Fuel"].tap()
@@ -27,7 +27,7 @@ final class SavedMealsUITests: XCTestCase {
         app.clearAndType("Usual breakfast", into: app.textFields["savedMealName"])
         app.buttons["addFoodToSaved"].tap()
         XCTAssertTrue(app.staticTexts["Add a food"].waitForExistence(timeout: 5))
-        app.quickAddInOpenForm("Banana", calories: "105", protein: "1")
+        app.quickAddInOpenForm("Banana", calories: "105", protein: "1", staysOpen: false)
         XCTAssertTrue(app.staticTexts["Banana"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Overnight oats"].exists)
         attach(app, "Saved meal")
@@ -42,7 +42,7 @@ final class SavedMealsUITests: XCTestCase {
         XCTAssertTrue(item.waitForExistence(timeout: 3))
         XCTAssertTrue(item.label.contains("525 kcal"))
         item.tap()
-        XCTAssertTrue(app.staticTexts["Usual breakfast"].waitForExistence(timeout: 10), "Logged as one entry")
+        XCTAssertTrue(app.text(containing: "945 of").waitForExistence(timeout: 10), "Logged in one tap")
 
         // The meal form lists it under Saved.
         app.todayAction("Log meal")
@@ -52,7 +52,7 @@ final class SavedMealsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Log Usual breakfast"].waitForExistence(timeout: 5))
         attach(app, "Log a meal, saved")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usual breakfast'")).firstMatch.tap()
-        XCTAssertTrue(app.text(containing: "Saved meal · 2 foods").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "Saved meal, 2 foods").waitForExistence(timeout: 5))
         attach(app, "Saved meal chosen")
         app.swipeDown(velocity: .fast)
 

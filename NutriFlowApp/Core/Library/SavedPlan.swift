@@ -44,7 +44,9 @@ struct PlanItem: Codable, Equatable {
         try container.encode(fields)
     }
 
-    var isCompleted: Bool { fields["completedRecordId"]?.string != nil }
+    var isCompleted: Bool { completedRecordId != nil }
+    /// The meal or workout this was logged as.
+    var completedRecordId: String? { fields["completedRecordId"]?.string }
 
     mutating func markCompleted(recordId: String, at date: Date = .now) {
         fields["completedRecordId"] = .string(recordId)

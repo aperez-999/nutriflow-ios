@@ -50,7 +50,7 @@ struct SavedMealSheet: View {
                                     .nfFont(.label)
                                     .foregroundStyle(.ink)
                                     .lineLimit(2)
-                                Text("\(Int(item.calories.rounded())) kcal · \(item.protein.fieldText) g protein")
+                                Text("\(Int(item.calories.rounded())) kcal, \(item.protein.fieldText) g protein")
                                     .nfFont(.caption)
                                     .foregroundStyle(.inkMuted)
                             }
@@ -109,8 +109,8 @@ struct SavedMealSheet: View {
         .sheet(isPresented: $addingFood) {
             LogMealSheet(
                 purpose: .addFood,
-                usualFoods: UsualFoods.from(today.meals),
-                recentFoods: UsualFoods.recent(today.meals.filter { DayKey($0.date) <= DayKey(.now) }),
+                usualFoods: today.usualFoods,
+                recentFoods: today.recentFoods,
                 left: .zero,
                 search: { try await session.api.searchFoods($0) },
                 estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },

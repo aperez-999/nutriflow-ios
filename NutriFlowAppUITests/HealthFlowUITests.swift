@@ -17,8 +17,8 @@ final class HealthFlowUITests: XCTestCase {
         app.launchArguments.append("-seedHealth")
         app.launch()
         app.signUp(name: name, email: email)
-        XCTAssertTrue(app.staticTexts["Nothing logged yet today."].waitForExistence(timeout: 10),
-                      "Health is off until the user turns it on")
+        XCTAssertTrue(app.buttons["todayWorkout"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["todayWorkout"].value as? String, "Not yet", "Health is off until the user turns it on")
 
         // Turn it on in Me. Apple asks the first time on this Simulator.
         app.tabBars.buttons["Profile"].tap()
@@ -34,8 +34,7 @@ final class HealthFlowUITests: XCTestCase {
 
         // The run the "watch" recorded is on Today without being typed in.
         app.tabBars.buttons["Today"].tap()
-        XCTAssertTrue(app.text(containing: "· Apple Health").waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Run"].firstMatch.exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Run'")).firstMatch.waitForExistence(timeout: 15))
 
         // The check-in: sleep already set, and the heart numbers shown and counted.
         app.buttons["Check in"].tap()

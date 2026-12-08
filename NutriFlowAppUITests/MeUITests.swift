@@ -16,7 +16,7 @@ final class MeUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
         app.quickAdd("Overnight oats", calories: "450", protein: "22")
-        XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "450 of").waitForExistence(timeout: 10), "Logged, on Today's summary")
 
         // The day just logged starts the streak.
         app.tabBars.buttons["Profile"].tap()

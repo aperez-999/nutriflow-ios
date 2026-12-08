@@ -12,10 +12,10 @@ final class TodayStore {
     }
 
     private(set) var phase: Phase = .loading
-    private(set) var meals: [Meal] = [] { didSet { cache?.save(meals, "meals") } }
-    private(set) var workouts: [Workout] = [] { didSet { cache?.save(workouts, "workouts") } }
+    private(set) var meals: [Meal] = [] { didSet { cache?.save(meals, "meals"); revision += 1 } }
+    private(set) var workouts: [Workout] = [] { didSet { cache?.save(workouts, "workouts"); revision += 1 } }
     /// Newest first.
-    private(set) var checkIns: [CheckIn] = [] { didSet { cache?.save(checkIns, "checkIns") } }
+    private(set) var checkIns: [CheckIn] = [] { didSet { cache?.save(checkIns, "checkIns"); revision += 1 } }
     /// Newest first.
     private(set) var weighIns: [WeighIn] = [] { didSet { cache?.save(weighIns, "weighIns") } }
     /// The weekly check-in; nil until it has loaded once.
@@ -58,8 +58,53 @@ final class TodayStore {
         }
     }
 
+    /// Bumped whenever the logs change, so what's worked out from them is redone only then.
+    @ObservationIgnored private var revision = 0
+    @ObservationIgnored private var summaryCache: (revision: Int, goals: User.Goals, minute: Int, value: DaySummary)?
+    @ObservationIgnored private var foodsCache: (revision: Int, day: DayKey, usual: [Meal], recent: [Meal])?
+
+    /// Today worked out from the logs. Several views ask on every redraw, so it's kept until the
+    /// logs, the goals or the minute change.
     func summary(goals: User.Goals) -> DaySummary {
-        DaySummary(meals: meals, workouts: workouts, checkIns: checkIns, goals: goals, now: clock())
+        _ = (meals, workouts, checkIns)  // Still observed, so views redraw when they change.
+        let now = clock(), minute = Int(now.timeIntervalSince1970 / 60)
+        if let cached = summaryCache, cached.revision == revision, cached.goals == goals, cached.minute == minute {
+            return cached.value
+        }
+        let value = DaySummary(meals: meals, workouts: workouts, checkIns: checkIns, goals: goals, now: now)
+        summaryCache = (revision, goals, minute, value)
+        return value
+    }
+
+    @ObservationIgnored private var dayCache: (revision: Int, byDay: [DayKey: [Meal]])?
+
+    /// Meals by the day they're on, kept until the logs change.
+    private var mealsByDay: [DayKey: [Meal]] {
+        _ = meals
+        if let cached = dayCache, cached.revision == revision { return cached.byDay }
+        let byDay = Dictionary(grouping: meals) { DayKey($0.date) }
+        dayCache = (revision, byDay)
+        return byDay
+    }
+
+    /// One day's meals.
+    func meals(on day: DayKey) -> [Meal] { mealsByDay[day] ?? [] }
+    /// Every day with food logged.
+    var loggedDays: Set<DayKey> { Set(mealsByDay.keys) }
+
+    /// The foods eaten most often, for the meal form.
+    var usualFoods: [Meal] { foods().usual }
+    /// The last different foods logged up to today, for the meal form.
+    var recentFoods: [Meal] { foods().recent }
+
+    private func foods() -> (usual: [Meal], recent: [Meal]) {
+        _ = meals
+        let day = DayKey(clock())
+        if let cached = foodsCache, cached.revision == revision, cached.day == day { return (cached.usual, cached.recent) }
+        let usual = UsualFoods.from(meals)
+        let recent = UsualFoods.recent(meals.filter { DayKey($0.date) <= day })
+        foodsCache = (revision, day, usual, recent)
+        return (usual, recent)
     }
 
     /// Today as a day key, for new check-ins.

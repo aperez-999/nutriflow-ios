@@ -25,12 +25,12 @@ struct FuelView: View {
         let day = selectedDay ?? today
         // Only today has a verdict; other days measure against the everyday targets.
         let targets = FuelTargets.on(day, today: today, goals: user.goals, level: summary.readiness.level)
-        let fuel = FuelDay(meals: store.meals, day: day)
+        let fuel = FuelDay(meals: store.meals(on: day), day: day)
 
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.section) {
-                    DayStrip(selected: day, today: today, loggedDays: Set(store.meals.map { DayKey($0.date) })) { picked in
+                    DayStrip(selected: day, today: today, loggedDays: store.loggedDays) { picked in
                         withAnimation(.nfBase) { selectedDay = picked }
                     }
 
@@ -136,7 +136,7 @@ struct FuelView: View {
 
     /// Every meal of the day in one group: a line each with its calories, open for the food.
     private func meals(_ fuel: FuelDay, today: DayKey) -> some View {
-        let dayBefore = FuelDay(meals: store.meals, day: fuel.day.adding(days: -1))
+        let dayBefore = FuelDay(meals: store.meals(on: fuel.day.adding(days: -1)), day: fuel.day.adding(days: -1))
         let groups = Array(fuel.byKind.enumerated())
         return VStack(alignment: .leading, spacing: Space.group) {
             ForEach(groups, id: \.offset) { _, group in
@@ -245,6 +245,7 @@ private struct DayStrip: View {
 
     @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
     @Environment(\.themeAccent) private var accent
+    @State private var showsCalendar = false
 
     /// The selected day's week, from the day weeks start on in Settings.
     private var week: [DayKey] {
@@ -258,10 +259,23 @@ private struct DayStrip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 4) {
-                Text(label)
-                    .nfFont(.headline)
-                    .foregroundStyle(.ink)
-                    .contentTransition(.opacity)
+                // The date opens a month, to jump further than a week.
+                Button { showsCalendar = true } label: {
+                    HStack(spacing: 6) {
+                        Text(label)
+                            .nfFont(.headline)
+                            .foregroundStyle(.ink)
+                            .contentTransition(.opacity)
+                        Image(systemName: "calendar")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(accent ?? .inkMuted)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens a calendar")
+                .accessibilityIdentifier("openCalendar")
                 Spacer()
                 if selected != today {
                     Button("Today") { onSelect(today) }
@@ -284,6 +298,9 @@ private struct DayStrip: View {
             }
         }
         .animation(.nfBase, value: selected)
+        .sheet(isPresented: $showsCalendar) {
+            MonthCalendarSheet(selected: selected, today: today, loggedDays: loggedDays, maxDay: maxDay, onSelect: onSelect)
+        }
     }
 
     private var label: String {
@@ -560,7 +577,7 @@ private struct MealGroup: View {
 
     private func sameButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label("Same as yesterday · \(Int(dayBeforeCalories.rounded()).formatted()) kcal", systemImage: "arrow.uturn.forward")
+            Label("Same as yesterday, \(Int(dayBeforeCalories.rounded()).formatted()) kcal", systemImage: "arrow.uturn.forward")
                 .nfFont(.caption)
                 .foregroundStyle(Flow.fuel.text)
                 .lineLimit(1)

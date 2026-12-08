@@ -15,14 +15,12 @@ struct TodayView: View {
 
     @State private var sheet: Sheet?
     @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
-    @State private var editingMeal: Meal?
     @State private var editingWorkout: Workout?
     @State private var tourStop: TourStop?
     @AppStorage private var welcomed: Bool
     @AppStorage private var toured: Bool
     @State private var foodEntry: FoodEntry?
     @State private var errorMessage: String?
-    @State private var showsAllLogged = false
     @AppStorage(TodayCalories.storageKey) private var caloriesShown = TodayCalories.eaten
 
     /// The tour of Today went to the end (not skipped): the tour of the tabs follows.
@@ -80,9 +78,6 @@ struct TodayView: View {
             }
             .sheet(item: $editingWorkout) { workout in
                 EditWorkoutSheet(workout: workout, kg: store.latestKg ?? user.body.weightKg) { try await store.update(workout, with: $0); Toaster.shared.show("Workout updated") }
-            }
-            .sheet(item: $editingMeal) { meal in
-                EditMealSheet(meal: meal) { try await store.update(meal, with: $0); Toaster.shared.show("Food updated") }
             }
             .sheet(item: $sheet) { sheet in
                 sheetView(sheet, summary: summary)
@@ -175,7 +170,7 @@ struct TodayView: View {
                 if !user.savedMeals.isEmpty {
                     Menu("Saved meals", systemImage: "bookmark") {
                         ForEach(user.savedMeals) { saved in
-                            Button("\(saved.name) · \(Int(saved.total.calories.rounded())) kcal") { logSaved(saved) }
+                            Button("\(saved.name), \(Int(saved.total.calories.rounded())) kcal") { logSaved(saved) }
                         }
                     }
                 }
@@ -235,7 +230,7 @@ struct TodayView: View {
             }
             RowDivider()
             FlowRow(flow: .recover,
-                    value: summary.checkIn.map { "\($0.sleepHours.fieldText) h · \($0.waterCups)/\(waterGoal) cups" }
+                    value: summary.checkIn.map { "\($0.sleepHours.fieldText) h, \($0.waterCups)/\(waterGoal) cups" }
                         ?? (store.waterToday > 0 ? "\(store.waterToday)/\(waterGoal) cups" : "Not checked in"),
                     fraction: Double(store.waterToday) / Double(max(waterGoal, 1)),
                     advice: summary.plan.recover,
@@ -249,12 +244,13 @@ struct TodayView: View {
         }
     }
 
-    /// What's been logged today, newest first: two, and the rest on request.
+    /// Today at a glance: the calories left, then each meal with a check once it has food,
+    /// and the workout. A tap adds to that meal, or opens the workout. Edits live on Fuel
+    /// and Library.
     private func log(_ summary: DaySummary) -> some View {
-        let entries = (summary.meals.map(LogEntry.meal) + summary.workouts.map(LogEntry.workout))
-            .sorted { $0.date > $1.date }
-        let shown = showsAllLogged ? entries : Array(entries.prefix(2))
-        return SettingsSection(title: "Logged today") {
+        let target = FuelTargets.today(goals: user.goals, level: summary.readiness.level).calories
+        let left = Double(target) - summary.calories
+        return SettingsSection(title: "Today so far") {
             if store.pendingCount > 0 {
                 Label(store.pendingCount == 1 ? "1 waiting to send. It goes when you’re back online."
                       : "\(store.pendingCount) waiting to send. They go when you’re back online.",
@@ -265,55 +261,63 @@ struct TodayView: View {
                     .transition(.opacity)
                     .accessibilityIdentifier("pendingNote")
             }
-            if entries.isEmpty {
-                Text("Nothing logged yet today.")
-                    .nfFont(.body)
+            HStack(alignment: .firstTextBaseline) {
+                Text(left >= 0 ? "\(Int(left.rounded()).formatted()) kcal left" : "\(Int((-left).rounded()).formatted()) kcal over")
+                    .nfFont(.headline)
+                    .foregroundStyle(left >= 0 ? Color.ink : Flow.fuel.text)
+                    .contentTransition(.numericText())
+                Spacer()
+                Text("\(Int(summary.calories.rounded()).formatted()) of \(target.formatted()) eaten")
+                    .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
-                    .padding(.vertical, 16)
             }
-            ForEach(shown) { entry in
-                if entry.id != shown.first?.id { RowDivider() }
-                row(entry)
-                    .padding(.vertical, 6)
-                    .transition(.nfArrive)
-            }
-            if entries.count > 2 {
+            .padding(.vertical, 14)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("caloriesLeft")
+            ForEach(Meal.Kind.allCases, id: \.self) { kind in
+                let foods = summary.meals.filter { $0.mealType == kind }
                 RowDivider()
-                Button(showsAllLogged ? "Show less" : "Show all \(entries.count)") {
-                    withAnimation(.nfExpand) { showsAllLogged.toggle() }
+                doneRow(kind.rawValue, done: !foods.isEmpty, flow: .fuel,
+                        detail: foods.isEmpty ? "Add" : "\(Int(foods.reduce(0) { $0 + $1.calories }.rounded()).formatted()) kcal") {
+                    foodEntry = .form(kind)
                 }
-                .nfFont(.label)
-                .foregroundStyle(.ink)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .accessibilityIdentifier("showAllLogged")
+                .accessibilityIdentifier("todayMeal-\(kind.rawValue)")
             }
+            RowDivider()
+            let latest = summary.workouts.max { $0.date < $1.date }
+            doneRow("Workout", done: latest != nil, flow: .train,
+                    detail: latest.map { "\($0.title), \(Int($0.duration)) min" } ?? "Log") {
+                if let latest { editingWorkout = latest } else { sheet = .workout }
+            }
+            .accessibilityIdentifier("todayWorkout")
         }
         .animation(.nfBase, value: summary.meals)
         .animation(.nfBase, value: summary.workouts)
     }
 
-    @ViewBuilder
-    private func row(_ entry: LogEntry) -> some View {
-        switch entry {
-        case .workout(let workout):
-            LogRow(
-                flow: .train,
-                title: workout.title,
-                detail: [workout.activity ?? workout.type.rawValue, workout.pace(),
-                         workout.isFromHealth ? "Apple Health" : nil]
-                    .compactMap { $0 }.joined(separator: " · "),
-                figure: "\(Int(workout.duration)) min",
-                extra: .init(title: "Edit", systemImage: "pencil") { editingWorkout = workout }
-            ) { delete { try await store.delete(workout) } }
-        case .meal(let meal):
-            LogRow(
-                flow: .fuel,
-                title: meal.foodName,
-                detail: meal.mealType.rawValue,
-                figure: "\(Int(meal.calories.rounded())) kcal",
-                extra: .init(title: "Edit", systemImage: "pencil") { editingMeal = meal }
-            ) { delete { try await store.delete(meal) } }
+    /// A check (or an empty ring), what it is, and what's in it.
+    private func doneRow(_ title: String, done: Bool, flow: Flow, detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(done ? flow.text : Color.inkMuted.opacity(0.5))
+                    .contentTransition(.symbolEffect(.replace))
+                Text(title)
+                    .nfFont(.body)
+                    .foregroundStyle(.ink)
+                Spacer(minLength: 8)
+                Text(detail)
+                    .nfFont(done ? .label : .caption)
+                    .foregroundStyle(done ? Color.ink : Color.inkMuted)
+                    .lineLimit(1)
+                    .monospacedDigit()
+            }
+            .frame(minHeight: 48)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityValue(done ? "Done" : "Not yet")
     }
 
     /// An underlined text action inside an open row.
@@ -405,7 +409,7 @@ struct TodayView: View {
     private func recoverFacts(_ checkIn: CheckIn) -> String {
         let sore = checkIn.soreAreas.map { $0.isEmpty ? "nothing sore" : "sore " + $0.map(\.rawValue).joined(separator: ", ") }
         return ["Slept \(checkIn.sleepHours.fieldText) h", "energy \(EnergyChoice(rating: checkIn.energy).spoken)", sore]
-            .compactMap { $0 }.joined(separator: " · ")
+            .compactMap { $0 }.joined(separator: ", ")
     }
 
 
@@ -432,26 +436,6 @@ enum Greeting {
         case 5..<12: "Good morning"
         case 12..<18: "Good afternoon"
         default: "Good evening"
-        }
-    }
-}
-
-/// A meal or a workout in Today's log, newest first across both.
-private enum LogEntry: Identifiable {
-    case meal(Meal)
-    case workout(Workout)
-
-    var id: String {
-        switch self {
-        case .meal(let meal): "meal-\(meal.id)"
-        case .workout(let workout): "workout-\(workout.id)"
-        }
-    }
-
-    var date: Date {
-        switch self {
-        case .meal(let meal): meal.date
-        case .workout(let workout): workout.date
         }
     }
 }

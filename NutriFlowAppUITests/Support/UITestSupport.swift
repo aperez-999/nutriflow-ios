@@ -101,13 +101,14 @@ extension XCUIApplication {
     }
 
     /// The same, in a meal form that is already open.
-    @MainActor func quickAddInOpenForm(_ name: String, calories: String, protein: String) {
+    /// `staysOpen` is false where the form closes once it has the food (adding to a saved meal).
+    @MainActor func quickAddInOpenForm(_ name: String, calories: String, protein: String, staysOpen: Bool = true) {
         type(name + "\n", into: textFields["search"])
         buttons["quickAdd"].tap()
         type(calories, into: textFields["calories"])
         type(protein, into: textFields["protein"])
         buttons["saveMeal"].tap()
-        finishLogging()
+        if staysOpen { finishLogging() }
     }
 
     /// After logging, the meal sheet stays open for the next food: wait for the save, then Done.

@@ -17,7 +17,7 @@ struct SavedMealTests {
         #expect(meal.fiber == 8)
         #expect(meal.sugar == nil, "Unknown stays unknown")
         #expect(meal.notes == "Overnight oats, Banana")
-        #expect(breakfast.summary == "2 foods · 525 kcal")
+        #expect(breakfast.summary == "2 foods, 525 kcal")
     }
 
     @Test func theAccountCarriesItsSavedMealsAndOlderOnesHaveNone() throws {

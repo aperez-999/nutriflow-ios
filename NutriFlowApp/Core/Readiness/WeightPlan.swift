@@ -83,7 +83,7 @@ struct WeightPlan: Equatable {
                       "Keep protein high and keep lifting."]
         case (.gain, .tooFast):
             headline = "Gaining fast, \(pace)."
-            advice = ["Eat about \(Int(gap * Self.kcalPerKg / 7 / 50) * 50) kcal less a day; past this pace most of it is fat."]
+            advice = ["Eat about \(Int(gap * Self.kcalPerKg / 7 / 50) * 50) kcal less a day. Past this pace, most of it is fat."]
         case (.lose, _):
             headline = change > 0.1 ? "Going up, \(pace)." : "Not losing yet."
             advice = ["Eat about \(suggestion.formatted()) kcal a day\(fix >= 100 ? " (\(Int(fix).formatted()) less than now)" : "").",

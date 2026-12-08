@@ -21,7 +21,7 @@ final class PreferencesUITests: XCTestCase {
         app.buttons["saveCheckIn"].tap()
         XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
         app.quickAdd("Greek yogurt bowl", calories: "380", protein: "28")
-        XCTAssertTrue(app.staticTexts["Greek yogurt bowl"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "380 of").waitForExistence(timeout: 10), "Logged, on Today's summary")
         attach(app, "Today")
         app.buttons["plan-Fuel"].tap()
         attach(app, "Today, Fuel open")
@@ -60,7 +60,7 @@ final class PreferencesUITests: XCTestCase {
         app.scrollToTop()
         app.buttons["Dark"].tap()
         app.tabBars.buttons["Today"].tap()
-        XCTAssertTrue(app.staticTexts["Greek yogurt bowl"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "380 of").waitForExistence(timeout: 5))
         attach(app, "Today, smaller text, dark")
 
         // They stay after a relaunch (the session does too).

@@ -163,7 +163,7 @@ private struct VerdictPage: View {
 private struct FuelPage: View {
     var body: some View {
         PageLayout(title: "Food that follows the day.",
-                   detail: "Push days get more carbs to train on, recovery days fewer. Protein stays the same, because recovery needs it either way.") {
+                   detail: "More carbs on push days, fewer on recovery days. Protein stays the same.") {
             VStack(spacing: 12) {
                 carbs(.high, "Push day", 240)
                 carbs(.moderate, "Steady day", 200)
@@ -265,7 +265,7 @@ private struct RemindersPage: View {
                     }
                     .buttonStyle(OutlineButtonStyle())
                     .disabled(healthOn)
-                    Text("Sleep and heart rate fill in your check-in; watch workouts log themselves.")
+                    Text("Sleep and heart rate fill in your check-in, and watch workouts log themselves.")
                         .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }

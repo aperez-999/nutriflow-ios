@@ -40,6 +40,14 @@ final class TabsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Rice bowl"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "30 / 200 g").exists)
 
+        // The date opens a month to jump around in.
+        app.buttons["openCalendar"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["monthCalendar"].waitForExistence(timeout: 5))
+        app.buttons["Month before"].tap()
+        XCTAssertTrue(app.buttons["calendarToday"].waitForExistence(timeout: 5), "Another month offers the way back")
+        app.buttons["calendarToday"].tap()
+        XCTAssertFalse(app.buttons["jumpToToday"].exists, "Back on today")
+
         // The summary swipes between rings and goal − food = remaining (once the toast over it goes).
         _ = app.descendants(matching: .any)["toast"].waitForNonExistence(timeout: 6)
         app.buttons["summaryPage-1"].tap()
@@ -79,9 +87,11 @@ final class TabsUITests: XCTestCase {
         let session = String(logButton.label.dropFirst("Log ".count))
         logButton.tap()
         XCTAssertTrue(app.staticTexts["Logged"].waitForExistence(timeout: 15))
+        // The card says what it became, and links to it.
+        XCTAssertTrue(app.text(containing: "Logged today").waitForExistence(timeout: 5))
 
-        // The session is in Today's log.
-        app.tabBars.buttons["Today"].tap()
-        XCTAssertTrue(app.staticTexts[session].waitForExistence(timeout: 10))
+        // "See on Today" goes there, and the session is today's workout.
+        app.buttons["openLogged"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS %@", session)).firstMatch.waitForExistence(timeout: 10))
     }
 }

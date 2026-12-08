@@ -98,24 +98,24 @@ struct FuelAdviceTests {
 
     @Test func anEmptyDaySplitsTheTargetsOverTheMealsLeft() {
         #expect(FuelAdvice.next(eaten: .zero, targets: targets, level: .moderate, hour: 8)
-                == "Breakfast · 55 g protein · 85 g carbs · 25 g fat")
+                == "Breakfast, 55 g protein, 85 g carbs, 25 g fat")
     }
 
     @Test func theMostLackingComesFirst() {
         let eaten = Nutrition(calories: 900, protein: 40, carbs: 100, fats: 30)
         #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .moderate, hour: 13)
-                == "Lunch · 60 g protein · 75 g carbs · 20 g fat")
+                == "Lunch, 60 g protein, 75 g carbs, 20 g fat")
     }
 
     @Test func whatIsNearlyDoneIsLeftOut() {
         let eaten = Nutrition(calories: 1500, protein: 150, carbs: 120, fats: 50)
-        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 18) == "Dinner · 130 g carbs · 20 g fat")
-        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 22) == "Before bed · 130 g carbs · 20 g fat")
+        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 18) == "Dinner, 130 g carbs, 20 g fat")
+        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 22) == "Before bed, 130 g carbs, 20 g fat")
     }
 
     @Test func overAndOnTarget() {
         #expect(FuelAdvice.next(eaten: Nutrition(calories: 2500, protein: 170, carbs: 300, fats: 80), targets: targets, level: .moderate, hour: 20)
-                == "Over by 300 kcal · keep it light")
+                == "Over by 300 kcal, keep it light")
         #expect(FuelAdvice.next(eaten: Nutrition(calories: 2150, protein: 158, carbs: 245, fats: 69), targets: targets, level: .moderate, hour: 20)
                 == "On target for today")
     }

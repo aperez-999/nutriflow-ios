@@ -87,7 +87,8 @@ struct Meal: Codable, Identifiable, Equatable {
             let name = unit.name.replacing(/\s*\(.*\)\s*$/, with: "")
             picked = portion.quantity == 1 && !name.isEmpty ? name : picked
         }
-        return [picked, weight].compactMap { $0 }.joined(separator: " · ")
+        // "1 bottle (340 ml)": what was picked, and what it weighs.
+        return weight.map { "\(picked) (\($0))" } ?? picked
     }
 
     /// "130 g", "340 ml", or "4.6 oz" in US units; nil without a weight.
@@ -111,7 +112,7 @@ struct Meal: Codable, Identifiable, Equatable {
         let parts = [(protein, "protein"), (carbs, "carbs"), (fats, "fat")]
             .filter { $0.0.rounded() > 0 }
             .map { "\($0.0.rounded().fieldText)\u{00A0}g \($0.1)" }
-        return parts.isEmpty ? "No macros logged" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "No macros logged" : parts.joined(separator: ", ")
     }
 }
 
@@ -278,12 +279,12 @@ struct Workout: Codable, Identifiable, Equatable {
         guard let speedKmh, speedKmh > 0 else { return intensity?.effort }
         let speed = us ? "\((((speedKmh / 1.609344) * 10).rounded() / 10).fieldText) mph" : "\(speedKmh.fieldText) km/h"
         guard let inclinePercent, inclinePercent > 0 else { return speed }
-        return "\(speed) · \(inclinePercent.fieldText)%"
+        return "\(speed), \(inclinePercent.fieldText)%"
     }
 
     /// "45 min · Hard", or "30 min · 5.5 km/h · 12%".
     func detail(us: Bool = UnitSystem.current == .us) -> String {
-        (["\(Int(duration.rounded())) min"] + [pace(us: us)].compactMap { $0 }).joined(separator: " · ")
+        (["\(Int(duration.rounded())) min"] + [pace(us: us)].compactMap { $0 }).joined(separator: ", ")
     }
 
     /// The name to show: the exercise, or the kind of session when it has none.

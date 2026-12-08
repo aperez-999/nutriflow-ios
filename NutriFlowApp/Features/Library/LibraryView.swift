@@ -160,7 +160,7 @@ private struct UpNextCard: View {
                     .nfFont(.title)
                     .foregroundStyle(.ink)
                     .multilineTextAlignment(.leading)
-                Text("\(session.minutes) min · \(session.intensity.rawValue) · \(plan.title)")
+                Text("\(session.minutes) min, \(session.intensity.rawValue), \(plan.title)")
                     .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                     .lineLimit(2)
@@ -313,7 +313,7 @@ private struct TrainingHistory: View {
                     .nfFont(.label)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
-                Text("\(workout.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())) · \(workout.detail()) · \(Int(workout.caloriesBurned)) kcal")
+                Text("\(workout.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())), \(workout.detail()), \(Int(workout.caloriesBurned)) kcal")
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
@@ -349,7 +349,7 @@ private struct PlanRow: View {
                         .foregroundStyle(.ink)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
-                    Text("\(plan.completedCount) of \(plan.items.count) logged · \(plan.generatedAt.formatted(.dateTime.month(.abbreviated).day()))")
+                    Text("\(plan.completedCount) of \(plan.items.count) logged, \(plan.generatedAt.formatted(.dateTime.month(.abbreviated).day()))")
                         .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
@@ -386,7 +386,7 @@ private struct ThisWeek: View {
                     .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                 Spacer()
-                Text(week.isEmpty ? "Nothing yet" : "\(week.count) \(week.count == 1 ? "session" : "sessions") · \(Self.time(minutes))")
+                Text(week.isEmpty ? "Nothing yet" : "\(week.count) \(week.count == 1 ? "session" : "sessions"), \(Self.time(minutes))")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
                     .monospacedDigit()
@@ -406,7 +406,7 @@ private struct ThisWeek: View {
             }
             .accessibilityHidden(true)
             if !names.isEmpty {
-                Text(names.joined(separator: " · "))
+                Text(names.joined(separator: ", "))
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .lineLimit(2)

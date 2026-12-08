@@ -123,10 +123,10 @@ struct WeekCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(recap.count(.high)) push · \(recap.count(.moderate)) steady · \(recap.count(.low)) recovery")
+                Text("\(recap.count(.high)) push, \(recap.count(.moderate)) steady, \(recap.count(.low)) recovery")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
-                Text("\(recap.workouts) \(recap.workouts == 1 ? "workout" : "workouts") · \(recap.streak)-day streak · fuel that follows the day")
+                Text("\(recap.workouts) \(recap.workouts == 1 ? "workout" : "workouts"), \(recap.streak) day streak")
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }

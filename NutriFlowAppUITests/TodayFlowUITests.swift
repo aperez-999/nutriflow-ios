@@ -18,7 +18,7 @@ final class TodayFlowUITests: XCTestCase {
 
         // Nothing logged: the logs alone say recovery, and checking in is the next step.
         XCTAssertTrue(app.staticTexts["Recovery day."].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Nothing logged yet today."].exists)
+        XCTAssertEqual(app.buttons["todayWorkout"].value as? String, "Not yet")
 
         // Check in: sore legs and 30 minutes make today's plan, shown before saving.
         app.buttons["Check in"].tap()
@@ -56,7 +56,9 @@ final class TodayFlowUITests: XCTestCase {
         app.type("22", into: app.textFields["protein"])
         app.buttons["saveMeal"].tap()
         app.finishLogging()
-        XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10))
+        // Today sums it up: what's left, and the meal ticked.
+        XCTAssertTrue(app.text(containing: "450 of").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'todayMeal-' AND value == 'Done'")).firstMatch.exists)
         app.scrollTo(app.buttons["plan-Fuel"]).tap()
         XCTAssertTrue(app.text(containing: "22 of 150 g protein").waitForExistence(timeout: 5))
         app.buttons["plan-Fuel"].tap()
@@ -72,13 +74,8 @@ final class TodayFlowUITests: XCTestCase {
         app.buttons["30 minutes"].tap()
         attach(app, "Log a run")
         app.buttons["saveWorkout"].tap()
-        XCTAssertTrue(app.staticTexts["Morning run"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["30 min"].exists)
-
-        // Delete the meal from its menu.
-        app.buttons["More for Overnight oats"].tap()
-        app.buttons["Delete"].tap()
-        XCTAssertTrue(app.staticTexts["Overnight oats"].waitForNonExistence(timeout: 10))
+        let workout = app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Morning run, 30 min'")).firstMatch
+        XCTAssertTrue(workout.waitForExistence(timeout: 10))
 
         // Raise the training goal by one session, from the open Train line.
         app.scrollTo(app.buttons["plan-Train"]).tap()
@@ -91,8 +88,8 @@ final class TodayFlowUITests: XCTestCase {
         app.launchArguments = []
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["Morning run"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "7 h ·").exists, "The check-in is still there")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Morning run'")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "7 h").exists, "The check-in is still there")
         XCTAssertTrue(app.text(containing: "/ 6 sessions").exists)
     }
 }

@@ -110,9 +110,9 @@ struct DiaryAmountTests {
         defer { UserDefaults.standard.removeObject(forKey: UnitSystem.storageKey) }
         #expect(meal(grams: 130, portion: Portion(unit: .gram, quantity: 130)).amountText == "130 g")
         let bottle = PortionUnit(kind: .serving, name: "1 bottle (340 ml)", size: 340)
-        #expect(meal(grams: 340, unit: "ml", portion: Portion(unit: bottle, quantity: 1)).amountText == "1 bottle · 340 ml")
+        #expect(meal(grams: 340, unit: "ml", portion: Portion(unit: bottle, quantity: 1)).amountText == "1 bottle (340 ml)")
         let cup = PortionUnit(kind: .measure, name: "cup, cooked", size: 158)
-        #expect(meal(grams: 237, portion: Portion(unit: cup, quantity: 1.5)).amountText == "1.5 cups, cooked · 237 g")
+        #expect(meal(grams: 237, portion: Portion(unit: cup, quantity: 1.5)).amountText == "1.5 cups, cooked (237 g)")
         let unweighed = PortionUnit(kind: .serving, name: "1 bar", size: nil)
         #expect(meal(grams: nil, portion: Portion(unit: unweighed, quantity: 2)).amountText == "2 servings")
         #expect(meal(grams: 90).amountText == "90 g")

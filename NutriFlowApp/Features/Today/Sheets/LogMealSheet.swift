@@ -352,7 +352,7 @@ struct LogMealSheet: View {
         case .usual: "One of your usual foods"
         case .described: "Estimate"
         case .typed: nil
-        case .saved(let meal): "Saved meal · \(meal.items.count) \(meal.items.count == 1 ? "food" : "foods")"
+        case .saved(let meal): "Saved meal, \(meal.items.count) \(meal.items.count == 1 ? "food" : "foods")"
         }
     }
 
@@ -573,7 +573,7 @@ private struct UsualFoodsList: View {
             ForEach(foods) { meal in
                 if meal != foods.first { RowDivider() }
                 QuickRow(title: meal.foodName,
-                         detail: "\(Int(meal.calories.rounded())) kcal · \(meal.protein.fieldText) g protein",
+                         detail: "\(Int(meal.calories.rounded())) kcal, \(meal.protein.fieldText) g protein",
                          actionLabel: "\(actionLabel) \(meal.foodName) again",
                          onPick: { onPick(meal) }, onAction: { onLogAgain(meal) })
             }

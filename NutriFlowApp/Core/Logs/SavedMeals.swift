@@ -47,7 +47,7 @@ struct SavedMeal: Codable, Equatable, Identifiable {
 
     /// "3 foods · 540 kcal"
     var summary: String {
-        "\(items.count) \(items.count == 1 ? "food" : "foods") · \(Int(total.calories.rounded()).formatted()) kcal"
+        "\(items.count) \(items.count == 1 ? "food" : "foods"), \(Int(total.calories.rounded()).formatted()) kcal"
     }
 }
 
