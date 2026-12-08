@@ -41,7 +41,7 @@ private struct FoodLoggingModifier: ViewModifier {
                     initialKind: request.kind,
                     initialDay: request.day,
                     usualFoods: UsualFoods.from(store.meals),
-                    recentFoods: UsualFoods.recent(store.meals.filter { $0.date <= .now }),
+                    recentFoods: UsualFoods.recent(store.meals.filter { DayKey($0.date) <= DayKey(.now) }),
                     left: leftToday,
                     search: { try await session.api.searchFoods($0) },
                     estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },
@@ -62,7 +62,10 @@ private struct FoodLoggingModifier: ViewModifier {
                     },
                     onSave: { try await store.log($0); onSaved() },
                     onTypeInstead: { next = .form(nil, on: nil); entry = nil },
-                    onMealPhoto: { next = .photo; entry = nil }
+                    onMealPhoto: { next = .photo; entry = nil },
+                    readLabel: { jpeg, barcode in
+                        try await session.authorized { try await $0.readLabel(jpeg, barcode: barcode, token: $1) }
+                    }
                 )
             }
     }

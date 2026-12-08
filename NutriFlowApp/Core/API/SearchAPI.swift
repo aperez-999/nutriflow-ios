@@ -56,9 +56,10 @@ struct FoodResult: Decodable, Identifiable, Equatable {
 }
 
 /// A packaged food found by its barcode.
-struct BarcodeFood: Decodable, Equatable {
+struct BarcodeFood: Codable, Equatable {
     let barcode: String
-    let name: String
+    /// From a label photo it may be empty until the user names it.
+    var name: String
     let brand: String?
     /// "Open Food Facts" or "USDA".
     let source: String
@@ -67,6 +68,8 @@ struct BarcodeFood: Decodable, Equatable {
     let serving: FoodPortions.Serving?
 
     var displayName: String { name.titleCasedIfShouting }
+    /// Added by the user from a photo of its label.
+    var isFromLabel: Bool { source == "Nutrition label" }
     var displayBrand: String? { brand?.titleCasedIfShouting }
 
     /// What to call it in the log: the brand, unless the name already says it.
@@ -185,6 +188,17 @@ extension APIClient {
         } catch APIError.server(status: 404, _) {
             // A server from before photo estimates.
             throw APIError.server(status: 404, message: "Photo estimates aren’t available yet. Describe it works in the meantime.")
+        }
+    }
+
+    /// A photo of a Nutrition Facts label (a shrunk JPEG) read as a product, for a barcode the
+    /// databases don't know. The photo goes to the reading and isn't kept.
+    func readLabel(_ jpeg: Data, barcode: String, token: String) async throws -> BarcodeFood {
+        do {
+            return try await send("POST", "api/food/read-label",
+                                  body: ["photo": jpeg.base64EncodedString(), "barcode": barcode], token: token)
+        } catch APIError.server(status: 404, _) {
+            throw APIError.server(status: 404, message: "Reading labels isn’t available yet. Type the numbers instead.")
         }
     }
 

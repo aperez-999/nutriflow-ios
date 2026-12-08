@@ -28,6 +28,7 @@ final class FuelAndMeUITests: XCTestCase {
         app.buttons["quickAdd"].tap()
         app.type("700", into: app.textFields["calories"])
         app.buttons["saveMeal"].tap()
+        app.finishLogging()
         XCTAssertTrue(app.staticTexts["Pasta bake"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "food 700").exists, "The diary summary counts it")
 

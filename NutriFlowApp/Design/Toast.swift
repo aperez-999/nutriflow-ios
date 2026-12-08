@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Short confirmations at the top of the screen ("Food logged", "Workout updated"), which fade
-/// after a moment. Saving closes its sheet, so the toast shows on the screen underneath.
+/// after a moment. They show in a layer of their own above everything, sheets included, so a
+/// sheet that stays open (logging several foods) still shows them.
 @MainActor @Observable
 final class Toaster {
     static let shared = Toaster()
@@ -86,8 +87,52 @@ private struct ToastView: View {
 }
 
 extension View {
-    /// Shows toasts over this view (once, at the app's root).
+    /// Shows toasts above this view's window, sheets included (once, at the app's root).
     func toastHost() -> some View {
-        overlay(alignment: .top) { ToastOverlay() }
+        background { ToastWindowInstaller().frame(width: 0, height: 0).accessibilityHidden(true) }
+    }
+}
+
+/// The toast layer as the app's own settings draw it: its appearance, accent and text size.
+private struct ToastLayer: View {
+    @AppStorage(Appearance.storageKey) private var appearance = Appearance.system.rawValue
+    @Environment(\.colorScheme) private var system
+
+    var body: some View {
+        ToastOverlay()
+            .themeAccent()
+            .appTextSize()
+            .environment(\.colorScheme, Appearance(rawValue: appearance)?.colorScheme ?? system)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// A window above the app's for toasts. It takes no touches: they go to the app beneath.
+private final class PassthroughWindow: UIWindow {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let view = super.hitTest(point, with: event)
+        return view === rootViewController?.view ? nil : view
+    }
+}
+
+/// Puts the toast window on the app's scene, once.
+private struct ToastWindowInstaller: UIViewRepresentable {
+    func makeUIView(context: Context) -> InstallerView { InstallerView() }
+    func updateUIView(_ view: InstallerView, context: Context) {}
+
+    final class InstallerView: UIView {
+        private static var installed: [ObjectIdentifier: UIWindow] = [:]
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let scene = window?.windowScene, Self.installed[ObjectIdentifier(scene)] == nil else { return }
+            let toasts = PassthroughWindow(windowScene: scene)
+            toasts.windowLevel = .alert - 1
+            let host = UIHostingController(rootView: ToastLayer())
+            host.view.backgroundColor = .clear
+            toasts.rootViewController = host
+            toasts.isHidden = false
+            Self.installed[ObjectIdentifier(scene)] = toasts
+        }
     }
 }

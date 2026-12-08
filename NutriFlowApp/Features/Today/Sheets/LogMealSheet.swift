@@ -27,7 +27,8 @@ struct LogMealSheet: View {
     /// Where the food being logged came from; nil while still looking for one.
     private enum Source: Equatable {
         case food(FoodResult)
-        case usual
+        /// A food logged before, with the amount it was logged at.
+        case usual(Meal)
         case described
         case typed
         case saved(SavedMeal)
@@ -62,6 +63,8 @@ struct LogMealSheet: View {
     private var historyOptions: [History] { purpose == .log ? History.allCases : [.recent, .frequent] }
     @State private var isSaving = false
     @State private var errorMessage: String?
+    /// What's been logged since the sheet opened: it stays open for the next food.
+    @State private var logged: [String] = []
 
     /// Starts on `initialKind` (from a meal's "+"), or the meal that fits the time of day.
     init(purpose: Purpose = .log, savedMeals: [SavedMeal] = [],
@@ -111,6 +114,11 @@ struct LogMealSheet: View {
                     ErrorNote(message: errorMessage)
                 }
 
+                if source == nil && !logged.isEmpty {
+                    loggedSoFar
+                        .transition(.nfArrive)
+                }
+
                 if let source {
                     chosen(source)
                         .transition(.nfArrive)
@@ -132,12 +140,17 @@ struct LogMealSheet: View {
                 }
             }
         } action: {
+            if source == nil && !logged.isEmpty {
+                Button("Done") { dismiss() }
+                    .buttonStyle(InkButtonStyle())
+                    .accessibilityIdentifier("doneLogging")
+            } else {
             Button(action: save) {
                 if isSaving {
                     ProgressView().tint(.onInk)
                 } else if purpose == .addFood {
                     Text("Add to meal")
-                } else if case .food = source, !editingNumbers {
+                } else if pickerPortions != nil, !editingNumbers {
                     Text("Log \(portion.description)")
                 } else {
                     Text("Log meal")
@@ -146,6 +159,7 @@ struct LogMealSheet: View {
             .buttonStyle(InkButtonStyle())
             .accessibilityIdentifier("saveMeal")
             .disabled(!canSave)
+            }
         }
     }
 
@@ -153,6 +167,20 @@ struct LogMealSheet: View {
 
     /// While a search is typed, the other ways in step aside so the results have the room.
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// "Logged: Banana, Chicken breast", above the search for the next one.
+    private var loggedSoFar: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(Flow.fuel.text)
+            Text("Logged: \(logged.joined(separator: ", "))")
+                .nfFont(.label)
+                .foregroundStyle(.ink)
+                .lineLimit(2)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("loggedSoFar")
+    }
 
     private var finding: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -209,9 +237,8 @@ struct LogMealSheet: View {
                                     .padding(.horizontal, 4)
                             } else {
                                 UsualFoodsList(foods: foods, onPick: { meal in
-                                    choose(.usual, name: meal.foodName,
-                                           nutrition: Nutrition(calories: meal.calories, protein: meal.protein, carbs: meal.carbs,
-                                                                fats: meal.fats, fiber: meal.fiber ?? 0, sugar: meal.sugar ?? 0, sodium: meal.sodium ?? 0))
+                                    portion = meal.startingPortion
+                                    choose(.usual(meal), name: meal.foodName, nutrition: meal.nutrition)
                                 }, onLogAgain: logAgain, actionLabel: purpose == .log ? "Log" : "Add")
                             }
                         }
@@ -275,10 +302,10 @@ struct LogMealSheet: View {
                 }
             }
 
-            if case .food(let food) = source {
-                PortionPicker(portions: food.portions, portion: $portion,
+            if let portions = pickerPortions {
+                PortionPicker(portions: portions, portion: $portion,
                               left: DayKey(day) == DayKey(.now) ? left : nil)
-                    .onChange(of: portion) { fill(with: food.portions.nutrition(for: portion)) }
+                    .onChange(of: portion) { fill(with: portions.nutrition(for: portion)) }
             }
 
             if editingNumbers {
@@ -331,6 +358,16 @@ struct LogMealSheet: View {
 
     // MARK: Actions
 
+    /// How the chosen food is measured: a found food's portions, or a usual food's as it was
+    /// logged (when it was logged with an amount).
+    private var pickerPortions: FoodPortions? {
+        switch source {
+        case .food(let food): food.portions
+        case .usual(let meal): meal.loggedPortions
+        default: nil
+        }
+    }
+
     private func choose(_ source: Source, name: String, nutrition: Nutrition?) {
         describedGrams = nil
         foodName = name
@@ -376,7 +413,7 @@ struct LogMealSheet: View {
         )
         // Fiber, sugar and sodium come from the food's data, unless the numbers were typed.
         if source != .typed { meal.setExtras(from: extras) }
-        if case .food(let food) = source { meal.setAmount(portion, of: food.portions) }
+        if let portions = pickerPortions { meal.setAmount(portion, of: portions) }
         if source == .typed, let amount = typedAmount.number, amount > 0, let size = typedUnit.size {
             meal.grams = (amount * size * 10).rounded() / 10
             meal.unit = typedUnit == .millilitre || typedUnit == .fluidOunce || typedUnit == .cup ? "ml" : "g"
@@ -395,7 +432,14 @@ struct LogMealSheet: View {
         Task {
             do {
                 try await onSave(meal)
-                dismiss()
+                guard purpose == .log else { dismiss(); return }
+                // Logged: back to finding the next food, the meal and day kept.
+                withAnimation(.nfExpand) {
+                    logged.append(meal.foodName)
+                    query = ""
+                    startOver()
+                }
+                isSaving = false
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
                 isSaving = false

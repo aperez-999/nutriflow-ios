@@ -119,3 +119,25 @@ struct DiaryAmountTests {
         #expect(meal(grams: nil).amountText == "1 serving", "Logged before amounts were kept")
     }
 }
+
+struct LoggedAmountTests {
+    @Test func aWeighedFoodOpensAtItsWeightAndScalesFromIt() {
+        UserDefaults.standard.set(UnitSystem.metric.rawValue, forKey: UnitSystem.storageKey)
+        defer { UserDefaults.standard.removeObject(forKey: UnitSystem.storageKey) }
+        let rice = Meal(id: "r", date: .now, mealType: .lunch, foodName: "White rice", calories: 351, protein: 7.3,
+                        carbs: 76.1, fats: 0.8, grams: 270, unit: "g",
+                        portion: LoggedPortion(Portion(unit: .gram, quantity: 270)))
+        #expect(rice.startingPortion.description == "270 g")
+        let half = rice.loggedPortions.nutrition(for: Portion(unit: .gram, quantity: 135))
+        #expect(abs(half.calories - 175.5) < 0.5)
+        // Kept only its weight (logged before portions were kept): still opens in grams.
+        var older = rice
+        older.portion = nil
+        #expect(older.startingPortion.description == "270 g")
+        #expect(abs(older.loggedPortions.nutrition(for: Portion(unit: .gram, quantity: 540)).calories - 702) < 0.5)
+        // Nothing kept: one serving, and Edit asks for the amount.
+        older.grams = nil
+        #expect(!older.hasAmount)
+        #expect(older.amountText == "1 serving")
+    }
+}

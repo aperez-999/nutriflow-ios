@@ -356,7 +356,7 @@ private struct LineRow: View {
 }
 
 /// A large tap target for taking or choosing the meal photo.
-private struct PhotoTile: View {
+struct PhotoTile: View {
     let title: String
     let systemImage: String
 

@@ -36,10 +36,12 @@ final class TabsUITests: XCTestCase {
         app.type("600", into: app.textFields["calories"])
         app.type("30", into: app.textFields["protein"])
         app.buttons["saveMeal"].tap()
+        app.finishLogging()
         XCTAssertTrue(app.staticTexts["Rice bowl"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "30 / 200 g").exists)
 
-        // The summary swipes between rings and goal − food = remaining.
+        // The summary swipes between rings and goal − food = remaining (once the toast over it goes).
+        _ = app.descendants(matching: .any)["toast"].waitForNonExistence(timeout: 6)
         app.buttons["summaryPage-1"].tap()
         XCTAssertTrue(app.buttons["summaryPage-1"].isSelected)
 

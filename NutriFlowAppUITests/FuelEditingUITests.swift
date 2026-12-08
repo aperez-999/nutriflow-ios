@@ -33,17 +33,23 @@ final class FuelEditingUITests: XCTestCase {
         let numbers = app.descendants(matching: .any)["editFoodNumbers"]
         app.buttons["renameFood"].tap()
         app.clearAndType("Chicken wrap", into: app.textFields["editFoodName"])
-        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "1")
-        app.clearAndType("2", into: app.textFields["portionAmount"])
+        // No amount was entered, so it asks; "2 servings" doubles it.
+        app.buttons["loggedWeightUnit"].tap()
+        app.buttons["servings"].tap()
+        app.type("2", into: app.textFields["loggedWeight"])
+        app.buttons["useLoggedWeight"].tap()
+        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "2")
         XCTAssertTrue(numbers.label.contains("900"), numbers.label)
         attach(app, "Edit food")
         app.buttons["saveEditedFood"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["toast"].waitForExistence(timeout: 5), "A toast says it saved")
         XCTAssertTrue(app.text(containing: "Chicken wrap").waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "900 kcal").exists)
+        XCTAssertTrue(app.staticTexts["2 servings"].exists, "The diary says how much")
 
-        // No weight on it yet: give it one, then half that weight halves the numbers.
+        // Servings now, and no weight yet: give it one, then half that weight halves the numbers.
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chicken wrap'")).firstMatch.tap()
+        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "2")
         app.buttons["addFoodWeight"].tap()
         app.type("10", into: app.textFields["loggedWeight"])
         app.buttons["useLoggedWeight"].tap()

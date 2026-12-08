@@ -107,7 +107,7 @@ struct LibraryView: View {
     @ViewBuilder
     private var weekMuscles: some View {
         let weekAgo = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .now
-        let names = today.workouts.filter { $0.date >= weekAgo && $0.date <= .now }.compactMap(\.workoutName)
+        let names = today.workouts.filter { $0.date >= weekAgo && DayKey($0.date) <= DayKey(.now) }.compactMap(\.workoutName)
         if let library = store.exercises, case let load = library.muscleLoad(for: names), !load.levels.isEmpty {
             TargetMusclesPanel(title: "Muscles this week", detail: nil,
                                levels: load.levels, counts: load.exercises, countNoun: "session")
@@ -260,7 +260,7 @@ private struct TrainingHistory: View {
 
     var body: some View {
         let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -14, to: .now) ?? .now
-        let recent = workouts.filter { $0.date <= .now }.sorted { $0.date > $1.date }
+        let recent = workouts.filter { DayKey($0.date) <= DayKey(.now) }.sorted { $0.date > $1.date }
         let program = SplitProgram(days: recent.filter { $0.date >= twoWeeksAgo }.compactMap(SplitDay.init))
         let shown = Array(recent.prefix(showsAll ? 12 : 4))
         if !recent.isEmpty {

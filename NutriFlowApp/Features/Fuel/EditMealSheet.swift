@@ -22,6 +22,8 @@ struct EditMealSheet: View {
     @State private var carbs: String
     @State private var fats: String
     @State private var addingWeight = false
+    /// A food with no amount was given one in servings of what was logged.
+    @State private var countedServings = false
     @State private var loggedWeightText = ""
     @State private var loggedWeightUnit = FoodAmountUnit.starting(drink: false)
     @State private var isSaving = false
@@ -32,9 +34,8 @@ struct EditMealSheet: View {
         self.onSave = onSave
         _name = State(initialValue: meal.foodName)
         _kind = State(initialValue: meal.mealType)
-        let grams = (meal.grams ?? 0) > 0 ? meal.grams : nil
-        _baseGrams = State(initialValue: grams)
-        let start = meal.portion?.portion ?? Self.startingPortion(grams: grams, drink: meal.unit == "ml", system: .current)
+        _baseGrams = State(initialValue: meal.loggedGrams)
+        let start = meal.startingPortion
         _portion = State(initialValue: start)
         _startPortion = State(initialValue: start)
         _calories = State(initialValue: Self.text(meal.calories, decimals: false))
@@ -49,26 +50,12 @@ struct EditMealSheet: View {
         return [.millilitre, .fluidOunce, .cup].contains(loggedWeightUnit) ? "ml" : "g"
     }
 
-    /// The food as logged, measured the ways adding it was: the measure it was picked in, and
-    /// by weight when that's known.
+    /// Logged without any amount, and none given yet.
+    private var askingAmount: Bool { !meal.hasAmount && baseGrams == nil && !countedServings }
+
+    /// The food as logged, measured the ways adding it was.
     private var portions: FoodPortions {
-        let per100 = baseGrams.map { meal.nutrition.scaled(by: 100 / $0) }
-        let one = startPortion.quantity > 0 ? meal.nutrition.scaled(by: 1 / startPortion.quantity) : meal.nutrition
-        let picked = startPortion.unit
-        switch picked.kind {
-        case .serving:
-            return FoodPortions(unit: savedUnit, per100: per100,
-                                serving: .init(label: picked.name, amount: picked.size, nutrition: one))
-        case .measure where picked.size != nil && per100 != nil:
-            return FoodPortions(unit: savedUnit, per100: per100, serving: nil,
-                                measures: [.init(label: picked.name, grams: picked.size!)])
-        case .measure:
-            return FoodPortions(unit: savedUnit, per100: per100,
-                                serving: .init(label: picked.name, amount: picked.size, nutrition: one))
-        default:
-            // Picked by weight: weight and volume only.
-            return FoodPortions(unit: savedUnit, per100: per100, serving: nil)
-        }
+        meal.portions(grams: baseGrams, unit: savedUnit, from: startPortion)
     }
 
     /// The numbers for the amount picked; exactly as logged at the starting amount.
@@ -122,9 +109,14 @@ struct EditMealSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     header
                     VStack(alignment: .leading, spacing: 8) {
-                        PortionPicker(portions: portions, portion: $portion)
-                            .onChange(of: portion) { fill() }
-                        if baseGrams == nil && !addingWeight {
+                        if askingAmount {
+                            // Nothing says how much it was: ask, the way it's entered.
+                            loggedWeightField
+                        } else {
+                            PortionPicker(portions: portions, portion: $portion)
+                                .onChange(of: portion) { fill() }
+                        }
+                        if baseGrams == nil && !addingWeight && !askingAmount {
                             Button("Add its weight to change it in g, oz or ml") {
                                 withAnimation(.nfExpand) { addingWeight = true }
                             }
@@ -135,7 +127,7 @@ struct EditMealSheet: View {
                             .accessibilityIdentifier("addFoodWeight")
                         }
                     }
-                    if addingWeight && baseGrams == nil {
+                    if addingWeight && baseGrams == nil && !askingAmount {
                         loggedWeightField
                             .transition(.nfArrive)
                     }
@@ -214,11 +206,14 @@ struct EditMealSheet: View {
     /// sits beside the field so the keyboard never hides it.
     private var loggedWeightField: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            NumberField(label: "What you logged weighed", unit: loggedWeightUnit.rawValue,
+            NumberField(label: askingAmount ? "Amount" : "What you logged weighed", unit: loggedWeightUnit.rawValue,
                         text: $loggedWeightText, identifier: "loggedWeight")
             Menu {
                 Picker("Unit", selection: $loggedWeightUnit) {
-                    ForEach(FoodAmountUnit.measured) { Text($0.rawValue).tag($0) }
+                    // Servings only where nothing says how much it was: "I had two".
+                    ForEach(askingAmount ? [.serving] + FoodAmountUnit.measured : FoodAmountUnit.measured) {
+                        Text($0.rawValue).tag($0)
+                    }
                 }
             } label: {
                 Image(systemName: "chevron.up.chevron.down")
@@ -226,6 +221,7 @@ struct EditMealSheet: View {
                     .foregroundStyle(.ink)
                     .frame(width: 36, height: 48)
             }
+            .accessibilityIdentifier("loggedWeightUnit")
             .accessibilityLabel("Unit, \(loggedWeightUnit.rawValue)")
             Button("Use", action: useLoggedWeight)
                 .nfFont(.label)
@@ -240,7 +236,17 @@ struct EditMealSheet: View {
     }
 
     private func useLoggedWeight() {
-        guard let typed = loggedWeightText.number, typed > 0, let size = loggedWeightUnit.size else { return }
+        guard let typed = loggedWeightText.number, typed > 0 else { return }
+        // The amount is in: the keyboard goes, so Save is in reach.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        guard let size = loggedWeightUnit.size else {
+            // Servings of what was logged: the numbers follow.
+            withAnimation(.nfExpand) {
+                countedServings = true
+                portion = Portion(unit: startPortion.unit, quantity: typed)
+            }
+            return
+        }
         withAnimation(.nfExpand) {
             baseGrams = typed * size
             addingWeight = false
@@ -271,23 +277,6 @@ struct EditMealSheet: View {
             }
             isSaving = false
         }
-    }
-
-    /// For a food picked before amounts were kept: its weight in the user's first unit,
-    /// rounded to read well, or one serving of what was logged when its weight isn't known.
-    private static func startingPortion(grams: Double?, drink: Bool, system: UnitSystem) -> Portion {
-        guard let grams else {
-            return Portion(unit: PortionUnit(kind: .serving, name: "as logged", size: nil), quantity: 1)
-        }
-        let unit: PortionUnit = switch (system, drink) {
-        case (.us, false): .ounce
-        case (.us, true): .fluidOunce
-        case (.metric, false): .gram
-        case (.metric, true): .millilitre
-        }
-        let exact = grams / (unit.size ?? 1)
-        let rounded = unit.kind == .gram || unit.kind == .millilitre ? exact.rounded() : (exact * 10).rounded() / 10
-        return Portion(unit: unit, quantity: max(rounded, unit.range.lowerBound))
     }
 
     private static func portionUnit(for unit: FoodAmountUnit) -> PortionUnit {

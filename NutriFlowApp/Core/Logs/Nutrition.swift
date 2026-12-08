@@ -143,7 +143,7 @@ enum UnitSystem: String, CaseIterable, Identifiable {
 /// What is known about a food's size: nutrition per 100 g or ml, its label serving, and
 /// household measures ("1 cup, cooked = 158 g").
 struct FoodPortions: Equatable {
-    struct Serving: Decodable, Equatable {
+    struct Serving: Codable, Equatable {
         /// As the label says it, e.g. "1 container (150 g)".
         let label: String
         /// In `unit`, when known.

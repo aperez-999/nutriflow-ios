@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// Scan a barcode, see whether the food fits today, and log it. Where the camera can't scan
@@ -10,6 +11,8 @@ struct ScanView: View {
         case lookingUp(String)
         case found(BarcodeFood)
         case notFound(String)
+        /// A photo of the label being read, for this barcode.
+        case readingLabel(String)
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -23,6 +26,8 @@ struct ScanView: View {
     let onTypeInstead: () -> Void
     /// Closes the scanner and opens a photo estimate, for a plate rather than a package.
     let onMealPhoto: () -> Void
+    /// Reads a photo of a Nutrition Facts label, for a barcode the databases don't know.
+    let readLabel: (Data, String) async throws -> BarcodeFood
 
     @State private var stage = Stage.starting
     @State private var camera = BarcodeScanner.Availability.ready
@@ -31,6 +36,12 @@ struct ScanView: View {
     @State private var mealType = Meal.Kind.forHour(Calendar.current.component(.hour, from: .now))
     @State private var isSaving = false
     @State private var errorMessage: String?
+    /// The barcode last looked up, for a label photo of it.
+    @State private var code = ""
+    @State private var takingLabelPhoto = false
+    @State private var labelItem: PhotosPickerItem?
+    /// What a product read from its label is called; the user names it.
+    @State private var labelName = ""
 
     var body: some View {
         Group {
@@ -39,6 +50,8 @@ struct ScanView: View {
                 Color.black.ignoresSafeArea()
             case .scanning, .lookingUp:
                 cameraView
+            case .readingLabel:
+                readingView
             case .typing:
                 typingView
             case .found(let food):
@@ -195,13 +208,21 @@ struct ScanView: View {
     private func foundView(_ food: BarcodeFood) -> some View {
         let portions = food.portions
         let nutrition = portions.nutrition(for: portion)
+        let unnamed = food.isFromLabel && labelName.trimmingCharacters(in: .whitespaces).isEmpty
         return SheetScaffold(
-            title: food.displayName,
-            detail: [food.displayBrand, "from \(food.source)"].compactMap { $0 }.joined(separator: ", ")
+            title: food.isFromLabel ? "From the label" : food.displayName,
+            detail: food.isFromLabel ? "Check it against the package." : [food.displayBrand, "from \(food.source)"].compactMap { $0 }.joined(separator: ", ")
         ) {
             VStack(alignment: .leading, spacing: 20) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
+                }
+                if food.isFromLabel {
+                    FormField(label: "Name") {
+                        TextField("Name", text: $labelName, prompt: .placeholder("What it's called"))
+                            .textInputAutocapitalization(.words)
+                            .accessibilityIdentifier("labelFoodName")
+                    }
                 }
                 PortionPicker(portions: portions, portion: $portion, left: left)
                 if !portions.hasLabelServing {
@@ -229,35 +250,109 @@ struct ScanView: View {
                 if isSaving { ProgressView().tint(.onInk) } else { Text("Log \(portion.description)") }
             }
             .buttonStyle(InkButtonStyle())
-            .disabled(isSaving || nutrition.calories <= 0)
+            .disabled(isSaving || nutrition.calories <= 0 || unnamed)
             .accessibilityIdentifier("logScanned")
         }
     }
 
     // MARK: Not found
 
+    /// Not in the databases: add it from a photo of its label (remembered for this barcode),
+    /// type or describe it, or scan again.
     private func notFoundView(_ message: String) -> some View {
         SheetScaffold(title: "No match", detail: message) {
-            Button(camera == .ready ? "Scan again" : "Try another number") {
-                typedCode = ""
-                stage = camera == .ready ? .scanning : .typing
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Add it from a photo of its Nutrition Facts label. You name it, and the next scan finds it.")
+                    .nfFont(.body)
+                    .foregroundStyle(.inkMuted)
+                HStack(spacing: 12) {
+                    if CameraPicker.isAvailable {
+                        Button { takingLabelPhoto = true } label: { PhotoTile(title: "Photo of the label", systemImage: "camera") }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityIdentifier("labelPhoto")
+                    }
+                    PhotosPicker(selection: $labelItem, matching: .images) {
+                        PhotoTile(title: "Choose a photo", systemImage: "photo.on.rectangle")
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityIdentifier("chooseLabelPhoto")
+                }
+                Button(camera == .ready ? "Scan again" : "Try another number") {
+                    typedCode = ""
+                    stage = camera == .ready ? .scanning : .typing
+                }
+                .nfFont(.label)
+                .foregroundStyle(.ink)
+                .underline()
             }
-            .buttonStyle(OutlineButtonStyle())
         } action: {
-            Button("Type the numbers instead", action: onTypeInstead)
-                .buttonStyle(InkButtonStyle())
+            Button("Type or describe it", action: onTypeInstead)
+                .buttonStyle(OutlineButtonStyle())
+                .accessibilityIdentifier("typeInstead")
+        }
+        .fullScreenCover(isPresented: $takingLabelPhoto) {
+            CameraPicker { read(label: $0) }
+                .ignoresSafeArea()
+        }
+        .onChange(of: labelItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    read(label: image)
+                }
+                labelItem = nil
+            }
+        }
+    }
+
+    private var readingView: some View {
+        SheetScaffold(title: "Reading the label", detail: nil) {
+            HStack(spacing: 12) {
+                ProgressView()
+                Text("Copying the serving size and numbers…")
+                    .nfFont(.body)
+                    .foregroundStyle(.inkMuted)
+            }
+        } action: {
+            EmptyView()
         }
     }
 
     // MARK: Actions
 
     private func look(up code: String) {
+        self.code = code
+        // One the user added from its label is theirs: no need to ask the databases.
+        if let known = LabelFoods.food(for: code) {
+            show(known)
+            return
+        }
         stage = .lookingUp(code)
         Task {
             do {
-                let food = try await lookUp(code)
-                portion = food.portions.defaultPortion()
-                stage = .found(food)
+                show(try await lookUp(code))
+            } catch {
+                stage = .notFound((error as? APIError)?.message ?? APIError.genericMessage)
+            }
+        }
+    }
+
+    private func show(_ food: BarcodeFood) {
+        portion = food.portions.defaultPortion()
+        labelName = food.name
+        stage = .found(food)
+    }
+
+    private func read(label image: UIImage) {
+        guard let jpeg = MealPhoto.prepared(image) else {
+            stage = .notFound("That photo couldn’t be used. Try another one.")
+            return
+        }
+        let barcode = code
+        stage = .readingLabel(barcode)
+        Task {
+            do {
+                show(try await readLabel(jpeg, barcode))
             } catch {
                 stage = .notFound((error as? APIError)?.message ?? APIError.genericMessage)
             }
@@ -265,12 +360,17 @@ struct ScanView: View {
     }
 
     private func save(_ food: BarcodeFood, nutrition: Nutrition) {
+        var food = food
+        if food.isFromLabel {
+            food.name = labelName.trimmingCharacters(in: .whitespaces)
+            LabelFoods.remember(food)
+        }
         isSaving = true
         errorMessage = nil
         var meal = NewMeal(
             date: DayKey(.now).storedDate(),
             mealType: mealType,
-            foodName: food.logName,
+            foodName: food.isFromLabel ? food.name : food.logName,
             calories: nutrition.calories.rounded(),
             protein: (nutrition.protein * 10).rounded() / 10,
             carbs: (nutrition.carbs * 10).rounded() / 10,

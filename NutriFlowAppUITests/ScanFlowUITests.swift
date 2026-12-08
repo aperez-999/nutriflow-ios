@@ -35,6 +35,8 @@ final class ScanFlowUITests: XCTestCase {
         app.todayAction("Log meal")
         XCTAssertTrue(app.descendants(matching: .any)["foodHistory"].waitForExistence(timeout: 5))
         app.buttons["Log Pringles Original Potato Crisps again"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["loggedSoFar"].waitForExistence(timeout: 10))
+        app.finishLogging()
         XCTAssertTrue(app.staticTexts["Pringles Original Potato Crisps"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts.matching(identifier: "Pringles Original Potato Crisps").count, 2)
 
@@ -43,7 +45,8 @@ final class ScanFlowUITests: XCTestCase {
         app.type("00000000", into: app.textFields["barcodeNumber"])
         app.buttons["lookUpBarcode"].tap()
         XCTAssertTrue(app.staticTexts["No match"].waitForExistence(timeout: 20))
-        app.buttons["Type the numbers instead"].tap()
+        XCTAssertTrue(app.buttons["chooseLabelPhoto"].exists, "A photo of the label can add it")
+        app.buttons["typeInstead"].tap()
         XCTAssertTrue(app.staticTexts["Log a meal"].waitForExistence(timeout: 5))
     }
 }

@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The wash at the top of each main screen: a soft gradient in the theme's colors, in light
-/// and dark. Seasonal themes can be picked only in their season, add a faint pattern, and go
-/// back to Plain once the season is over. Kept on this phone.
+/// A theme colors the whole app, in light and dark: a wash over every main screen, strongest at
+/// the top, cards faintly tinted, a faint pattern of its own, and an accent for buttons,
+/// selections, switches and the tab bar. Seasonal themes can be picked only in their season and
+/// go back to Plain once it's over. Kept on this phone.
 enum AppTheme: String, CaseIterable, Identifiable {
     case plain = "Plain"
     case dawn = "Dawn"
@@ -65,29 +66,48 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
 
     /// The theme's accent: buttons, selections, switches and the tab bar. Deep enough for white
-    /// text on it, in light and dark. Nil for Plain, which keeps ink.
+    /// text on it in light mode, and a step brighter in dark mode so it stands off the dark
+    /// canvas. Nil for Plain, which keeps ink.
     var accent: Color? {
+        let (light, dark): ((Double, Double, Double), (Double, Double, Double))
         switch self {
-        case .plain: nil
-        case .dawn: Color(red: 0.85, green: 0.38, blue: 0.2)
-        case .ocean: Color(red: 0.11, green: 0.44, blue: 0.86)
-        case .forest: Color(red: 0.12, green: 0.5, blue: 0.31)
-        case .dusk: Color(red: 0.44, green: 0.32, blue: 0.86)
-        case .halloween: Color(red: 0.86, green: 0.4, blue: 0.05)
-        case .holiday: Color(red: 0.75, green: 0.12, blue: 0.18)
-        case .valentine: Color(red: 0.85, green: 0.25, blue: 0.46)
+        case .plain: return nil
+        case .dawn: (light, dark) = ((0.82, 0.36, 0.18), (0.93, 0.47, 0.28))
+        case .ocean: (light, dark) = ((0.11, 0.44, 0.86), (0.25, 0.55, 0.95))
+        case .forest: (light, dark) = ((0.12, 0.5, 0.31), (0.2, 0.6, 0.38))
+        case .dusk: (light, dark) = ((0.44, 0.32, 0.86), (0.55, 0.45, 0.95))
+        case .halloween: (light, dark) = ((0.84, 0.38, 0.04), (0.92, 0.47, 0.1))
+        case .holiday: (light, dark) = ((0.75, 0.12, 0.18), (0.86, 0.22, 0.26))
+        case .valentine: (light, dark) = ((0.85, 0.25, 0.46), (0.92, 0.36, 0.55))
         }
+        return Self.adaptive(light: light, dark: dark)
     }
 
-    /// The faint pattern of a seasonal theme.
+    /// A color for light and dark. Built outside the main actor: SwiftUI resolves colors on its
+    /// rendering thread, where a main-actor closure would trap.
+    nonisolated private static func adaptive(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
+        Color(UIColor { traits in
+            let (r, g, b) = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: r, green: g, blue: b, alpha: 1)
+        })
+    }
+
+    /// The faint pattern scattered over the top of each screen.
     var pattern: String? {
         switch self {
+        case .plain: nil
+        case .dawn: "sun.max.fill"
+        case .ocean: "water.waves"
+        case .forest: "leaf.fill"
+        case .dusk: "sparkle"
         case .halloween: "moon.stars.fill"
         case .holiday: "snowflake"
         case .valentine: "heart.fill"
-        default: nil
         }
     }
+
+    /// The faint color over cards, so they belong to the theme.
+    var cardTint: Color? { colors.first }
 }
 
 /// A main screen's background: the canvas, with the theme's wash at the top.
@@ -97,13 +117,17 @@ struct ThemedCanvas: View {
 
     var body: some View {
         let theme = AppTheme.current(raw)
+        let dark = colorScheme == .dark
         ZStack(alignment: .top) {
             Color.canvas
             if !theme.colors.isEmpty {
+                // The whole screen takes the theme, strongest at the top.
+                LinearGradient(colors: theme.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .opacity(dark ? 0.16 : 0.1)
                 LinearGradient(colors: theme.colors, startPoint: .topLeading, endPoint: .topTrailing)
-                    .opacity(colorScheme == .dark ? 0.4 : 0.32)
-                    .frame(height: 420)
-                    .mask(LinearGradient(colors: [.black, .black.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
+                    .opacity(dark ? 0.42 : 0.34)
+                    .frame(height: 460)
+                    .mask(LinearGradient(colors: [.black, .black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom))
                     .transition(.opacity)
             }
             if let pattern = theme.pattern {

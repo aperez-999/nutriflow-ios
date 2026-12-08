@@ -32,6 +32,7 @@ final class PortionsUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "= 128 g").exists)
         app.buttons["saveMeal"].tap()
         XCTAssertTrue(app.buttons["saveMeal"].waitForNonExistence(timeout: 10))
+        app.finishLogging()
 
         // The diary says how much, beside its calories; opening it shows the same picker, in ounces.
         app.tabBars.buttons["Fuel"].tap()
@@ -55,9 +56,25 @@ final class PortionsUITests: XCTestCase {
         app.clearAndType("130", into: app.textFields["portionAmount"])
         app.buttons["saveMeal"].tap()
         XCTAssertTrue(app.buttons["saveMeal"].waitForNonExistence(timeout: 10))
+        app.finishLogging()
         app.tabBars.buttons["Fuel"].tap()
         XCTAssertTrue(app.staticTexts["130 g"].waitForExistence(timeout: 10), "Grams show under the food")
         attach(app, "Diary amounts")
+        // Opening it keeps the grams it was entered in.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chicken'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Edit food"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "130")
+        attach(app, "Edit in grams")
+        app.buttons["Close"].tap()
+        // Again from Recent: the same 130 g, ready to change.
+        app.tabBars.buttons["Today"].tap()
+        app.todayAction("Log meal")
+        let recent = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chicken'")).firstMatch
+        XCTAssertTrue(recent.waitForExistence(timeout: 10))
+        recent.tap()
+        XCTAssertEqual(app.textFields["portionAmount"].value as? String, "130")
+        XCTAssertTrue(app.buttons["saveMeal"].label.contains("130 g"), app.buttons["saveMeal"].label)
+        app.buttons["Close"].tap()
         app.tabBars.buttons["Today"].tap()
 
         // Described in words: an estimate to check, then the form to log.
@@ -77,5 +94,7 @@ final class PortionsUITests: XCTestCase {
         XCTAssertGreaterThan(Int(calories) ?? 0, 100, "The totals filled the form")
         app.buttons["saveMeal"].tap()
         XCTAssertTrue(app.buttons["saveMeal"].waitForNonExistence(timeout: 10), "Logged")
+        XCTAssertTrue(app.descendants(matching: .any)["loggedSoFar"].exists, "It stays open for the next food")
+        app.finishLogging()
     }
 }

@@ -107,6 +107,14 @@ extension XCUIApplication {
         type(calories, into: textFields["calories"])
         type(protein, into: textFields["protein"])
         buttons["saveMeal"].tap()
+        finishLogging()
+    }
+
+    /// After logging, the meal sheet stays open for the next food: wait for the save, then Done.
+    func finishLogging(file: StaticString = #filePath, line: UInt = #line) {
+        let done = buttons["doneLogging"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "Logged", file: file, line: line)
+        done.tap()
     }
 
     /// Back to the top of a scrolled screen.

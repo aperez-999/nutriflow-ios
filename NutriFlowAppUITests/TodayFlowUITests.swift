@@ -55,6 +55,7 @@ final class TodayFlowUITests: XCTestCase {
         app.type("450", into: app.textFields["calories"])
         app.type("22", into: app.textFields["protein"])
         app.buttons["saveMeal"].tap()
+        app.finishLogging()
         XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10))
         app.scrollTo(app.buttons["plan-Fuel"]).tap()
         XCTAssertTrue(app.text(containing: "22 of 150 g protein").waitForExistence(timeout: 5))

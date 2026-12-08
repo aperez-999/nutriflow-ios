@@ -110,7 +110,7 @@ struct SavedMealSheet: View {
             LogMealSheet(
                 purpose: .addFood,
                 usualFoods: UsualFoods.from(today.meals),
-                recentFoods: UsualFoods.recent(today.meals.filter { $0.date <= .now }),
+                recentFoods: UsualFoods.recent(today.meals.filter { DayKey($0.date) <= DayKey(.now) }),
                 left: .zero,
                 search: { try await session.api.searchFoods($0) },
                 estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },

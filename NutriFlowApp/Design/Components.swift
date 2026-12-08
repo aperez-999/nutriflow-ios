@@ -89,10 +89,21 @@ extension View {
 /// The surface behind a panel or a group of rows, in the card style chosen in Settings.
 struct Card: ViewModifier {
     @AppStorage(CardStyle.storageKey) private var style = CardStyle.soft
+    @AppStorage(AppTheme.storageKey) private var theme = AppTheme.plain.rawValue
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
         content
-            .background(.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+            .background {
+                shape.fill(.surface)
+                    // A theme tints its cards faintly, so they belong to it.
+                    .overlay {
+                        if let tint = AppTheme.current(theme).cardTint {
+                            shape.fill(tint.opacity(colorScheme == .dark ? 0.1 : 0.05))
+                        }
+                    }
+            }
             .overlay {
                 if style == .outlined {
                     RoundedRectangle(cornerRadius: Radius.panel, style: .continuous).strokeBorder(.border)
