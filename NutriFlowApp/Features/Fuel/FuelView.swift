@@ -592,14 +592,12 @@ private struct FoodLine<Leading: View>: View {
                     .nfFont(.body)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
-                if let amount = meal.amountText {
-                    Text(amount)
-                        .nfFont(.caption)
-                        .foregroundStyle(.inkMuted)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .accessibilityIdentifier("foodAmount")
-                }
+                Text(meal.amountText)
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .accessibilityIdentifier("foodAmount")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text("\(Int(meal.calories.rounded())) kcal")

@@ -73,10 +73,11 @@ struct Meal: Codable, Identifiable, Equatable {
     }
 
     /// How much it was, under its name in the diary: "130 g", "1 bottle · 340 ml",
-    /// "1.5 cups, cooked · 237 g", "2 servings". Nil when nothing was kept.
-    var amountText: String? {
+    /// "1.5 cups, cooked · 237 g", "2 servings". A food logged before amounts were kept, or
+    /// added without one, is one serving of what was logged.
+    var amountText: String {
         let weight = weightText
-        guard let portion else { return weight }
+        guard let portion else { return weight ?? "1 serving" }
         let unit = portion.portion.unit
         // Picked by weight or volume: the weight says it all.
         if unit.isWeightOrVolume { return portion.portion.description }

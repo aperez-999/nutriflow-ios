@@ -116,6 +116,6 @@ struct DiaryAmountTests {
         let unweighed = PortionUnit(kind: .serving, name: "1 bar", size: nil)
         #expect(meal(grams: nil, portion: Portion(unit: unweighed, quantity: 2)).amountText == "2 servings")
         #expect(meal(grams: 90).amountText == "90 g")
-        #expect(meal(grams: nil).amountText == nil)
+        #expect(meal(grams: nil).amountText == "1 serving", "Logged before amounts were kept")
     }
 }

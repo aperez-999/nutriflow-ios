@@ -84,13 +84,13 @@ final class LibraryStore {
             recordId = try await today.log(workout).id
         case .meal:
             var nutrition = item.fallbackNutrition
-            if let food = try? await session.api.searchFoods(item.foodName).items.first {
-                nutrition = food.portions.nutrition(for: food.portions.defaultPortion())
-            }
+            let food = try? await session.api.searchFoods(item.foodName).items.first
+            if let food { nutrition = food.portions.nutrition(for: food.portions.defaultPortion()) }
             var meal = NewMeal(date: noon, mealType: item.mealType, foodName: item.foodName,
                                calories: nutrition.calories.rounded(), protein: nutrition.protein.rounded(),
                                carbs: nutrition.carbs.rounded(), fats: nutrition.fats.rounded())
             meal.setExtras(from: nutrition)
+            if let food { meal.setAmount(food.portions.defaultPortion(), of: food.portions) }
             recordId = try await today.log(meal).id
         }
 
