@@ -42,13 +42,17 @@ private struct FoodLoggingModifier: ViewModifier {
                     initialDay: request.day,
                     usualFoods: store.usualFoods,
                     recentFoods: store.recentFoods,
+                    allFoods: store.allFoods,
                     left: leftToday,
                     search: { try await session.api.searchFoods($0) },
                     estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },
                     estimatePhoto: { jpeg, note in try await session.authorized { try await $0.estimateMealPhoto(jpeg, note: note, token: $1) } },
                     startsWithPhoto: request.photo,
                     onScan: { next = .scanner; entry = nil },
-                    onSave: { try await store.log($0); onSaved() }
+                    onSave: { try await store.log($0); onSaved() },
+                    onPicked: { id in
+                        Task { try? await session.authorized { try await $0.foodPicked(id, token: $1) } }
+                    }
                 )
             }
             .fullScreenCover(isPresented: scannerShown, onDismiss: openNext) {

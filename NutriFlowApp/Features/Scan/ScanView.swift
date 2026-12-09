@@ -42,6 +42,8 @@ struct ScanView: View {
     @State private var labelItem: PhotosPickerItem?
     /// What a product read from its label is called; the user names it.
     @State private var labelName = ""
+    /// The product being corrected from its label, whose name the label's numbers keep.
+    @State private var correcting: BarcodeFood?
 
     var body: some View {
         Group {
@@ -61,6 +63,19 @@ struct ScanView: View {
             }
         }
         .animation(.nfBase, value: stage)
+        .fullScreenCover(isPresented: $takingLabelPhoto) {
+            CameraPicker { read(label: $0) }
+                .ignoresSafeArea()
+        }
+        .onChange(of: labelItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    read(label: image)
+                }
+                labelItem = nil
+            }
+        }
         .task {
             camera = await BarcodeScanner.availability()
             stage = camera == .ready ? .scanning : .typing
@@ -210,13 +225,14 @@ struct ScanView: View {
         let nutrition = portions.nutrition(for: portion)
         let unnamed = food.isFromLabel && labelName.trimmingCharacters(in: .whitespaces).isEmpty
         return SheetScaffold(
-            title: food.isFromLabel ? "From the label" : food.displayName,
-            detail: food.isFromLabel ? "Check it against the package." : [food.displayBrand, "from \(food.source)"].compactMap { $0 }.joined(separator: ", ")
+            title: food.isFromLabel ? (labelName.isEmpty ? "From the label" : labelName) : food.displayName,
+            detail: food.isFromLabel ? nil : food.displayBrand
         ) {
             VStack(alignment: .leading, spacing: 20) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
+                SourceLine(food: food, onReadLabel: { takingLabelPhoto = true }, labelPhoto: $labelItem)
                 if food.isFromLabel {
                     FormField(label: "Name") {
                         TextField("Name", text: $labelName, prompt: .placeholder("What it's called"))
@@ -290,19 +306,6 @@ struct ScanView: View {
                 .buttonStyle(OutlineButtonStyle())
                 .accessibilityIdentifier("typeInstead")
         }
-        .fullScreenCover(isPresented: $takingLabelPhoto) {
-            CameraPicker { read(label: $0) }
-                .ignoresSafeArea()
-        }
-        .onChange(of: labelItem) { _, item in
-            guard let item else { return }
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                    read(label: image)
-                }
-                labelItem = nil
-            }
-        }
     }
 
     private var readingView: some View {
@@ -327,6 +330,7 @@ struct ScanView: View {
             show(known)
             return
         }
+        correcting = nil
         stage = .lookingUp(code)
         Task {
             do {
@@ -339,22 +343,32 @@ struct ScanView: View {
 
     private func show(_ food: BarcodeFood) {
         portion = food.portions.defaultPortion()
-        labelName = food.name
+        // A label read to correct a product keeps the product's name.
+        labelName = food.isFromLabel && food.name.isEmpty ? correcting?.logName ?? "" : food.name
         stage = .found(food)
     }
 
     private func read(label image: UIImage) {
         guard let jpeg = MealPhoto.prepared(image) else {
-            stage = .notFound("That photo couldn’t be used. Try another one.")
+            if case .found = stage { errorMessage = "That photo couldn’t be used. Try another one." }
+            else { stage = .notFound("That photo couldn’t be used. Try another one.") }
             return
         }
         let barcode = code
+        if case .found(let food) = stage, !food.isFromLabel { correcting = food }
         stage = .readingLabel(barcode)
         Task {
             do {
                 show(try await readLabel(jpeg, barcode))
             } catch {
-                stage = .notFound((error as? APIError)?.message ?? APIError.genericMessage)
+                let message = (error as? APIError)?.message ?? APIError.genericMessage
+                // Correcting a product: back to it, with what went wrong.
+                if let correcting {
+                    show(correcting)
+                    errorMessage = message
+                } else {
+                    stage = .notFound(message)
+                }
             }
         }
     }
@@ -385,6 +399,53 @@ struct ScanView: View {
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
                 isSaving = false
+            }
+        }
+    }
+}
+
+/// Where a scanned product's numbers come from, in one quiet line, and a way to read them
+/// off the package instead: up front when the lookup isn't sure, as a small link otherwise.
+/// A label read here is kept for this barcode, so the next scan finds the corrected numbers.
+private struct SourceLine: View {
+    let food: BarcodeFood
+    let onReadLabel: () -> Void
+    @Binding var labelPhoto: PhotosPickerItem?
+
+    private var text: String {
+        if food.isFromLabel { return "From your photo of the label. Check it against the package" }
+        return switch food.check {
+        case .agree: "Open Food Facts and USDA have the same numbers"
+        case .differ: "Open Food Facts and USDA disagree. These are the numbers that add up, but check the package"
+        case .macros: "The listed calories didn’t fit the macros, so they were worked out from them. Check the package"
+        case .single, nil: "From \(food.source)"
+        }
+    }
+
+    private var isUnsure: Bool { food.check?.isUnsure == true }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(text)
+                .nfFont(.caption)
+                .foregroundStyle(isUnsure ? Color.ink : Color.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("scanSource")
+            if !food.isFromLabel {
+                Menu {
+                    if CameraPicker.isAvailable {
+                        Button("Take a photo of the label", systemImage: "camera", action: onReadLabel)
+                    }
+                    PhotosPicker(selection: $labelPhoto, matching: .images) {
+                        Label("Choose a photo", systemImage: "photo.on.rectangle")
+                    }
+                } label: {
+                    Text(isUnsure ? "Read the label instead" : "Numbers off? Read the label")
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                        .underline()
+                }
+                .accessibilityIdentifier("readLabelInstead")
             }
         }
     }

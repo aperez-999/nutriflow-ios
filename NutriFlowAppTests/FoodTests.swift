@@ -195,6 +195,20 @@ struct UsualFoodsTests {
         #expect(usual[1].calories == 320, "The latest version of a food")
     }
 
+    @Test func searchFindsYourOwnFoodsByTheStartOfTheirWords() {
+        let foods = [
+            meal("2026-10-26T16:00:00.000Z", id: "a").named("Chicken breast, grilled"),
+            meal("2026-10-25T16:00:00.000Z", id: "b").named("Chickpea salad"),
+            meal("2026-10-24T16:00:00.000Z", id: "c").named("Crème brûlée"),
+            meal("2026-10-23T16:00:00.000Z", id: "d").named("Breaded chicken"),
+        ]
+        #expect(UsualFoods.matching("chick br", in: foods).map(\.id) == ["a", "d"], "Every word, in any order")
+        #expect(UsualFoods.matching("chick", in: foods, limit: 2).map(\.id) == ["a", "b"], "In the order given, up to the limit")
+        #expect(UsualFoods.matching("creme", in: foods).map(\.id) == ["c"], "Accents don't matter")
+        #expect(UsualFoods.matching("icken", in: foods).isEmpty, "Only the start of a word")
+        #expect(UsualFoods.matching("  ", in: foods).isEmpty)
+    }
+
     @Test func loggingAgainKeepsTheNumbers() {
         let rice = meal("2026-10-26T16:00:00.000Z", calories: 500, protein: 30).named("Rice bowl")
         let again = NewMeal(again: rice, as: .dinner, on: DayKey(rawValue: "2026-10-27")!)
@@ -219,7 +233,7 @@ struct FoodFitTests {
         let fit = FoodFit(adding: Nutrition(calories: 400, protein: 30, carbs: 40, fats: 10),
                           to: summary(eaten: 1000, protein: 60), targets: FuelTargets(goals: goals))
 
-        #expect(fit.headline == "Fits today.")
+        #expect(fit.headline == "Fits today")
         #expect(fit.notes == [
             "A strong protein hit: 30 g, taking you to 60% of today’s protein.",
             "Leaves 600 kcal for the rest of today.",
@@ -232,7 +246,7 @@ struct FoodFitTests {
         let fit = FoodFit(adding: Nutrition(calories: 600, protein: 5, carbs: 60, fats: 35),
                           to: summary(eaten: 1800, protein: 100), targets: FuelTargets(goals: goals))
 
-        #expect(fit.headline == "Goes past today’s calories.")
+        #expect(fit.headline == "Goes past today’s calories")
         #expect(fit.notes[0] == "Takes you to 70% of today’s protein.")
         #expect(fit.notes[1] == "400 kcal past your 2,000 kcal goal.")
         #expect(fit.calorieFractions.after == 1, "The bar stops at the goal")

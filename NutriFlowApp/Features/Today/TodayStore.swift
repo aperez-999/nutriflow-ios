@@ -61,7 +61,7 @@ final class TodayStore {
     /// Bumped whenever the logs change, so what's worked out from them is redone only then.
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var summaryCache: (revision: Int, goals: User.Goals, minute: Int, value: DaySummary)?
-    @ObservationIgnored private var foodsCache: (revision: Int, day: DayKey, usual: [Meal], recent: [Meal])?
+    @ObservationIgnored private var foodsCache: (revision: Int, day: DayKey, usual: [Meal], recent: [Meal], all: [Meal])?
 
     /// Today worked out from the logs. Several views ask on every redraw, so it's kept until the
     /// logs, the goals or the minute change.
@@ -96,15 +96,18 @@ final class TodayStore {
     var usualFoods: [Meal] { foods().usual }
     /// The last different foods logged up to today, for the meal form.
     var recentFoods: [Meal] { foods().recent }
+    /// Every different food logged, most often first: what a search finds among your own.
+    var allFoods: [Meal] { foods().all }
 
-    private func foods() -> (usual: [Meal], recent: [Meal]) {
+    private func foods() -> (usual: [Meal], recent: [Meal], all: [Meal]) {
         _ = meals
         let day = DayKey(clock())
-        if let cached = foodsCache, cached.revision == revision, cached.day == day { return (cached.usual, cached.recent) }
-        let usual = UsualFoods.from(meals)
+        if let cached = foodsCache, cached.revision == revision, cached.day == day { return (cached.usual, cached.recent, cached.all) }
+        let all = UsualFoods.from(meals, limit: .max)
+        let usual = Array(all.prefix(6))
         let recent = UsualFoods.recent(meals.filter { DayKey($0.date) <= day })
-        foodsCache = (revision, day, usual, recent)
-        return (usual, recent)
+        foodsCache = (revision, day, usual, recent, all)
+        return (usual, recent, all)
     }
 
     /// Today as a day key, for new check-ins.

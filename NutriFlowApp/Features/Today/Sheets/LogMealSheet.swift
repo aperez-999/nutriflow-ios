@@ -15,6 +15,10 @@ struct LogMealSheet: View {
     let usualFoods: [Meal]
     /// The last foods logged, newest first.
     let recentFoods: [Meal]
+    /// Every different food logged, most often first, for search.
+    var allFoods: [Meal] = []
+    /// A search result was logged (its USDA id), so the foods people pick come first.
+    var onPicked: (String) -> Void = { _ in }
     /// What is left of today's calories and protein, for "fits your day".
     let left: Nutrition
     let search: (String) async throws -> SearchResults<FoodResult>
@@ -68,16 +72,20 @@ struct LogMealSheet: View {
 
     /// Starts on `initialKind` (from a meal's "+"), or the meal that fits the time of day.
     init(purpose: Purpose = .log, savedMeals: [SavedMeal] = [],
-         initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal], recentFoods: [Meal] = [], left: Nutrition,
+         initialKind: Meal.Kind? = nil, initialDay: DayKey? = nil, usualFoods: [Meal], recentFoods: [Meal] = [], allFoods: [Meal] = [],
+         left: Nutrition,
          search: @escaping (String) async throws -> SearchResults<FoodResult>,
          estimate: @escaping (String) async throws -> MealEstimate,
          estimatePhoto: @escaping (Data, String) async throws -> MealEstimate,
          startsWithPhoto: Bool = false,
-         onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void) {
+         onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void,
+         onPicked: @escaping (String) -> Void = { _ in }) {
         self.purpose = purpose
         self.savedMeals = savedMeals
         self.usualFoods = usualFoods
         self.recentFoods = recentFoods
+        self.allFoods = allFoods
+        self.onPicked = onPicked
         self.left = left
         self.search = search
         self.estimate = estimate
@@ -140,7 +148,11 @@ struct LogMealSheet: View {
                 }
             }
         } action: {
-            if source == nil && !logged.isEmpty {
+            // While a search is typed there is nothing to log yet, and a button over the
+            // keyboard would only cover the results.
+            if source == nil && isSearching {
+                EmptyView()
+            } else if source == nil && !logged.isEmpty {
                 Button("Done") { dismiss() }
                     .buttonStyle(InkButtonStyle())
                     .accessibilityIdentifier("doneLogging")
@@ -211,7 +223,8 @@ struct LogMealSheet: View {
                 prompt: "Search foods",
                 text: $query,
                 search: search,
-                name: \.displayName
+                name: \.displayName,
+                top: { yourMatches }
             ) { food in
                 FoodResultRow(food: food)
             } onPick: { food in
@@ -251,6 +264,27 @@ struct LogMealSheet: View {
             }
         }
         .animation(.nfExpand, value: isSearching)
+    }
+
+    /// Foods of yours that match the search, above the database's: logged again at the
+    /// amount you had them, with the numbers you logged.
+    @ViewBuilder private var yourMatches: some View {
+        let matches = UsualFoods.matching(query, in: allFoods)
+        if isSearching && !matches.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Yours")
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
+                    .padding(.horizontal, 4)
+                UsualFoodsList(foods: matches, onPick: { meal in
+                    portion = meal.startingPortion
+                    choose(.usual(meal), name: meal.foodName, nutrition: meal.nutrition)
+                }, onLogAgain: logAgain, actionLabel: purpose == .log ? "Log" : "Add")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("yourMatches")
+            .transition(.opacity)
+        }
     }
 
     /// Scan, a photo, describe or quick add: four small ways in, in one row.
@@ -432,6 +466,7 @@ struct LogMealSheet: View {
         Task {
             do {
                 try await onSave(meal)
+                if case .food(let food) = source, Int(food.id) != nil { onPicked(food.id) }
                 guard purpose == .log else { dismiss(); return }
                 // Logged: back to finding the next food, the meal and day kept.
                 withAnimation(.nfExpand) {

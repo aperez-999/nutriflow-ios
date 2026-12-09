@@ -15,6 +15,23 @@ enum UsualFoods {
         .map { $0 }
     }
 
+    /// Foods of yours whose name has every word searched, at the start of one of its words
+    /// ("chick br" finds "Chicken breast"). `foods` are in the order to show them.
+    static func matching(_ query: String, in foods: [Meal], limit: Int = 3) -> [Meal] {
+        let wanted = words(query)
+        guard !wanted.isEmpty else { return [] }
+        return Array(foods.lazy.filter { meal in
+            let name = words(meal.foodName)
+            return wanted.allSatisfy { word in name.contains { $0.hasPrefix(word) } }
+        }.prefix(limit))
+    }
+
+    private static func words(_ text: String) -> [String] {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
+    }
+
     static func from(_ meals: [Meal], limit: Int = 6) -> [Meal] {
         var groups: [String: (count: Int, latest: Meal)] = [:]
         for meal in meals {

@@ -23,7 +23,7 @@ struct FoodFit: Equatable {
         proteinGoal = Double(targets.protein)
 
         let fits = caloriesAfter <= calorieGoal
-        headline = fits ? "Fits today." : "Goes past today’s calories."
+        headline = fits ? "Fits today" : "Goes past today’s calories"
 
         var notes: [String] = []
         let proteinShare = Self.percent(proteinAfter, of: proteinGoal)

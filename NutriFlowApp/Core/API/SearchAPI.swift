@@ -66,6 +66,18 @@ struct BarcodeFood: Codable, Equatable {
     let unit: String
     let per100: Nutrition?
     let serving: FoodPortions.Serving?
+    /// How sure the lookup is, from checking both databases (see `Check`). Nil from a label
+    /// photo, or from a server that doesn't check.
+    var check: Check?
+
+    /// "agree": both databases have it with the same numbers. "single": one has it and its
+    /// numbers add up. "differ": they disagree, and these are the numbers that add up.
+    /// "macros": the listed calories didn't fit the macros, so they were worked out from them.
+    enum Check: String, Codable {
+        case agree, single, differ, macros
+        /// Worth checking against the package before trusting it.
+        var isUnsure: Bool { self == .differ || self == .macros }
+    }
 
     var displayName: String { name.titleCasedIfShouting }
     /// Added by the user from a photo of its label.
@@ -166,6 +178,12 @@ extension APIClient {
     func searchFoods(_ query: String) async throws -> SearchResults<FoodResult> {
         let body: FoodSearchBody = try await send("GET", "api/food/search", query: [URLQueryItem(name: "query", value: query)])
         return SearchResults(items: body.foods, message: body.message)
+    }
+
+    /// Counts a search result as logged, so the foods people pick come first in the search.
+    /// No account is attached to the count.
+    func foodPicked(_ fdcId: String, token: String) async throws {
+        let _: EmptyResponse = try await send("POST", "api/food/picked", body: ["fdcId": fdcId], token: token)
     }
 
     /// A packaged food by its barcode. Unknown barcodes are a 404 with a message to show.

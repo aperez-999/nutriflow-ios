@@ -111,6 +111,7 @@ struct SavedMealSheet: View {
                 purpose: .addFood,
                 usualFoods: today.usualFoods,
                 recentFoods: today.recentFoods,
+                allFoods: today.allFoods,
                 left: .zero,
                 search: { try await session.api.searchFoods($0) },
                 estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },

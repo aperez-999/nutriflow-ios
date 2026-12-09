@@ -2,12 +2,14 @@ import SwiftUI
 
 /// A text field that searches as you type (after a short pause) and lists matches under it.
 /// Picking one fills the field with its name; typing something else keeps what you typed.
-struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View {
+struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View, Top: View>: View {
     let label: String
     let prompt: String
     @Binding var text: String
     let search: (String) async throws -> SearchResults<Item>
     let name: (Item) -> String
+    /// Shown between the field and the results, such as matches of your own.
+    @ViewBuilder var top: () -> Top
     @ViewBuilder let row: (Item) -> Row
     let onPick: (Item) -> Void
 
@@ -36,6 +38,8 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View>: View
                     }
                 }
             }
+
+            top()
 
             if !results.isEmpty {
                 VStack(spacing: 0) {
