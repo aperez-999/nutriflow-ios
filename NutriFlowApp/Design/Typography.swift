@@ -13,7 +13,7 @@ struct NFFont: Hashable {
     static let display = NFFont(name: bigShoulders, size: 46, relativeTo: .largeTitle)
     static let title = NFFont(name: bigShoulders, size: 36, relativeTo: .title)
     static let figure = NFFont(name: bigShoulders, size: 40, relativeTo: .title)
-    static let headline = NFFont(name: "SchibstedGrotesk-Bold", size: 17, relativeTo: .headline)
+    static let headline = NFFont(name: "SchibstedGrotesk-SemiBold", size: 17, relativeTo: .headline)
     static let body = NFFont(name: "SchibstedGrotesk-Regular", size: 17, relativeTo: .body)
     static let label = NFFont(name: "SchibstedGrotesk-SemiBold", size: 15, relativeTo: .subheadline)
     static let caption = NFFont(name: "SchibstedGrotesk-Medium", size: 13, relativeTo: .footnote)

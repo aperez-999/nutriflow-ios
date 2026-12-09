@@ -146,9 +146,9 @@ private struct SuggestionRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: "sparkle")
+            Image(systemName: "lightbulb")
                 .font(.footnote)
-                .foregroundStyle(Flow.fuel.solid)
+                .foregroundStyle(.inkMuted)
             Text(text)
                 .nfFont(.caption)
                 .foregroundStyle(.ink)

@@ -222,8 +222,7 @@ struct StreakBadge: View {
         HStack(spacing: 4) {
             Image(systemName: tier == .spark ? "flame" : "flame.fill")
                 .font(.system(size: tier >= .week ? 15 : 13, weight: .semibold))
-                .foregroundStyle(tier == .blaze ? Color.onInk : Flow.train.solid)
-                .symbolEffect(.bounce, value: streak)
+                .foregroundStyle(tier == .blaze ? Color.onInk : tier == .week ? Flow.train.solid : Color.inkMuted)
             Text("\(streak)-day streak")
                 .nfFont(.caption)
                 .foregroundStyle(tier == .blaze ? Color.onInk : Color.ink)

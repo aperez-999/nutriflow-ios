@@ -17,7 +17,7 @@ final class TodayFlowUITests: XCTestCase {
         app.signUp(name: name, email: email)
 
         // Nothing logged: the logs alone say recovery, and checking in is the next step.
-        XCTAssertTrue(app.staticTexts["Recovery day."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Recovery day"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons["todayWorkout"].value as? String, "Not yet")
 
         // Check in: sore legs and 30 minutes make today's plan, shown before saving.

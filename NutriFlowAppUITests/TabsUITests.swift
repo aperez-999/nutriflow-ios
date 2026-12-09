@@ -73,7 +73,7 @@ final class TabsUITests: XCTestCase {
         app.signUp(name: name, email: email)
 
         app.tabBars.buttons["Coach"].tap()
-        XCTAssertTrue(app.text(containing: "Hi, \(name).").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.text(containing: "Ask your coach").waitForExistence(timeout: 10))
         app.buttons["Plan my training week"].tap()
         XCTAssertTrue(app.staticTexts["Coach is thinking"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.text(containing: "Your week is ready").waitForExistence(timeout: 120))

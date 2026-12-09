@@ -178,7 +178,7 @@ private struct UpNextCard: View {
         .padding(Space.inset)
         .background {
             RoundedRectangle(cornerRadius: Radius.panel)
-                .fill(LinearGradient(colors: [Flow.train.subtle, Color.surface], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(Color.surface)
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -193,11 +193,6 @@ private struct EmptyLibraryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: -8) {
-                FlowIcon(flow: .train, size: 40)
-                FlowIcon(flow: .fuel, size: 40)
-            }
-            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Plans from your coach")
                     .nfFont(.title)
@@ -219,8 +214,7 @@ private struct EmptyLibraryCard: View {
         .padding(Space.inset)
         .background {
             RoundedRectangle(cornerRadius: Radius.panel)
-                .fill(LinearGradient(colors: [Flow.train.subtle, Flow.fuel.subtle.opacity(0.6), Color.surface],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(Color.surface)
         }
     }
 }
@@ -239,7 +233,7 @@ private struct AskRow: View {
                 .foregroundStyle(.inkMuted)
             Spacer()
             Button(action: onTap) {
-                Label(action, systemImage: "sparkles")
+                Label(action, systemImage: "plus")
                     .nfFont(.label)
                     .foregroundStyle(flow.text)
             }

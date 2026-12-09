@@ -94,9 +94,3 @@ struct SessionStoreTests {
     }
 }
 
-struct GreetingTests {
-    @Test(arguments: [(5, "Good morning"), (11, "Good morning"), (12, "Good afternoon"), (17, "Good afternoon"), (18, "Good evening"), (2, "Good evening")])
-    func greetsByTimeOfDay(hour: Int, greeting: String) {
-        #expect(Greeting.forHour(hour) == greeting)
-    }
-}

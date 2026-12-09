@@ -88,12 +88,12 @@ struct TodayView: View {
 
     // MARK: Sections
 
-    /// The greeting and streak, the verdict in one sentence, and the readiness behind it.
+    /// The date and streak, the verdict in one sentence, and the readiness behind it.
     private func header(_ summary: DaySummary) -> some View {
         let level = summary.readiness.level
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center) {
-                Text("\(Greeting.forHour(Calendar.current.component(.hour, from: .now))), \(user.username).")
+                Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                     .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                     .lineLimit(1)
@@ -103,7 +103,7 @@ struct TodayView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("\(level.verdict).")
+                Text(level.verdict)
                     .nfFont(.hero)
                     .foregroundStyle(level.flow.text)
                     .lineLimit(1)
@@ -430,12 +430,3 @@ struct TodayView: View {
     }
 }
 
-enum Greeting {
-    static func forHour(_ hour: Int) -> String {
-        switch hour {
-        case 5..<12: "Good morning"
-        case 12..<18: "Good afternoon"
-        default: "Good evening"
-        }
-    }
-}

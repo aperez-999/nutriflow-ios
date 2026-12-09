@@ -99,7 +99,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .dawn: "sun.max.fill"
         case .ocean: "water.waves"
         case .forest: "leaf.fill"
-        case .dusk: "sparkle"
+        case .dusk: "moon.fill"
         case .halloween: "moon.stars.fill"
         case .holiday: "snowflake"
         case .valentine: "heart.fill"

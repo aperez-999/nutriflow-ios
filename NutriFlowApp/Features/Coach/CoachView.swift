@@ -125,7 +125,7 @@ struct CoachView: View {
                                       onPick: send)
                         }
                     } else {
-                        Starters(name: user.username, starters: starters, onPick: send)
+                        Starters(starters: starters, onPick: send)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -178,7 +178,7 @@ struct CoachView: View {
 
     private var composerField: some View {
         HStack(alignment: .bottom, spacing: 10) {
-            TextField("Message", text: $draft, prompt: .placeholder("Ask about training, food or recovery"), axis: .vertical)
+            TextField("Message", text: $draft, prompt: .placeholder("Message"), axis: .vertical)
                 .nfFont(.body)
                 .lineLimit(1...5)
                 .focused($composerFocused)
@@ -405,17 +405,16 @@ private struct Starter: Identifiable {
 }
 
 private struct Starters: View {
-    let name: String
     let starters: [Starter]
     let onPick: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.section) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Hi, \(name).")
+                Text("Ask your coach")
                     .nfFont(.title)
                     .foregroundStyle(.ink)
-                Text("Ask about anything you log.")
+                Text("It reads what you log, and asks when it needs more")
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
             }

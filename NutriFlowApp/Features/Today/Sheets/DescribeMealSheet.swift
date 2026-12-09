@@ -81,7 +81,7 @@ struct DescribeMealSheet: View {
                     if isEstimating {
                         ProgressView()
                     } else {
-                        Label(lines.isEmpty ? "Estimate" : "Estimate again", systemImage: "sparkle")
+                        Text(lines.isEmpty ? "Estimate" : "Estimate again")
                     }
                 }
                 .buttonStyle(OutlineButtonStyle())

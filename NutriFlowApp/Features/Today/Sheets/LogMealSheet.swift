@@ -208,7 +208,7 @@ struct LogMealSheet: View {
 
             SearchPicker(
                 label: "Food",
-                prompt: "Search foods, e.g. greek yogurt",
+                prompt: "Search foods",
                 text: $query,
                 search: search,
                 name: \.displayName

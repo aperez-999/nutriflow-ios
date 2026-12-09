@@ -33,7 +33,7 @@ struct LogWorkoutSheet: View {
                     Spacer(minLength: 0)
                     if estimate != nil && !describing {
                         Button { describing = true } label: {
-                            Label("Describe it", systemImage: "sparkles")
+                            Label("Describe it", systemImage: "text.bubble")
                                 .nfFont(.label)
                                 .foregroundStyle(Flow.train.text)
                                 .frame(minHeight: 36)
