@@ -173,7 +173,12 @@ struct TodayView: View {
                 if !user.savedMeals.isEmpty {
                     Menu("Saved meals", systemImage: "bookmark") {
                         ForEach(user.savedMeals) { saved in
-                            Button("\(saved.name), \(Int(saved.total.calories.rounded())) kcal") { logSaved(saved) }
+                            // A batch opens to weigh a share; any other saved meal logs whole.
+                            if saved.cookedGrams == nil {
+                                Button("\(saved.name), \(Int(saved.total.calories.rounded())) kcal") { logSaved(saved) }
+                            } else {
+                                Button("\(saved.name), batch") { foodEntry = .saved(saved) }
+                            }
                         }
                     }
                 }

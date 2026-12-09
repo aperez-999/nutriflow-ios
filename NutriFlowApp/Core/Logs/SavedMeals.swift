@@ -26,15 +26,26 @@ struct SavedMeal: Codable, Equatable, Identifiable {
     var id: String
     var name: String
     var items: [Item]
+    /// A batch: what the whole pot weighed cooked, in grams. Its foods go in raw, as they were
+    /// weighed into the pot, and a share is logged by the weight of the plate.
+    var cookedGrams: Double?
 
     /// The limits the API keeps to.
     static let maxMeals = 30
     static let maxItems = 15
 
-    init(id: String = UUID().uuidString, name: String, items: [Item]) {
+    init(id: String = UUID().uuidString, name: String, items: [Item], cookedGrams: Double? = nil) {
         self.id = id
         self.name = name
         self.items = items
+        self.cookedGrams = cookedGrams
+    }
+
+    /// A batch measured by weight: the totals spread over the cooked weight. Nil for a meal
+    /// that's logged whole.
+    var batchPortions: FoodPortions? {
+        guard let cookedGrams, cookedGrams > 0 else { return nil }
+        return FoodPortions(unit: "g", per100: total.scaled(by: 100 / cookedGrams), serving: nil)
     }
 
     var total: Nutrition {
@@ -47,7 +58,10 @@ struct SavedMeal: Codable, Equatable, Identifiable {
 
     /// "3 foods · 540 kcal"
     var summary: String {
-        "\(items.count) \(items.count == 1 ? "food" : "foods"), \(Int(total.calories.rounded()).formatted()) kcal"
+        if let cookedGrams {
+            return "Batch, \(Int(cookedGrams.rounded()).formatted()) g cooked, \(Int(total.calories.rounded()).formatted()) kcal"
+        }
+        return "\(items.count) \(items.count == 1 ? "food" : "foods"), \(Int(total.calories.rounded()).formatted()) kcal"
     }
 }
 

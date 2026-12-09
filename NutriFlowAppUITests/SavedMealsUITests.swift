@@ -60,7 +60,10 @@ final class SavedMealsUITests: XCTestCase {
         app.tabBars.buttons["Profile"].tap()
         app.scrollTo(app.buttons["savedMealsSetting"]).tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usual breakfast'")).firstMatch.tap()
-        app.scrollTo(app.buttons["deleteSavedMeal"]).tap()
+        // To the very end, so the button pinned at the bottom isn't over it.
+        app.scrollTo(app.buttons["deleteSavedMeal"])
+        app.swipeUp()
+        app.buttons["deleteSavedMeal"].tap()
         app.buttons["Delete"].firstMatch.tap()
         XCTAssertTrue(app.text(containing: "None yet").waitForExistence(timeout: 10))
     }

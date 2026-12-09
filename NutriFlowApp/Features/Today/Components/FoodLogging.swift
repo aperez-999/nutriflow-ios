@@ -6,6 +6,8 @@ enum FoodEntry: Equatable {
     /// The meal form, opened straight onto a photo estimate.
     case photo
     case scanner
+    /// The meal form, opened on a saved meal: a batch, to weigh a share of.
+    case saved(SavedMeal)
 }
 
 extension View {
@@ -30,7 +32,8 @@ private struct FoodLoggingModifier: ViewModifier {
         let kind: Meal.Kind?
         let day: DayKey?
         var photo = false
-        var id: String { "\(kind?.rawValue ?? "any")-\(day?.rawValue ?? "today")-\(photo)" }
+        var saved: SavedMeal?
+        var id: String { "\(kind?.rawValue ?? "any")-\(day?.rawValue ?? "today")-\(photo)-\(saved?.id ?? "")" }
     }
 
     func body(content: Content) -> some View {
@@ -48,6 +51,7 @@ private struct FoodLoggingModifier: ViewModifier {
                     estimate: { description in try await session.authorized { try await $0.estimateMeal(description, token: $1) } },
                     estimatePhoto: { jpeg, note in try await session.authorized { try await $0.estimateMealPhoto(jpeg, note: note, token: $1) } },
                     startsWithPhoto: request.photo,
+                    initialSaved: request.saved,
                     onScan: { next = .scanner; entry = nil },
                     onSave: { try await store.log($0); onSaved() },
                     onPicked: { id in
@@ -87,6 +91,7 @@ private struct FoodLoggingModifier: ViewModifier {
             switch entry {
             case .form(let kind, let day): FormRequest(kind: kind, day: day)
             case .photo: FormRequest(kind: nil, day: nil, photo: true)
+            case .saved(let meal): FormRequest(kind: nil, day: nil, saved: meal)
             default: nil
             }
         } set: { request in

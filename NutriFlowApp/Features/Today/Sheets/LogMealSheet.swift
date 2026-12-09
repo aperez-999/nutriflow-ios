@@ -50,6 +50,10 @@ struct LogMealSheet: View {
     @State private var extras = Nutrition.zero
     /// The weight of a described or photographed meal, so its amount can be changed later.
     @State private var describedGrams: Double?
+    /// How the chosen food was weighed, when that's not the state its entry is for.
+    @State private var weighed: CookingYield.State?
+    /// Opened onto this saved meal (a batch, from Today's +).
+    private let initialSaved: SavedMeal?
     /// Quick add's optional amount and its unit.
     @State private var typedAmount = ""
     @State private var typedUnit = FoodAmountUnit.starting(drink: false)
@@ -92,7 +96,7 @@ struct LogMealSheet: View {
          search: @escaping (String) async throws -> SearchResults<FoodResult>,
          estimate: @escaping (String) async throws -> MealEstimate,
          estimatePhoto: @escaping (Data, String) async throws -> MealEstimate,
-         startsWithPhoto: Bool = false,
+         startsWithPhoto: Bool = false, initialSaved: SavedMeal? = nil,
          onScan: @escaping () -> Void, onSave: @escaping (NewMeal) async throws -> Void,
          onPicked: @escaping (String) -> Void = { _ in }) {
         self.purpose = purpose
@@ -106,6 +110,7 @@ struct LogMealSheet: View {
         self.estimate = estimate
         self.estimatePhoto = estimatePhoto
         _estimating = State(initialValue: startsWithPhoto ? .photo : nil)
+        self.initialSaved = initialSaved
         self.onScan = onScan
         self.onSave = onSave
         _mealType = State(initialValue: initialKind ?? .forHour(Calendar.current.component(.hour, from: .now)))
@@ -152,6 +157,9 @@ struct LogMealSheet: View {
             }
             .animation(.nfBase, value: source)
             .animation(.nfBase, value: editingNumbers)
+            .onAppear {
+                if let initialSaved, source == nil { pickSaved(initialSaved) }
+            }
             .errorFeedback(errorMessage)
             .sheet(isPresented: $creatingSavedMeal) {
                 SavedMealSheet(meal: nil)
@@ -185,7 +193,7 @@ struct LogMealSheet: View {
                 } else if purpose == .addFood {
                     Text("Add to meal")
                 } else if pickerPortions != nil, !editingNumbers {
-                    Text("Log \(portion.description)")
+                    Text(isConverted ? "Log \(portion.description) cooked" : "Log \(portion.description)")
                 } else {
                     Text("Log meal")
                 }
@@ -260,8 +268,8 @@ struct LogMealSheet: View {
                         .accessibilityIdentifier("foodHistory")
                     Group {
                         if history == .saved {
-                            SavedMealsList(meals: savedMeals, onPick: { choose(.saved($0), name: $0.name, nutrition: $0.total) },
-                                           onLog: { submit(NewMeal(saved: $0, as: mealType, on: DayKey(day))) },
+                            SavedMealsList(meals: savedMeals, onPick: pickSaved,
+                                           onLog: { $0.cookedGrams == nil ? submit(NewMeal(saved: $0, as: mealType, on: DayKey(day))) : pickSaved($0) },
                                            onNew: { creatingSavedMeal = true })
                         } else {
                             let foods = foods(for: history)
@@ -352,7 +360,6 @@ struct LogMealSheet: View {
                             Text("\(Int(item.calories.rounded())) kcal")
                                 .nfFont(.caption)
                                 .foregroundStyle(.inkMuted)
-                                .monospacedDigit()
                         }
                         .padding(.vertical, 12)
                     }
@@ -367,10 +374,22 @@ struct LogMealSheet: View {
                 }
             }
 
+            if case .saved(let meal) = source, let cooked = meal.cookedGrams {
+                Text("The whole batch is \(Int(cooked.rounded()).formatted()) g cooked. Weigh your share.")
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
+                    .accessibilityIdentifier("batchNote")
+            }
+
             if let portions = pickerPortions {
                 PortionPicker(portions: portions, portion: $portion,
-                              left: DayKey(day) == DayKey(.now) ? left : nil)
-                    .onChange(of: portion) { fill(with: portions.nutrition(for: portion)) }
+                              // Its "fits your day" amount is in the entry's state, so not while converting.
+                              left: DayKey(day) == DayKey(.now) && !isConverted ? left : nil)
+                    .onChange(of: portion) { fill(with: portions.nutrition(for: loggedPortion)) }
+                    .onChange(of: weighed) { fill(with: portions.nutrition(for: loggedPortion)) }
+                if let fit = cookFit {
+                    weighing(fit)
+                }
             }
 
             if editingNumbers {
@@ -411,13 +430,54 @@ struct LogMealSheet: View {
         }
     }
 
+    /// Raw or cooked, when the entry says which and weighing the other one would change the
+    /// numbers. A note says what's logged, and that it's close rather than exact.
+    private func weighing(_ fit: CookingYield.Fit) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ChoiceBar(label: "You weighed it", options: CookingYield.State.allCases,
+                      selection: Binding(get: { weighed ?? fit.entry }, set: { weighed = $0 == fit.entry ? nil : $0 }),
+                      title: \.rawValue, flow: .fuel)
+                .accessibilityIdentifier("weighedState")
+            Text(isConverted
+                 ? "\(portion.description) \(weighed?.rawValue.lowercased() ?? "") is about \(loggedPortion.description) \(fit.entry.rawValue.lowercased()), and that’s what gets logged. Cooked weights vary, so it’s close, not exact."
+                 : "These numbers are for it \(fit.entry.rawValue.lowercased()). If you weighed it \(fit.entry == .raw ? "cooked" : "raw"), pick \(fit.entry == .raw ? "Cooked" : "Raw").")
+                .nfFont(.caption)
+                .foregroundStyle(isConverted ? Color.ink : .inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+                .accessibilityIdentifier("weighedNote")
+        }
+        .animation(.nfBase, value: isConverted)
+    }
+
+    /// The chosen food's raw or cooked state, when the conversion applies to how it's measured.
+    private var cookFit: CookingYield.Fit? {
+        guard portion.unit.kind == .gram || portion.unit.kind == .ounce else { return nil }
+        switch source {
+        case .food(let food): return CookingYield.fit(for: food.description, packaged: food.dataType?.lowercased().contains("branded") == true)
+        case .usual(let meal): return CookingYield.fit(for: meal.foodName)
+        default: return nil
+        }
+    }
+
+    private var isConverted: Bool { cookFit != nil && weighed != nil }
+
+    /// What the entry counts: the amount weighed, turned into the entry's state if it was
+    /// weighed in the other.
+    private var loggedPortion: Portion {
+        guard let fit = cookFit, let weighed, let size = portion.unit.size else { return portion }
+        let grams = CookingYield.entryGrams(portion.quantity * size, weighed: weighed, fit: fit)
+        return Portion(unit: portion.unit, quantity: ((grams / size) * 10).rounded() / 10)
+    }
+
     private func detail(for source: Source) -> String? {
         switch source {
         case .food(let food): food.brandOwner?.titleCasedIfShouting ?? "USDA"
         case .usual: "One of your usual foods"
         case .described: "Estimate"
         case .typed: nil
-        case .saved(let meal): "Saved meal, \(meal.items.count) \(meal.items.count == 1 ? "food" : "foods")"
+        case .saved(let meal): meal.cookedGrams == nil ? "Saved meal, \(meal.items.count) \(meal.items.count == 1 ? "food" : "foods")"
+                                                       : "Batch, \(meal.items.count) \(meal.items.count == 1 ? "food" : "foods")"
         }
     }
 
@@ -429,7 +489,19 @@ struct LogMealSheet: View {
         switch source {
         case .food(let food): food.portions
         case .usual(let meal): meal.loggedPortions
+        case .saved(let meal): meal.batchPortions
         default: nil
+        }
+    }
+
+    /// A saved meal to log. A batch is never logged whole in one tap: it opens to weigh a share,
+    /// a quarter of the pot to start.
+    private func pickSaved(_ meal: SavedMeal) {
+        if let portions = meal.batchPortions, let cooked = meal.cookedGrams {
+            portion = Portion(unit: .gram, quantity: max(10, (cooked / 4 / 10).rounded() * 10))
+            choose(.saved(meal), name: meal.name, nutrition: portions.nutrition(for: portion))
+        } else {
+            choose(.saved(meal), name: meal.name, nutrition: meal.total)
         }
     }
 
@@ -438,6 +510,7 @@ struct LogMealSheet: View {
         foodName = name
         if let nutrition { fill(with: nutrition) } else { fill(with: .zero, blank: true) }
         editingNumbers = source == .typed
+        weighed = nil
         self.source = source
     }
 
@@ -463,7 +536,7 @@ struct LogMealSheet: View {
 
     private func save() {
         guard canSave, let kcal = calories.number else { return }
-        if case .saved(let saved) = source, !editingNumbers {
+        if case .saved(let saved) = source, !editingNumbers, saved.cookedGrams == nil {
             submit(NewMeal(saved: saved, as: mealType, on: DayKey(day)))
             return
         }
@@ -478,7 +551,13 @@ struct LogMealSheet: View {
         )
         // Fiber, sugar and sodium come from the food's data, unless the numbers were typed.
         if source != .typed { meal.setExtras(from: extras) }
-        if let portions = pickerPortions { meal.setAmount(portion, of: portions) }
+        if let portions = pickerPortions { meal.setAmount(loggedPortion, of: portions) }
+        if isConverted, let weighed {
+            meal.notes = "Weighed \(portion.description) \(weighed.rawValue.lowercased())"
+        }
+        if case .saved(let saved) = source, saved.cookedGrams != nil {
+            meal.notes = "From the batch: " + saved.items.map(\.name).joined(separator: ", ")
+        }
         if source == .typed, let amount = typedAmount.number, amount > 0, let size = typedUnit.size {
             meal.grams = (amount * size * 10).rounded() / 10
             meal.unit = typedUnit == .millilitre || typedUnit == .fluidOunce || typedUnit == .cup ? "ml" : "g"
