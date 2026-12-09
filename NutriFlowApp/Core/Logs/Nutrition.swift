@@ -19,6 +19,11 @@ struct Nutrition: Codable, Equatable {
         Nutrition(calories: calories * factor, protein: protein * factor, carbs: carbs * factor, fats: fats * factor,
                   fiber: fiber * factor, sugar: sugar * factor, sodium: sodium * factor)
     }
+
+    static func + (a: Nutrition, b: Nutrition) -> Nutrition {
+        Nutrition(calories: a.calories + b.calories, protein: a.protein + b.protein, carbs: a.carbs + b.carbs,
+                  fats: a.fats + b.fats, fiber: a.fiber + b.fiber, sugar: a.sugar + b.sugar, sodium: a.sodium + b.sodium)
+    }
 }
 
 // Fiber is optional in every source (and older entries don't have it).
@@ -240,6 +245,11 @@ struct FoodPortions: Equatable {
     }
 
     func nutrition(for portion: Portion) -> Nutrition {
+        // A serving is the package's own line ("1 bar, 210 kcal"), as printed: per 100 g
+        // figures worked back from a label round differently (208).
+        if portion.unit.kind == .serving, let serving {
+            return serving.nutrition.scaled(by: portion.quantity)
+        }
         guard let size = portion.unit.size else {
             // A serving the label doesn't weigh: its own numbers, times how many.
             return (serving?.nutrition ?? .zero).scaled(by: portion.quantity)

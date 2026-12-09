@@ -1,0 +1,45 @@
+import XCTest
+
+/// "Up next" on Today: empty for a new account, then a plate from yesterday, logged in one tap.
+final class NextMealUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor func testUpNextLogsAPlateYouHad() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        guard Calendar.current.component(.hour, from: .now) < 22 else {
+            throw XCTSkip("Late at night every meal has passed.")
+        }
+        let (name, email) = uniqueAccount("Next")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+
+        XCTAssertTrue(app.scrollTo(app.staticTexts["upNextEmpty"]).exists, "Nothing to pick from yet")
+        attach(app, "Up next, new account")
+
+        // Yesterday's dinner.
+        app.tabBars.buttons["Fuel"].tap()
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
+        let yesterdayButton = app.buttons[yesterday.formatted(date: .complete, time: .omitted)]
+        if !yesterdayButton.exists { app.buttons["Week before"].tap() }
+        yesterdayButton.tap()
+        app.buttons["Add to dinner"].tap()
+        app.quickAddInOpenForm("Chicken rice bowl", calories: "620", protein: "45")
+
+        app.tabBars.buttons["Today"].tap()
+        let upNext = app.scrollTo(app.descendants(matching: .any)["upNext"])
+        XCTAssertTrue(upNext.waitForExistence(timeout: 10))
+        XCTAssertTrue(upNext.label.contains("Chicken rice bowl"), upNext.label)
+        XCTAssertTrue(upNext.label.contains("620 kcal, 45 g protein"), upNext.label)
+        attach(app, "Up next, a plate from yesterday")
+
+        app.buttons["logUpNext"].tap()
+        XCTAssertTrue(app.text(containing: "logged").waitForExistence(timeout: 10))
+        app.tabBars.buttons["Fuel"].tap()
+        XCTAssertTrue(app.staticTexts["Chicken rice bowl"].waitForExistence(timeout: 10), "Logged today")
+    }
+}

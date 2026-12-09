@@ -21,6 +21,7 @@ struct SettingsView: View {
     @AppStorage(AppLock.enabledKey) private var lockOn = false
     @AppStorage(TextSize.storageKey) private var textSize = TextSize.standard
     @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
+    @AppStorage(SessionTime.storageKey) private var trainingTime = ""
     @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @AppStorage(Haptics.storageKey) private var hapticsOn = true
     @AppStorage(CardStyle.storageKey) private var cardStyle = CardStyle.soft
@@ -226,6 +227,13 @@ struct SettingsView: View {
             RowDivider()
             ChoiceBar(label: "Weeks start on", options: WeekStart.allCases, selection: $weekStart)
                 .padding(.vertical, 16)
+            RowDivider()
+            // For what Today suggests eating before and after a session.
+            ChoiceBar(label: "Usually train", options: SessionTime.allCases.map(Optional.some),
+                      selection: Binding(get: { SessionTime(rawValue: trainingTime) }, set: { trainingTime = $0?.rawValue ?? "" }),
+                      title: { $0?.rawValue ?? "" })
+                .padding(.vertical, 16)
+                .accessibilityIdentifier("settingsTrainingTime")
             RowDivider()
             ChoiceBar(label: "Water a day", options: WaterGoal.options, selection: $waterGoal, title: { "\($0) cups" })
                 .padding(.vertical, 16)

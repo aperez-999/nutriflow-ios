@@ -13,6 +13,8 @@ struct TodayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let user: User
 
+    /// When sessions usually are, for what to eat before and after; asked once on Today.
+    @AppStorage(SessionTime.storageKey) private var trainingTime = ""
     @State private var sheet: Sheet?
     @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @State private var editingWorkout: Workout?
@@ -46,6 +48,7 @@ struct TodayView: View {
                         }
                         header(summary)
                         actions(summary)
+                        upNext(summary)
                         flows(summary)
                         log(summary)
                     }
@@ -241,6 +244,28 @@ struct TodayView: View {
                     .padding(.vertical, 4)
                 textButton(summary.checkIn == nil ? "Check in" : "Edit check-in") { sheet = .checkIn }
             }
+        }
+    }
+
+    /// What to eat next, from what you've eaten before. Hidden once nothing is left to suggest.
+    @ViewBuilder private func upNext(_ summary: DaySummary) -> some View {
+        let time = SessionTime(rawValue: trainingTime)
+        let options = store.nextMeals(goals: user.goals, trainingTime: time)
+        let isNew = !store.hasHistory
+        let asks = time == nil && (summary.checkIn?.minutesAvailable ?? 0) > 0
+        if !options.isEmpty || isNew || asks {
+            NextMealSection(options: options, isNew: isNew, asksTrainingTime: asks,
+                            trainingTime: Binding(get: { time }, set: { trainingTime = $0?.rawValue ?? "" })) { option in
+                do {
+                    for food in option.plate.foods {
+                        _ = try await store.log(NewMeal(again: food, as: option.kind, on: store.today))
+                    }
+                    Toaster.shared.show("\(option.kind.rawValue) logged")
+                } catch {
+                    errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+                }
+            }
+            .transition(.opacity)
         }
     }
 

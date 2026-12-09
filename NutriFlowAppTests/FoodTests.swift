@@ -23,6 +23,16 @@ struct PortionTests {
         #expect(portions.nutrition(for: Portion(unit: .gram, quantity: 50)).protein == 5)
     }
 
+    @Test func aServingReadsAsThePackagePrintsIt() {
+        // 346.7 kcal per 100 g works out to 208 for 60 g; the label prints 210.
+        let portions = FoodPortions(unit: "g", per100: Nutrition(calories: 346.7, protein: 33.3, carbs: 36.7, fats: 11.7),
+                                    serving: .init(label: "1 bar (60 g)", amount: 60,
+                                                   nutrition: Nutrition(calories: 210, protein: 20, carbs: 22, fats: 7)))
+        #expect(portions.nutrition(for: portions.defaultPortion(for: .metric)).calories == 210)
+        #expect(portions.nutrition(for: Portion(unit: portions.units(for: .metric)[0], quantity: 2)).protein == 40)
+        #expect(portions.nutrition(for: Portion(unit: .gram, quantity: 30)).calories.rounded() == 104, "Grams scale per 100 g")
+    }
+
     @Test func plainFoodsStartAtTheirFirstHouseholdMeasure() {
         let portions = FoodPortions(unit: "g", per100: rice, serving: nil,
                                     measures: [.init(label: "cup, cooked", grams: 158)])

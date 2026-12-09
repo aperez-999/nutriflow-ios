@@ -76,6 +76,30 @@ final class TodayStore {
         return value
     }
 
+    @ObservationIgnored private var nextCache: (key: String, value: [NextMeal])?
+
+    /// What to eat next, against today's targets and training. Kept until the logs, the goals,
+    /// the hour or the training time change.
+    func nextMeals(goals: User.Goals, trainingTime: SessionTime?) -> [NextMeal] {
+        let summary = summary(goals: goals)
+        let now = clock()
+        let hour = Calendar.current.component(.hour, from: now)
+        let targets = FuelTargets.today(goals: goals, level: summary.readiness.level)
+        let left = Nutrition(calories: max(0, Double(targets.calories) - summary.calories),
+                             protein: max(0, Double(targets.protein) - summary.protein), carbs: 0, fats: 0)
+        let training = NextMeal.training(workedOutToday: !summary.workouts.filter { DayKey($0.date) == today }.isEmpty,
+                                         plansSession: (summary.checkIn?.minutesAvailable ?? 0) > 0,
+                                         time: trainingTime, hour: hour)
+        let key = "\(revision)|\(today.rawValue)|\(hour)|\(Int(left.calories))|\(Int(left.protein))|\(training)"
+        if let cached = nextCache, cached.key == key { return cached.value }
+        let value = NextMeal.options(meals: meals, today: today, hour: hour, left: left, training: training)
+        nextCache = (key, value)
+        return value
+    }
+
+    /// Whether anything was logged before today, so "what next" has something to pick from.
+    var hasHistory: Bool { meals.contains { DayKey($0.date) < today } }
+
     @ObservationIgnored private var dayCache: (revision: Int, byDay: [DayKey: [Meal]])?
 
     /// Meals by the day they're on, kept until the logs change.
