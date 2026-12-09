@@ -357,6 +357,8 @@ private struct MealGroup: View {
     /// When this meal is empty and the day before had it: log the same again.
     var sameAsDayBefore: (() -> Void)?
     var dayBeforeCalories: Double = 0
+    /// Starred foods, kept at hand when logging.
+    @AppStorage(FavoriteFoods.storageKey) private var favorites = ""
     let onAdd: () -> Void
     let onSaveAsMeal: () -> Void
     let onEdit: (Meal) -> Void
@@ -571,6 +573,10 @@ private struct MealGroup: View {
         }
         if let logAgainToday {
             Button("Log again today", systemImage: "arrow.uturn.forward") { logAgainToday(meal) }
+        }
+        let starred = FavoriteFoods.contains(meal.foodName, in: favorites)
+        Button(starred ? "Remove from favorites" : "Favorite", systemImage: starred ? "star.slash" : "star") {
+            favorites = FavoriteFoods.toggling(meal.foodName, in: favorites)
         }
         Button("Delete", systemImage: "trash", role: .destructive) { onDelete(meal) }
     }

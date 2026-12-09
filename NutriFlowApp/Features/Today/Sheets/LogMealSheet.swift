@@ -58,13 +58,28 @@ struct LogMealSheet: View {
     @State private var editingNumbers = false
     /// The estimate sheet, in words or from a photo.
     @State private var estimating: DescribeMealSheet.Mode?
-    @State private var history = History.recent
+    /// The tab last looked at, so a routine opens where it left off.
+    @AppStorage("foodHistoryTab") private var storedHistory = History.recent
+    @AppStorage(FavoriteFoods.storageKey) private var favorites = ""
     @State private var creatingSavedMeal = false
+    @State private var saying = false
 
-    /// Like a food diary: the foods logged lately, the ones logged most, or saved meals.
-    private enum History: String, CaseIterable, Hashable { case recent = "Recent", frequent = "Frequent", saved = "Saved" }
+    /// Like a food diary: the foods logged lately, the ones logged most, starred ones, or saved meals.
+    private enum History: String, CaseIterable, Hashable {
+        case recent = "Recent", frequent = "Frequent", favorites = "Favorites", saved = "Saved"
+    }
 
-    private var historyOptions: [History] { purpose == .log ? History.allCases : [.recent, .frequent] }
+    private var historyOptions: [History] { purpose == .log ? History.allCases : [.recent, .frequent, .favorites] }
+    private var history: History { historyOptions.contains(storedHistory) ? storedHistory : .recent }
+
+    private func foods(for tab: History) -> [Meal] {
+        switch tab {
+        case .recent: recentFoods.isEmpty ? usualFoods : recentFoods
+        case .frequent: allFoods.isEmpty ? usualFoods : Array(allFoods.prefix(15))
+        case .favorites: FavoriteFoods.foods(in: favorites, from: allFoods.isEmpty ? usualFoods : allFoods)
+        case .saved: []
+        }
+    }
     @State private var isSaving = false
     @State private var errorMessage: String?
     /// What's been logged since the sheet opened: it stays open for the next food.
@@ -140,6 +155,13 @@ struct LogMealSheet: View {
             .errorFeedback(errorMessage)
             .sheet(isPresented: $creatingSavedMeal) {
                 SavedMealSheet(meal: nil)
+            }
+            .sheet(isPresented: $saying) {
+                SayMealSheet(kind: mealType, day: DayKey(day), yours: allFoods.isEmpty ? usualFoods : allFoods,
+                             estimate: estimate) { meal in
+                    try await onSave(meal)
+                    withAnimation(.nfExpand) { logged.append(meal.foodName) }
+                }
             }
             .sheet(item: $estimating) { mode in
                 DescribeMealSheet(mode: mode, estimate: estimate, estimatePhoto: estimatePhoto) { name, nutrition, grams in
@@ -233,8 +255,8 @@ struct LogMealSheet: View {
             }
 
             if !isSearching && (!usualFoods.isEmpty || !recentFoods.isEmpty || purpose == .log) {
-                VStack(alignment: .leading, spacing: 14) {
-                    ChoiceBar(label: "History", options: historyOptions, selection: $history, title: \.rawValue)
+                VStack(alignment: .leading, spacing: 12) {
+                    HistoryTabs(options: historyOptions, selection: Binding(get: { history }, set: { storedHistory = $0 }))
                         .accessibilityIdentifier("foodHistory")
                     Group {
                         if history == .saved {
@@ -242,14 +264,16 @@ struct LogMealSheet: View {
                                            onLog: { submit(NewMeal(saved: $0, as: mealType, on: DayKey(day))) },
                                            onNew: { creatingSavedMeal = true })
                         } else {
-                            let foods = history == .recent && !recentFoods.isEmpty ? recentFoods : usualFoods
+                            let foods = foods(for: history)
                             if foods.isEmpty {
-                                Text("Foods you log show up here.")
+                                Text(history == .favorites ? "Hold a food and tap Favorite to keep it here."
+                                                           : "Foods you log show up here.")
                                     .nfFont(.body)
                                     .foregroundStyle(.inkMuted)
                                     .padding(.horizontal, 4)
+                                    .accessibilityIdentifier("historyEmpty")
                             } else {
-                                UsualFoodsList(foods: foods, onPick: { meal in
+                                UsualFoodsList(foods: foods, favorites: $favorites, onPick: { meal in
                                     portion = meal.startingPortion
                                     choose(.usual(meal), name: meal.foodName, nutrition: meal.nutrition)
                                 }, onLogAgain: logAgain, actionLabel: purpose == .log ? "Log" : "Add")
@@ -276,7 +300,7 @@ struct LogMealSheet: View {
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
                     .padding(.horizontal, 4)
-                UsualFoodsList(foods: matches, onPick: { meal in
+                UsualFoodsList(foods: matches, favorites: $favorites, onPick: { meal in
                     portion = meal.startingPortion
                     choose(.usual(meal), name: meal.foodName, nutrition: meal.nutrition)
                 }, onLogAgain: logAgain, actionLabel: purpose == .log ? "Log" : "Add")
@@ -296,8 +320,15 @@ struct LogMealSheet: View {
             }
             WayTile(title: "Photo", systemImage: "camera") { estimating = .photo }
                 .accessibilityIdentifier("mealPhoto")
-            WayTile(title: "Describe", systemImage: "text.bubble") { estimating = .words }
-                .accessibilityIdentifier("describeMeal")
+            // Logging: one sentence, every food in it logged on its own. Adding one food to a
+            // saved meal: a description that makes one food.
+            if purpose == .log {
+                WayTile(title: "Say it", systemImage: "mic") { saying = true }
+                    .accessibilityIdentifier("sayMeal")
+            } else {
+                WayTile(title: "Describe", systemImage: "text.bubble") { estimating = .words }
+                    .accessibilityIdentifier("describeMeal")
+            }
             WayTile(title: "Quick add", systemImage: "number") {
                 choose(.typed, name: query.trimmingCharacters(in: .whitespaces), nutrition: nil)
             }
@@ -597,8 +628,49 @@ struct CompactNumberField: View {
 }
 
 /// "Your usual foods": tap one to fill the form, or + to log it again now.
+/// The history's tabs: plain words, the chosen one in ink with a line under it.
+private struct HistoryTabs<Tab: RawRepresentable & Hashable>: View where Tab.RawValue == String {
+    let options: [Tab]
+    @Binding var selection: Tab
+    @Namespace private var underline
+
+    var body: some View {
+        HStack(spacing: 20) {
+            ForEach(options, id: \.self) { tab in
+                let isSelected = tab == selection
+                Button {
+                    withAnimation(.nfFast) { selection = tab }
+                } label: {
+                    Text(tab.rawValue)
+                        .nfFont(.label)
+                        .foregroundStyle(isSelected ? Color.ink : .inkMuted)
+                        .padding(.vertical, 8)
+                        .overlay(alignment: .bottom) {
+                            if isSelected {
+                                Capsule()
+                                    .fill(Color.ink)
+                                    .frame(height: 2)
+                                    .matchedGeometryEffect(id: "underline", in: underline)
+                            }
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 4)
+        .haptic(.selection, trigger: selection)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Your foods: the amount you had and its numbers, a star on favorites. Hold one to star it.
 private struct UsualFoodsList: View {
     let foods: [Meal]
+    @Binding var favorites: String
     let onPick: (Meal) -> Void
     let onLogAgain: (Meal) -> Void
     var actionLabel = "Log"
@@ -607,10 +679,16 @@ private struct UsualFoodsList: View {
         VStack(spacing: 0) {
             ForEach(foods) { meal in
                 if meal != foods.first { RowDivider() }
-                QuickRow(title: meal.foodName,
-                         detail: "\(Int(meal.calories.rounded())) kcal, \(meal.protein.fieldText) g protein",
+                let starred = FavoriteFoods.contains(meal.foodName, in: favorites)
+                QuickRow(title: meal.foodName, starred: starred,
+                         detail: "\(meal.amountText), \(Int(meal.calories.rounded())) kcal, \(meal.protein.fieldText) g protein",
                          actionLabel: "\(actionLabel) \(meal.foodName) again",
                          onPick: { onPick(meal) }, onAction: { onLogAgain(meal) })
+                    .contextMenu {
+                        Button(starred ? "Remove from favorites" : "Favorite", systemImage: starred ? "star.slash" : "star") {
+                            withAnimation(.nfBase) { favorites = FavoriteFoods.toggling(meal.foodName, in: favorites) }
+                        }
+                    }
             }
         }
         .rowGroup()
@@ -655,6 +733,7 @@ private struct SavedMealsList: View {
 /// One line of history: a name and its numbers to tap, and a round + to log it straight away.
 private struct QuickRow: View {
     let title: String
+    var starred = false
     let detail: String
     let actionLabel: String
     let onPick: () -> Void
@@ -664,13 +743,22 @@ private struct QuickRow: View {
         HStack(spacing: 12) {
             Button(action: onPick) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .lineLimit(2)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(title)
+                            .nfFont(.label)
+                            .foregroundStyle(.ink)
+                            .lineLimit(2)
+                        if starred {
+                            Image(systemName: "star.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Flow.fuel.text)
+                                .accessibilityLabel("Favorite")
+                        }
+                    }
                     Text(detail)
                         .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
+                        .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 12)

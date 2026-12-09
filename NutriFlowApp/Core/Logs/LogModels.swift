@@ -67,9 +67,12 @@ struct Meal: Codable, Identifiable, Equatable {
     var unit: String?
     /// The amount as it was picked ("1.5 cups, cooked"), when it was picked from a food.
     var portion: LoggedPortion?
+    /// When it was logged. `date` is the day it's for (stored at noon), so this is what puts a
+    /// day's foods in the order they went in. Nil until the server has it.
+    var createdAt: Date?
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber, sugar, sodium, grams, unit, portion
+        case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber, sugar, sodium, grams, unit, portion, createdAt
     }
 
     /// How much it was, under its name in the diary: "130 g", "1 bottle · 340 ml",

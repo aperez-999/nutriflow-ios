@@ -256,8 +256,11 @@ struct DescribeMealSheet: View {
 
 /// One estimated food: a quarter more or less with the buttons, or tap it to type the amount
 /// in grams, ounces, millilitres, fluid ounces or cups. Or remove it.
-private struct LineRow: View {
+/// One food of an estimate: its amount and calories, − and + to change it, and the amount
+/// typed in when tapped. Shared with "Say it", which tags the foods that are yours.
+struct LineRow: View {
     let line: String
+    var tag: String? = nil
     /// The amount the estimate was for; `scale` is the share of it eaten.
     let baseGrams: Double
     let amount: String
@@ -278,15 +281,21 @@ private struct LineRow: View {
                     if isEditing { syncText(); typing = true }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(line)
-                            .nfFont(.label)
-                            .foregroundStyle(.ink)
-                            .lineLimit(2)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(line)
+                                .nfFont(.label)
+                                .foregroundStyle(.ink)
+                                .lineLimit(2)
+                            if let tag {
+                                Text(tag)
+                                    .nfFont(.caption)
+                                    .foregroundStyle(Flow.fuel.text)
+                            }
+                        }
                         Text("\(amount), \(Int(calories.rounded())) kcal")
                             .nfFont(.caption)
                             .foregroundStyle(.inkMuted)
                             .underline(isEditing)
-                            .monospacedDigit()
                             .contentTransition(.numericText(value: calories))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -31,9 +31,11 @@ struct NextMealTests {
         let kinds = Meal.Kind.defaults
         #expect(NextMeal.nextKind(loggedToday: [.breakfast], hour: 9, kinds: kinds)?.next == .lunch)
         #expect(NextMeal.nextKind(loggedToday: [.breakfast], hour: 9, kinds: kinds)?.after == [.dinner])
-        #expect(NextMeal.nextKind(loggedToday: [], hour: 16, kinds: kinds)?.next == .dinner, "Lunch has passed")
-        #expect(NextMeal.nextKind(loggedToday: [.dinner], hour: 21, kinds: kinds)?.next == .snack)
-        #expect(NextMeal.nextKind(loggedToday: [.dinner, .snack], hour: 21, kinds: kinds) == nil)
+        #expect(NextMeal.nextKind(loggedToday: [], hour: 16, kinds: kinds)?.next == .lunch, "Breakfast is over, lunch is still missing")
+        #expect(NextMeal.nextKind(loggedToday: [.lunch], hour: 16, kinds: kinds)?.next == .dinner)
+        #expect(NextMeal.nextKind(loggedToday: [.lunch, .dinner], hour: 21, kinds: kinds)?.next == .snack)
+        #expect(NextMeal.nextKind(loggedToday: [.lunch, .dinner, .snack], hour: 21, kinds: kinds) == nil)
+        #expect(NextMeal.nextKind(loggedToday: [], hour: 22, kinds: kinds) == nil, "The day is over")
     }
 
     @Test func picksTheUsualPlateThatFitsWhatsLeft() throws {
@@ -42,7 +44,31 @@ struct NextMealTests {
         let first = try #require(options.first)
         #expect(first.kind == .lunch)
         #expect(first.plate.name == "Chicken rice bowl", "Had most, and half of what's left for lunch and dinner")
-        #expect(first.reason == "Leaves about 960 kcal for dinner")
+        #expect(first.reason == "Your usual lunch, leaves about 960 kcal for dinner")
+    }
+
+    @Test func theUsualPlateFollowsWhatYouEatAndTakesTurns() throws {
+        // Rice and beans every lunch, with chicken or ground beef; a salad once.
+        var meals: [Meal] = []
+        let days = ["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-07", "2026-12-08"]
+        for (index, day) in days.enumerated() {
+            meals.append(food(day, .lunch, "White rice", kcal: 260, protein: 5, fats: 1))
+            meals.append(food(day, .lunch, "Black beans", kcal: 130, protein: 8, fats: 1))
+            meals.append(index.isMultiple(of: 2) ? food(day, .lunch, "Chicken breast", kcal: 250, protein: 46, fats: 5)
+                                                 : food(day, .lunch, "Ground beef", kcal: 330, protein: 30, fats: 20))
+        }
+        meals.append(food("2026-12-06", .lunch, "Side salad", kcal: 80, protein: 2))
+
+        let plate = try #require(NextMeal.usualPlate(for: .lunch, meals: meals, before: today))
+        // Ground beef was last on the 8th, chicken on the 7th: chicken's turn.
+        #expect(plate.name == "White rice, Chicken breast and Black beans")
+        #expect(plate.nutrition.calories == 640)
+
+        let options = NextMeal.options(meals: meals, today: today, hour: 12,
+                                       left: Nutrition(calories: 1600, protein: 130, carbs: 0, fats: 0), training: .none)
+        #expect(options.first?.plate == plate)
+        #expect(options.first?.reason == "Your usual lunch, leaves about 960 kcal for dinner")
+        #expect(NextMeal.usualPlate(for: .dinner, meals: meals, before: today) == nil, "No dinners logged")
     }
 
     @Test func aPlateIsTheFoodsOfOneMeal() {

@@ -41,5 +41,18 @@ final class NextMealUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "logged").waitForExistence(timeout: 10))
         app.tabBars.buttons["Fuel"].tap()
         XCTAssertTrue(app.staticTexts["Chicken rice bowl"].waitForExistence(timeout: 10), "Logged today")
+
+        // A favorite: held in Recent, then kept under Favorites.
+        app.tabBars.buttons["Today"].tap()
+        app.todayAction("Log meal")
+        app.buttons["Recent"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chicken rice bowl'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.press(forDuration: 1)
+        app.buttons["Favorite"].tap()
+        app.buttons["Favorites"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Under Favorites")
+        XCTAssertFalse(app.staticTexts["historyEmpty"].exists)
+        attach(app, "Log a meal, favorites")
     }
 }

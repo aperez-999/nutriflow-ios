@@ -4,10 +4,15 @@ import Foundation
 /// Ranked by how often they were logged, then how recently. They come from the logs on the
 /// account, so they're the same on every device.
 enum UsualFoods {
-    /// The last different foods logged, newest first.
-    static func recent(_ meals: [Meal], limit: Int = 8) -> [Meal] {
+    /// The last different foods logged, newest first: by day, then by when each went in. One
+    /// still on its way to the server went in just now.
+    static func recent(_ meals: [Meal], limit: Int = 20) -> [Meal] {
         var seen = Set<String>()
-        return meals.sorted { $0.date > $1.date }.filter { meal in
+        return meals.sorted {
+            let (a, b) = (DayKey($0.date), DayKey($1.date))
+            return a != b ? a > b : ($0.createdAt ?? .distantFuture) > ($1.createdAt ?? .distantFuture)
+        }
+        .filter { meal in
             let key = meal.foodName.trimmingCharacters(in: .whitespaces).lowercased()
             return !key.isEmpty && seen.insert(key).inserted
         }

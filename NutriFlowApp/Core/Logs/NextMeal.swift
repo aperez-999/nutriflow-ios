@@ -69,15 +69,53 @@ struct NextMeal: Equatable {
         return .before(time)
     }
 
-    /// The meal times the day runs through; other meals (named by the user) never pass.
-    private static let endHour: [Meal.Kind: Int] = [.breakfast: 11, .lunch: 15, .dinner: 21]
-
-    /// The next meal not logged yet, and the meals still to come after it, as of `hour`.
+    /// The first meal not logged yet, in the day's order, and the main meals after it. Breakfast
+    /// is over at 11, and the day at 10 at night; a later meal missed stays next until it's in.
     static func nextKind(loggedToday: Set<Meal.Kind>, hour: Int, kinds: [Meal.Kind]) -> (next: Meal.Kind, after: [Meal.Kind])? {
-        let ahead = kinds.filter { $0 != .snack && !loggedToday.contains($0) && hour < (endHour[$0] ?? 24) }
-        if let next = ahead.first { return (next, Array(ahead.dropFirst())) }
-        if kinds.contains(.snack), !loggedToday.contains(.snack), hour < 22 { return (.snack, []) }
-        return nil
+        guard hour < 22 else { return nil }
+        let open = kinds.filter { !loggedToday.contains($0) && !($0 == .breakfast && hour >= 11) }
+        guard let next = open.first else { return nil }
+        return (next, open.dropFirst().filter { $0 != .snack })
+    }
+
+    /// What you usually have for `kind`, put together from the last 30 days of it: the foods
+    /// that keep coming back (on at least two of those days, and a third of them) and that you
+    /// eat together, each at the amount you last had it. Foods that take each other's place,
+    /// chicken one day and ground beef the next, take turns: the one you had longer ago.
+    static func usualPlate(for kind: Meal.Kind, meals: [Meal], before today: DayKey) -> Plate? {
+        let since = today.adding(days: -30)
+        let past = meals.filter { let day = DayKey($0.date); return $0.mealType == kind && day < today && day >= since }
+        let dayCount = Set(past.map { DayKey($0.date) }).count
+        guard dayCount >= 2 else { return nil }
+
+        var foods: [String: (days: Set<DayKey>, latest: Meal)] = [:]
+        for meal in past {
+            let key = meal.foodName.trimmingCharacters(in: .whitespaces).lowercased()
+            guard !key.isEmpty else { continue }
+            var entry = foods[key] ?? ([], meal)
+            entry.days.insert(DayKey(meal.date))
+            if meal.date >= entry.latest.date { entry.latest = meal }
+            foods[key] = entry
+        }
+        let needed = max(2, (dayCount + 2) / 3)
+        var left = foods.filter { $0.value.days.count >= needed }
+            .sorted { $0.value.days.count != $1.value.days.count ? $0.value.days.count > $1.value.days.count : $0.key < $1.key }
+        var chosen: [(days: Set<DayKey>, latest: Meal)] = []
+        func goesWithChosen(_ days: Set<DayKey>) -> Bool { chosen.allSatisfy { !$0.days.isDisjoint(with: days) } }
+
+        while chosen.count < 5, let candidate = left.first(where: { goesWithChosen($0.value.days) }) {
+            // Never eaten with the candidate, but fits the rest: one or the other.
+            let turns = left.filter { $0.key == candidate.key
+                || (goesWithChosen($0.value.days) && $0.value.days.isDisjoint(with: candidate.value.days)) }
+            let pick = turns.min { ($0.value.days.max() ?? today) < ($1.value.days.max() ?? today) }!
+            chosen.append(pick.value)
+            let taken = Set(turns.map(\.key))
+            left.removeAll { taken.contains($0.key) }
+        }
+        guard !chosen.isEmpty else { return nil }
+        // Named biggest first: "White rice, Chicken breast and Black beans".
+        let plate = chosen.map(\.latest).sorted { $0.calories > $1.calories }
+        return Plate(foods: plate, nutrition: plate.reduce(.zero) { $0 + $1.nutrition }, kind: kind, times: dayCount)
     }
 
     /// The best options for the next meal, best first. Empty when nothing is left to eat today,
@@ -113,10 +151,17 @@ struct NextMeal: Equatable {
             return (plate, score)
         }
 
-        return scored.sorted { $0.score < $1.score }.prefix(limit).map { option in
-            NextMeal(kind: next, plate: option.plate,
-                     reason: reason(for: option.plate, next: next, after: after, left: left, training: training))
+        // Your usual one first, when it fits what's left.
+        var usual: NextMeal?
+        if let plate = usualPlate(for: next, meals: meals, before: today), plate.nutrition.calories <= left.calories + 50 {
+            let fit = reason(for: plate, next: next, after: after, left: left, training: training)
+            usual = NextMeal(kind: next, plate: plate,
+                             reason: training == .none ? "Your usual \(next.rawValue.lowercased()), \(fit.prefix(1).lowercased() + fit.dropFirst())" : fit)
         }
+        let others = scored.sorted { $0.score < $1.score }
+            .filter { option in usual.map { Set($0.plate.foods.map(\.foodName)) != Set(option.plate.foods.map(\.foodName)) } ?? true }
+            .map { NextMeal(kind: next, plate: $0.plate, reason: reason(for: $0.plate, next: next, after: after, left: left, training: training)) }
+        return Array(([usual].compactMap { $0 } + others).prefix(limit))
     }
 
     /// Every plate eaten before today in the last 90 days, and each food on its own, the latest

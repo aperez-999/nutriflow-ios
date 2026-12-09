@@ -77,24 +77,23 @@ final class PortionsUITests: XCTestCase {
         app.buttons["Close"].tap()
         app.tabBars.buttons["Today"].tap()
 
-        // Described in words: an estimate to check, then the form to log.
+        // Said in one sentence: each food read out to check, then each logged on its own, to the
+        // meal the sentence names.
         app.todayAction("Log meal")
-        app.buttons["describeMeal"].tap()
-        app.type("two scrambled eggs and a slice of toast", into: app.textViews["describeText"].exists ? app.textViews["describeText"] : app.textFields["describeText"])
-        app.buttons["estimateMeal"].tap()
-        XCTAssertTrue(app.staticTexts["Estimate"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.text(containing: "Total").exists)
-        // Each item reads "<amount> g, <calories> kcal" (or oz): plain numbers, nothing left over.
+        app.buttons["sayMeal"].tap()
+        app.type("two scrambled eggs and a slice of toast for breakfast",
+                 into: app.textViews["sayText"].exists ? app.textViews["sayText"] : app.textFields["sayText"])
+        app.buttons["readSaid"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["saidTotal"].waitForExistence(timeout: 30))
+        // Each food reads "<amount> g, <calories> kcal" (or oz): plain numbers, nothing left over.
         let amount = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"^\d+(\.\d)? (g|oz), \d+ kcal$"#)).firstMatch
-        XCTAssertTrue(amount.exists, "An item's amount reads plainly")
-        app.buttons["useEstimate"].tap()
-        XCTAssertTrue(app.text(containing: "An estimate.").waitForExistence(timeout: 5))
-        app.buttons["editNumbers"].tap()
-        let calories = app.textFields["calories"].value as? String ?? ""
-        XCTAssertGreaterThan(Int(calories) ?? 0, 100, "The totals filled the form")
-        app.buttons["saveMeal"].tap()
-        XCTAssertTrue(app.buttons["saveMeal"].waitForNonExistence(timeout: 10), "Logged")
-        XCTAssertTrue(app.descendants(matching: .any)["loggedSoFar"].exists, "It stays open for the next food")
+        XCTAssertTrue(amount.exists, "A food's amount reads plainly")
+        XCTAssertTrue(app.buttons["logSaid"].label.hasSuffix("foods to breakfast"), app.buttons["logSaid"].label)
+        attach(app, "Say it")
+        app.buttons["logSaid"].tap()
+        let soFar = app.descendants(matching: .any)["loggedSoFar"]
+        XCTAssertTrue(soFar.waitForExistence(timeout: 20), "Logged, and the meal sheet stays open")
+        XCTAssertTrue(soFar.label.contains(","), "More than one food: \(soFar.label)")
         app.finishLogging()
     }
 }
