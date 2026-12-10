@@ -18,12 +18,21 @@ struct MeView: View {
     @State private var showingSettings = false
     @State private var showingMemory = false
     @State private var showingSavedMeals = false
+    @State private var showingPatterns = false
+    @AppStorage(Experiment.storageKey) private var experiment = ""
     @State private var choosingPhoto = false
     @State private var photoItem: PhotosPickerItem?
     @State private var isSavingPhoto = false
     @State private var invites: Invites?
     @State private var weekCard: Image?
     @State private var errorMessage: String?
+
+    /// The two weeks being tried, or what the screen is.
+    private var patternsDetail: String {
+        guard let trying = Experiment(stored: experiment) else { return "What your logs show, and two weeks to try a change" }
+        if trying.isOver(today: today.today) { return "Two weeks done. See how it went" }
+        return "Day \(trying.dayNumber(today: today.today)) of \(Experiment.length): \(trying.kind.title.lowercased())"
+    }
 
     var body: some View {
         NavigationStack {
@@ -57,6 +66,12 @@ struct MeView: View {
                         SettingsRow(title: "Your body", systemImage: "ruler", detail: bodyDetail) { sheet = .body }
                     }
 
+                    SettingsSection(title: "Your logs") {
+                        SettingsRow(title: "Patterns", systemImage: "chart.line.uptrend.xyaxis",
+                                    detail: patternsDetail) { showingPatterns = true }
+                            .accessibilityIdentifier("patternsSetting")
+                    }
+
                     SettingsSection(title: "Your coach") {
                         SettingsRow(title: "About you", systemImage: "person.text.rectangle",
                                     detail: aboutDetail) { sheet = .about }
@@ -83,6 +98,7 @@ struct MeView: View {
             .navigationDestination(isPresented: $showingSettings) { SettingsView(user: user) }
             .navigationDestination(isPresented: $showingMemory) { CoachMemoryView() }
             .navigationDestination(isPresented: $showingSavedMeals) { SavedMealsView() }
+            .navigationDestination(isPresented: $showingPatterns) { PatternsView(user: user) }
             .sheet(item: $sheet) { sheet in
                 switch sheet {
                 case .targets:
