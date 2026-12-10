@@ -47,8 +47,8 @@ struct FuelView: View {
                                          burned: store.energy?.isReady == true ? store.energy?.expenditure : nil,
                                          trained: store.workouts.contains { DayKey($0.date) == day && $0.caloriesBurned > 0 },
                                          nutrients: FuelNutrient.list(nutrients),
-                                         lines: advice(fuel: fuel, targets: targets, today: today,
-                                                       level: summary.readiness.level, checkIn: summary.checkIn)) {
+                                         advice: advice(fuel: fuel, targets: targets, today: today,
+                                                        level: summary.readiness.level, checkIn: summary.checkIn)) {
                                 editingTargets = true
                             }
                             meals(fuel, today: today)
@@ -120,18 +120,16 @@ struct FuelView: View {
 
     // MARK: Sections
 
-    /// One or two lines under the summary: what to eat next today, or what the day was.
-    private func advice(fuel: FuelDay, targets: FuelTargets, today: DayKey, level: Readiness.Level, checkIn: CheckIn?) -> [String] {
+    /// Under the summary: what to aim for in the next meal today, and why the targets moved;
+    /// on another day, what it's measured against.
+    private func advice(fuel: FuelDay, targets: FuelTargets, today: DayKey, level: Readiness.Level,
+                        checkIn: CheckIn?) -> (next: FuelAdvice.Next?, note: String?) {
         if fuel.day == today {
-            return [
-                FuelAdvice.next(eaten: fuel.eaten, targets: targets, level: level,
-                                hour: Calendar.current.component(.hour, from: .now)),
-                FuelTargets.note(goals: user.goals, level: level, checkIn: checkIn),
-            ].compactMap { $0 }
+            return (FuelAdvice.parts(eaten: fuel.eaten, targets: targets, level: level,
+                                     hour: Calendar.current.component(.hour, from: .now)),
+                    FuelTargets.note(goals: user.goals, level: level, checkIn: checkIn))
         }
-        return fuel.day < today
-            ? ["Against your everyday targets. Add anything you forgot under its meal."]
-            : ["Planning ahead: meals added here count on that day."]
+        return (nil, fuel.day < today ? "Compared with your everyday targets." : "Meals added here count on that day.")
     }
 
     /// Every meal of the day in one group: a line each with its calories, open for the food.
@@ -140,7 +138,8 @@ struct FuelView: View {
         let groups = Array(fuel.byKind.enumerated())
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(groups, id: \.offset) { index, group in
-                if index > 0 { RowDivider().padding(.horizontal, Space.inset) }
+                // Each meal its own band: a line edge to edge between them.
+                if index > 0 { Rectangle().fill(Color.border).frame(height: 1) }
                 let before = dayBefore.byKind.first { $0.kind == group.kind }?.meals ?? []
                 MealGroup(kind: group.kind, meals: group.meals,
                           nutrients: FuelNutrient.list(nutrients),
@@ -156,7 +155,6 @@ struct FuelView: View {
                           onDelete: { delete($0) })
             }
         }
-        .padding(.vertical, 6)
         .modifier(Card())
         .animation(.nfBase, value: fuel)
     }
@@ -459,16 +457,18 @@ private struct MealGroup: View {
             if open && !meals.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(meals) { meal in
-                        RowDivider()
+                        if meal != meals.first { RowDivider() }
                         row(meal)
                     }
                 }
-                .padding(.top, 10)
+                // The foods sit under their meal.
+                .padding(.leading, 14)
+                .padding(.top, 8)
                 .transition(.nfArrive)
             }
         }
         .padding(.horizontal, Space.inset)
-        .padding(.vertical, 10)
+        .padding(.vertical, 14)
         // A food dragged over the meal tints it, to show where it lands.
         .background(Flow.fuel.subtle.opacity(isTargeted ? 1 : 0))
         .animation(.nfBase, value: isTargeted)
@@ -620,7 +620,7 @@ private struct DiarySummary: View {
     /// Whether the day has a workout; the target doesn't grow with it, and the note says why.
     var trained = false
     let nutrients: [FuelNutrient]
-    let lines: [String]
+    let advice: (next: FuelAdvice.Next?, note: String?)
     let onEdit: () -> Void
 
     /// The page last swiped to, kept between visits.
@@ -659,15 +659,33 @@ private struct DiarySummary: View {
                 ForEach(nutrients) { nutrient(nutrient: $0) }
             }
 
-            if !lines.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                        Text(line)
-                            .nfFont(index == 0 ? .body : .caption)
-                            .foregroundStyle(index == 0 ? Color.ink : Color.inkMuted)
-                            .fixedSize(horizontal: false, vertical: true)
+            if let next = advice.next {
+                // What to aim for next: the meal, then each amount as a pill.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(next.label)
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                    if !next.amounts.isEmpty {
+                        FlowLayout(spacing: 6) {
+                            ForEach(next.amounts, id: \.self) { amount in
+                                Text(amount)
+                                    .nfFont(.caption)
+                                    .foregroundStyle(Flow.fuel.text)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Flow.fuel.subtle, in: .capsule)
+                            }
+                        }
                     }
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("fuelNext")
+            }
+            if let note = advice.note {
+                Text(note)
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             RowDivider()

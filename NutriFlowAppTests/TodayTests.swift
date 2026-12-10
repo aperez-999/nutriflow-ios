@@ -114,9 +114,9 @@ struct DaySummaryTests {
         #expect(summary.readiness.level == .low)
         #expect(summary.plan.workoutIntensity == "Low")
         #expect(summary.plan.fuel.headline == "Eat before you train")
-        #expect(summary.plan.fuel.detail.hasPrefix("Eat before your main session"))
-        #expect(summary.plan.recover.headline == "Easy day, extra fluids, early night")
-        #expect(summary.plan.recover.detail.hasPrefix("Bias toward recovery"))
+        #expect(summary.plan.fuel.detail.hasPrefix("Something with protein and carbs"))
+        #expect(summary.plan.recover.headline == "Easy day, early night")
+        #expect(summary.plan.recover.detail.hasPrefix("Move a little"))
     }
 }
 

@@ -30,8 +30,8 @@ struct FoodFit: Equatable {
         // Protein-dense: 20 g or more, or at least 30% of its calories from protein.
         let proteinDense = food.protein >= 20 || (food.calories > 0 && food.protein * 4 / food.calories >= 0.3)
         notes.append(proteinDense
-            ? "A strong protein hit: \(Int(food.protein.rounded())) g, taking you to \(proteinShare)% of today’s protein."
-            : "Takes you to \(proteinShare)% of today’s protein.")
+            ? "\(Int(food.protein.rounded())) g protein. Gets you to \(proteinShare)% of today’s."
+            : "Gets you to \(proteinShare)% of today’s protein.")
 
         let left = Int((calorieGoal - caloriesAfter).rounded())
         notes.append(fits
@@ -39,9 +39,9 @@ struct FoodFit: Equatable {
             : "\((-left).formatted()) kcal past your \(Int(calorieGoal).formatted()) kcal goal.")
 
         if !summary.workouts.isEmpty, food.protein >= 15 {
-            notes.append("Well timed after today’s session.")
+            notes.append("Good after today’s session.")
         } else if summary.workouts.isEmpty, summary.readiness.level == .high, food.carbs >= 20 {
-            notes.append("Carbs to fuel a hard session today.")
+            notes.append("Carbs for today’s hard session.")
         }
         self.notes = notes
     }

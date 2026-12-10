@@ -45,7 +45,7 @@ struct WeightPlan: Equatable {
             status = .learning
             arrival = nil
             headline = "Still learning your trend."
-            advice = ["Weigh in three or more mornings a week, before breakfast. About two weeks in, this shows where you’re heading and what to change."]
+            advice = ["Weigh in a few mornings a week, before breakfast. After about two weeks this shows your trend."]
             return
         }
 
@@ -74,24 +74,24 @@ struct WeightPlan: Equatable {
         switch (direction, status) {
         case (_, .onTrack):
             headline = direction == .hold ? "Holding steady." : "On track, \(pace)."
-            var lines = ["Keep doing what you’re doing. Your verdict still moves the carbs day to day."]
+            var lines = ["On track. Keep going."]
             if let arrival { lines.insert("At this pace you reach your goal around \(arrival.formatted(.dateTime.month(.wide).day())).", at: 0) }
             advice = lines
         case (.lose, .tooFast):
             headline = "Losing fast, \(pace)."
-            advice = ["Eat about \(Int(gap * Self.kcalPerKg / 7 / 50) * 50) kcal more a day so the weight you lose is fat, not muscle.",
+            advice = ["Eat about \(Int(gap * Self.kcalPerKg / 7 / 50) * 50) kcal more a day. Losing faster than this costs muscle.",
                       "Keep protein high and keep lifting."]
         case (.gain, .tooFast):
             headline = "Gaining fast, \(pace)."
-            advice = ["Eat about \(Int(gap * Self.kcalPerKg / 7 / 50) * 50) kcal less a day. Past this pace, most of it is fat."]
+            advice = ["Eat about \(Int(gap * Self.kcalPerKg / 7 / 50) * 50) kcal less a day. Gaining faster than this is mostly fat."]
         case (.lose, _):
             headline = change > 0.1 ? "Going up, \(pace)." : "Not losing yet."
             advice = ["Eat about \(suggestion.formatted()) kcal a day\(fix >= 100 ? " (\(Int(fix).formatted()) less than now)" : "").",
-                      "Or add about \(walk) minutes of brisk walking a day. Small, steady changes stick."]
+                      "Or walk about \(walk) minutes more a day."]
         case (.gain, _):
             headline = change < -0.1 ? "Going down, \(pace)." : "Not gaining yet."
             advice = ["Eat about \(suggestion.formatted()) kcal a day\(fix >= 100 ? ", \(Int(fix).formatted()) more than now" : "").",
-                      "Most of it from carbs around training, and keep protein high."]
+                      "Mostly carbs around training. Keep protein high."]
         case (.hold, _):
             headline = change > 0 ? "Drifting up, \(pace)." : "Drifting down, \(pace)."
             advice = ["To hold, eat about \(suggestion.formatted()) kcal a day."]

@@ -55,7 +55,7 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Fuel: your food diary"].waitForExistence(timeout: 3))
         app.buttons["Skip"].tap()
         XCTAssertTrue(card.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Check in"].isHittable, "Today works once the tour is over")
+        XCTAssertTrue(app.buttons["fullCheckIn"].isHittable, "Today works once the tour is over")
 
         // What the welcome set up.
         app.tabBars.buttons["Profile"].tap()

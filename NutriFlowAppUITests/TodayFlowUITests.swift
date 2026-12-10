@@ -21,7 +21,7 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertEqual(app.buttons["todayWorkout"].value as? String, "Not yet")
 
         // Check in: sore legs and 30 minutes make today's plan, shown before saving.
-        app.buttons["Check in"].tap()
+        app.buttons["fullCheckIn"].tap()
         let session = app.descendants(matching: .any)["planSession"]
         XCTAssertTrue(session.waitForExistence(timeout: 5))
         app.buttons["sore-legs"].tap()
@@ -34,7 +34,7 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "30 min upper body.").waitForExistence(timeout: 10), "Today leads with the plan")
         XCTAssertTrue(app.text(containing: "Your logs and today’s check-in").exists)
         // With the check-in done, the one button moves on to food; the check-in is under +.
-        XCTAssertFalse(app.buttons["Check in"].exists)
+        XCTAssertFalse(app.buttons["fullCheckIn"].exists)
 
         // Why the score is what it is, part by part.
         app.buttons["readinessCard"].tap()

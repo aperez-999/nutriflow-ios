@@ -109,9 +109,9 @@ struct ReadinessBreakdownTests {
 
         #expect(breakdown.fromCheckIn == nil)
         #expect(breakdown.logPoints == readiness.score)
-        #expect(breakdown.fromLogs[0].explanation == "No workout in a while, so you're fresh.")
+        #expect(breakdown.fromLogs[0].explanation == "No recent workouts, so you’re rested.")
         #expect(breakdown.fromLogs[1].explanation == "Nothing logged today, and nothing in the days before.")
-        #expect(breakdown.fromLogs[2].explanation == "No workouts in 7 days. Nothing logged in a row yet.")
-        #expect(breakdown.blend == "No check-in today, so your logs decide the score on their own.")
+        #expect(breakdown.fromLogs[2].explanation == "No workouts in 7 days. No streak yet.")
+        #expect(breakdown.blend == "No check-in today, so this is from your logs alone.")
     }
 }

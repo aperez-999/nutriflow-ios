@@ -61,14 +61,14 @@ struct HealthSignalsTests {
         let after = Readiness(meals: [], workouts: [], checkIn: rough, now: now, calendar: newYork)
         #expect(after.factors.bodyScore == (before.factors.bodyScore ?? 0) - 15)
         #expect(after.score < before.score)
-        #expect(after.shortRecommendation == "Your HRV is 18% under your usual, a sign your body is still recovering. Keep today easy.")
+        #expect(after.shortRecommendation == "HRV is 18% under your usual. Keep it easy.")
     }
 
     @Test func fuelSaysWhichHeartNumberMovedTheCarbs() {
         let goals = User.Goals(dailyCalories: 2000, dailyProtein: 150, weeklyWorkouts: 4)
         let rough = measured.applied(to: .starting(on: today), keepingSleep: true)
         #expect(FuelTargets.note(goals: goals, level: .low, checkIn: rough)
-                == "HRV 18% under your usual. Recovery day: 30 g fewer carbs.")
+                == "HRV 18% under your usual. Recovery day, 30 g fewer carbs.")
         let restingOnly = CheckIn(dayKey: today, sleepHours: 5, energy: 2, soreness: 4, waterCups: 2, restingHrChange: 6.4)
         #expect(FuelTargets.note(goals: goals, level: .low, checkIn: restingOnly)?.hasPrefix("Resting heart rate 6 bpm above your usual. Recovery day") == true)
         let fresh = CheckIn(dayKey: today, sleepHours: 8, energy: 5, soreness: 1, waterCups: 8, hrvChange: 12)

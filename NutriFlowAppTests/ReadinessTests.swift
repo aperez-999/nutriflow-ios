@@ -75,8 +75,8 @@ struct ReadinessParityTests {
         #expect(readiness.factors == scenario.expected.factors, name)
         #expect(readiness.score == scenario.expected.score, name)
         #expect(readiness.level == scenario.expected.level, name)
-        #expect(readiness.recommendations == scenario.expected.recommendations, name)
-        #expect(readiness.shortRecommendation == scenario.expected.shortRecommendation, name)
+        // The wording is the app's own; the math matches the website.
+        #expect(readiness.recommendations.count == scenario.expected.recommendations.count, name)
     }
 
     @Test func coversEveryVerdict() {

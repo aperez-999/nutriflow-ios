@@ -15,7 +15,7 @@ enum TourStop: Int, CaseIterable {
 
     var line: String {
         switch self {
-        case .checkIn: "This button is always the next thing to do. Each morning it’s the check-in: two taps that set your day."
+        case .checkIn: "Each morning, tap how you feel. That sets your day."
         case .readiness: "Tap your readiness any time to see what moved it."
         case .logMeal: "Log a meal or workout, scan a barcode, or redo the check-in."
         }
@@ -146,9 +146,9 @@ enum TabTourStop: Int, CaseIterable {
 
     var line: String {
         switch self {
-        case .fuel: "Every meal of the day with what’s left of your calories and macros. Add food under a meal, log your weight, and see your week."
+        case .fuel: "Your meals for the day and what’s left. Add food under a meal, and log your weight."
         case .coach: "A coach that knows your day, your goals and what you told it. Ask what to eat, how to train, or for a plan."
-        case .library: "Plans your coach makes land here, ready to log one session or meal at a time, with an exercise library and form cues."
+        case .library: "Plans from your coach show up here. Log them one session or meal at a time."
         case .me: "Your streak, goals, meals and body, what your coach remembers, inviting friends, and every setting behind the gear."
         }
     }

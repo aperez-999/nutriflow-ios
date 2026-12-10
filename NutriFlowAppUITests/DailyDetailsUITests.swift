@@ -29,7 +29,7 @@ final class DailyDetailsUITests: XCTestCase {
 
         // The check-in starts with those cups and keeps them.
         app.scrollToTop()
-        app.buttons["Check in"].firstMatch.tap()
+        app.buttons["fullCheckIn"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["planSession"].waitForExistence(timeout: 5))
         app.buttons["saveCheckIn"].tap()
         XCTAssertTrue(app.buttons["saveCheckIn"].waitForNonExistence(timeout: 10))

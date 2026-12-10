@@ -26,7 +26,7 @@ struct WeightPlanTests {
         #expect(plan.status == .offTrack)
         #expect(plan.headline == "Not losing yet.")
         #expect(plan.advice == ["Eat about 1,950 kcal a day (450 less than now).",
-                                "Or add about 90 minutes of brisk walking a day. Small, steady changes stick."])
+                                "Or walk about 90 minutes more a day."])
         #expect(plan.arrival == nil)
     }
 

@@ -39,8 +39,8 @@ struct FuelTargetsTests {
 
     @Test func theNoteSaysWhatChanged() {
         let goals = User.Goals(dailyCalories: 2200, dailyProtein: 160, weeklyWorkouts: 4, dailyCarbs: 250, dailyFats: 70)
-        #expect(FuelTargets.note(goals: goals, level: .high) == "Push day: 50 g more carbs to train on.")
-        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day: 37 g fewer carbs.")
+        #expect(FuelTargets.note(goals: goals, level: .high) == "Push day, 50 g more carbs.")
+        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day, 37 g fewer carbs.")
         #expect(FuelTargets.note(goals: goals, level: .moderate) == nil)
     }
 
@@ -127,7 +127,7 @@ struct VerdictPercentTests {
                                pushCarbBoost: 30, recoveryCarbCut: 10)
         #expect(FuelTargets.today(goals: goals, level: .high).carbs == 325)
         #expect(FuelTargets.today(goals: goals, level: .low).carbs == 225)
-        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day: 25 g fewer carbs.")
+        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day, 25 g fewer carbs.")
     }
 
     @Test func olderAccountsGetTheDefaults() throws {

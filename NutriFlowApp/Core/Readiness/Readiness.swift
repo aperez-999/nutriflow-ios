@@ -219,19 +219,19 @@ extension Readiness {
         guard let checkIn else { return [] }
         var notes: [String] = []
         if let hrv = checkIn.hrvChange, hrv <= -15 {
-            notes.append("Your HRV is \(jsRound(abs(hrv)))% under your usual, a sign your body is still recovering. Keep today easy.")
+            notes.append("HRV is \(jsRound(abs(hrv)))% under your usual. Keep it easy.")
         }
         if let resting = checkIn.restingHrChange, resting >= 5 {
-            notes.append("Your resting heart rate is \(jsRound(resting)) beats above your usual. That often comes before feeling run down, so go lighter.")
+            notes.append("Resting heart rate is \(jsRound(resting)) bpm above your usual. Go lighter.")
         }
         if checkIn.sleepHours < 6 {
-            notes.append("Sleep ran short last night, so keep intensity moderate and aim for an earlier night.")
+            notes.append("Short night. Keep it moderate and get to bed earlier.")
         }
         if checkIn.soreness >= 4 {
-            notes.append("Soreness is high today. Favor mobility or train a different muscle group.")
+            notes.append("Pretty sore. Do mobility, or train something else.")
         }
         if checkIn.energy <= 2 {
-            notes.append("Energy is low. A walk and a solid meal may do more for you than a hard session.")
+            notes.append("Low energy. A walk and a good meal may beat a hard session.")
         }
         return notes
     }
@@ -249,34 +249,34 @@ extension Readiness {
     ) -> (short: String, recommendations: [String]) {
         var notes: [String] = []
         if score >= 75 {
-            notes.append("You look ready for a normal or challenging session today.")
+            notes.append("Good day for a hard session.")
         } else if score >= 45 {
-            notes.append("A moderate workout makes sense today, especially if you fuel before training.")
+            notes.append("A normal session. Eat something first.")
         } else {
-            notes.append("Lean toward recovery work or a lighter session unless your energy feels better later.")
+            notes.append("Go easy. A walk or a light session.")
         }
 
         if todayMeals == 0 {
-            notes.append("Log a meal or snack before training so you are not going in under-fueled.")
+            notes.append("Eat something before you train.")
         } else if averageCalories > 0, averageCalories < 1600 {
-            notes.append("Your recent calorie intake is on the low side, so prioritize eating enough today.")
+            notes.append("You’ve been eating light. Eat a bit more today.")
         }
         if averageProtein > 0, averageProtein < 90 {
-            notes.append("Add a higher-protein meal to support recovery and training quality.")
+            notes.append("Protein has been low. Add some to your next meal.")
         }
         if let hours = latestWorkoutHours, hours < 24, highLoadCount > 0 {
-            notes.append("Because you trained hard recently, keep intensity in check if you still feel sore.")
+            notes.append("You trained hard yesterday. Ease off if you’re sore.")
         }
         if workouts7d == 0 {
-            notes.append("A short session is a good way to rebuild momentum if you want to train today.")
+            notes.append("No workouts this week yet. A short one counts.")
         }
         if loggingStreak <= 1 {
-            notes.append("Consistent logging will make this score more accurate over time.")
+            notes.append("Log a few days in a row and this gets sharper.")
         }
 
         let short = notes.first ?? (level == .high
-            ? "You are in a strong position to train today."
-            : "Use today’s logs and energy levels to guide session intensity.")
+            ? "Good day to train."
+            : "Let how you feel set the pace.")
         return (short, Array(notes.prefix(3)))
     }
 }

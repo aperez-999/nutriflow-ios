@@ -137,7 +137,7 @@ private struct VerdictPage: View {
             VStack(alignment: .leading, spacing: 14) {
                 verdict(.high, "Go after it. Your body is ready.")
                 verdict(.moderate, "Train well, leave a little in reserve.")
-                verdict(.low, "Move easy and refuel. It pays off tomorrow.")
+                verdict(.low, "Easy movement, then eat well.")
             }
         }
     }

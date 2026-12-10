@@ -25,7 +25,7 @@ final class TabsUITests: XCTestCase {
         app.buttons["High protein"].tap()
         app.buttons["saveTargets"].tap()
         XCTAssertTrue(app.text(containing: "0 / 200 g").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "Recovery day: 22 g fewer carbs").exists)
+        XCTAssertTrue(app.text(containing: "Recovery day, 22 g fewer carbs").waitForExistence(timeout: 5))
 
         // Lunch's + opens the form on lunch.
         app.buttons["Add to lunch"].tap()

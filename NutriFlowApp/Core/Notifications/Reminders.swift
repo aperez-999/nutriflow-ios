@@ -104,7 +104,7 @@ struct ReminderPlan: Equatable {
     private static func words(for reminder: Reminder, on offset: Int, rhythm: Rhythm, today: DayKey, calendar: Calendar) -> (String, String) {
         switch reminder {
         case .checkIn:
-            return ("Morning check-in", "How did you sleep, and how do you feel? Twenty seconds sets today’s verdict.")
+            return ("Morning check-in", "How do you feel today? One tap sets your day.")
         case .streak where offset == 0 && rhythm.atStake(today: today, calendar: calendar) > 0:
             let days = rhythm.atStake(today: today, calendar: calendar)
             let missedYesterday = !rhythm.activeDays.contains(today.adding(days: -1, calendar: calendar))

@@ -69,9 +69,9 @@ struct FuelTargets: Equatable {
         let effect: String
         switch level {
         case .high where change > 0:
-            effect = "Push day: \(change) g more carbs to train on."
+            effect = "Push day, \(change) g more carbs."
         case .low where change < 0:
-            effect = "Recovery day: \(-change) g fewer carbs."
+            effect = "Recovery day, \(-change) g fewer carbs."
         default:
             return nil
         }
@@ -169,10 +169,21 @@ struct FuelDay: Equatable {
 /// One short line for what to eat next: what's still missing today, split across the meals
 /// left, the most-lacking first ("Lunch · 60 g protein · 75 g carbs").
 enum FuelAdvice {
+    /// "Lunch" and the amounts to aim for in it, shown as a label and pills.
+    struct Next: Equatable {
+        let label: String
+        var amounts: [String] = []
+    }
+
     static func next(eaten: Nutrition, targets: FuelTargets, level: Readiness.Level, hour: Int) -> String {
+        let parts = parts(eaten: eaten, targets: targets, level: level, hour: hour)
+        return ([parts.label] + parts.amounts).joined(separator: ", ")
+    }
+
+    static func parts(eaten: Nutrition, targets: FuelTargets, level: Readiness.Level, hour: Int) -> Next {
         let caloriesLeft = targets.calories - Int(eaten.calories.rounded())
         if caloriesLeft < -100 {
-            return "Over by \((-caloriesLeft).formatted()) kcal, keep it light"
+            return Next(label: "Over by \((-caloriesLeft).formatted()) kcal, keep it light")
         }
         let mealsLeft: Double = switch hour {
         case ..<11: 3
@@ -189,10 +200,10 @@ enum FuelAdvice {
             .filter { $0.2 > 0 && $0.1 / $0.2 >= 0.1 && $0.1 / mealsLeft >= $0.3 }
             .sorted { $0.1 / $0.2 > $1.1 / $1.2 }
             .map { "\(roundedToFive($0.1 / mealsLeft)) g \($0.0)" }
-        guard !lacking.isEmpty else { return "On target for today" }
+        guard !lacking.isEmpty else { return Next(label: "On target for today") }
         let kind = Meal.Kind.forHour(hour)
         let label = hour >= 21 ? "Before bed" : kind == .snack ? "Next meal" : kind.rawValue
-        return ([label] + lacking).joined(separator: ", ")
+        return Next(label: label, amounts: lacking)
     }
 
     private static func roundedToFive(_ grams: Double) -> Int {

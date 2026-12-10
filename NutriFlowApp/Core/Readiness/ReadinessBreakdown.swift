@@ -22,7 +22,7 @@ struct ReadinessBreakdown: Equatable {
     /// How the two halves combine into the score.
     var blend: String {
         fromCheckIn == nil
-            ? "No check-in today, so your logs decide the score on their own."
+            ? "No check-in today, so this is from your logs alone."
             : "Your logs count for 65% of the score and your check-in for 35%."
     }
 
@@ -44,7 +44,7 @@ struct ReadinessBreakdown: Equatable {
     }
 
     private static func recovery(_ factors: Readiness.Factors) -> String {
-        guard let hours = factors.latestWorkoutHours else { return "No workout in a while, so you're fresh." }
+        guard let hours = factors.latestWorkoutHours else { return "No recent workouts, so you’re rested." }
         let last = hours < 24 ? "Last session \(hours) h ago" : "Last session \(Int((Double(hours) / 24).rounded())) days ago"
         switch factors.highLoadCount {
         case 0: return "\(last)."
@@ -70,7 +70,7 @@ struct ReadinessBreakdown: Equatable {
         default: "\(factors.workoutsLast7Days) workouts in 7 days"
         }
         let streak = switch factors.loggingStreak {
-        case 0: "Nothing logged in a row yet."
+        case 0: "No streak yet."
         case 1: "Logged 1 day in a row."
         default: "Logged \(factors.loggingStreak) days in a row."
         }

@@ -28,7 +28,7 @@ struct WelcomeView: View {
                 Text("Not another calorie counter.")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
-                Text("What you eat, how you train and how you feel, turned into one call for the day.")
+                Text("Your food, training and sleep, turned into a plan for today.")
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -63,9 +63,9 @@ struct VerdictShowcase: View {
         Verdict(flow: .train, title: "Push day.", readiness: 84, flows: [0.86, 0.7, 0.9],
                 note: "Slept well and fueled well. Go after the main lift."),
         Verdict(flow: .fuel, title: "Steady day.", readiness: 66, flows: [0.62, 0.8, 0.58],
-                note: "Good, not great. Quality reps, and leave a little in reserve."),
+                note: "Good, not great. Solid reps, nothing to failure."),
         Verdict(flow: .recover, title: "Recovery day.", readiness: 41, flows: [0.5, 0.92, 0.3],
-                note: "Short sleep, sore legs. Walk, stretch and eat well. Tomorrow counts more."),
+                note: "Short sleep, sore legs. Walk, stretch, eat well."),
     ]
 
     /// A fixed height when the page scrolls; otherwise the card takes the room there is.

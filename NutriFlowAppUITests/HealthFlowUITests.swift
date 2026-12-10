@@ -37,7 +37,7 @@ final class HealthFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Run'")).firstMatch.waitForExistence(timeout: 15))
 
         // The check-in: sleep already set, and the heart numbers shown and counted.
-        app.buttons["Check in"].tap()
+        app.buttons["fullCheckIn"].tap()
         let measured = app.descendants(matching: .any)["measuredNote"]
         XCTAssertTrue(measured.waitForExistence(timeout: 10))
         XCTAssertTrue(measured.label.contains("7 h 30 min asleep."), measured.label)

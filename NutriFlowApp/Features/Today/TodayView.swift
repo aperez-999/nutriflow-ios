@@ -163,14 +163,30 @@ struct TodayView: View {
 
     /// One button for the next step, and + for every other way to log.
     private func actions(_ summary: DaySummary) -> some View {
-        let step = summary.nextStep
-        return HStack(spacing: 12) {
+        // Not checked in yet: one tap on how you feel, and the button goes on to the next meal.
+        let asks = summary.nextStep == .checkIn
+        let step = asks ? .meal : summary.nextStep
+        return VStack(spacing: Space.group) {
+            if asks {
+                QuickCheckIn { energy in
+                    do {
+                        try await store.quickCheckIn(energy)
+                        Toaster.shared.show("Checked in")
+                    } catch {
+                        errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+                    }
+                } onMore: {
+                    sheet = .checkIn
+                }
+                .tourStop(.checkIn)
+                .transition(.opacity)
+            }
+            HStack(spacing: 12) {
             Button { run(step) } label: {
                 Label(title(step, summary), systemImage: icon(step))
                     .contentTransition(.opacity)
             }
             .buttonStyle(InkButtonStyle())
-            .tourStop(.checkIn)
             .animation(.nfBase, value: step)
 
             Menu {
@@ -203,7 +219,9 @@ struct TodayView: View {
             .accessibilityLabel("More ways to log")
             .accessibilityIdentifier("moreActions")
             .tourStop(.logMeal)
+            }
         }
+        .animation(.nfBase, value: asks)
     }
 
     /// A saved meal straight into the diary, as the meal for this time of day.

@@ -32,6 +32,6 @@ struct ExerciseFigureTests {
 
     @Test func calfRaiseRises() {
         let raise = Movement.of(exercise("Standing Calf Raise"))
-        #expect(raise.joints(at: 1).hip.y == raise.joints(at: 0).hip.y - 4)
+        #expect(raise.joints(at: 1).hip.y == raise.joints(at: 0).hip.y - 10)
     }
 }

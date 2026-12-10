@@ -246,6 +246,22 @@ final class TodayStore {
         checkIns.sort { $0.dayKey > $1.dayKey }
     }
 
+    /// The one-tap check-in: how they feel, and nothing more asked. Sleep comes from Apple Health
+    /// when it's connected, otherwise from the last check-in; nothing is sore and the time to
+    /// train isn't said. The full check-in can add the rest.
+    func quickCheckIn(_ energy: EnergyChoice) async throws {
+        var checkIn = CheckIn.starting(on: today)
+        checkIn.energy = energy.rating
+        checkIn.waterCups = waterToday
+        checkIn.minutesAvailable = nil
+        if let last = checkIns.first(where: { $0.dayKey < today }) { checkIn.sleepHours = last.sleepHours }
+        if let health {
+            let signals = await health.signals(now: clock())
+            if !signals.isEmpty { checkIn = signals.applied(to: checkIn, keepingSleep: false) }
+        }
+        try await save(checkIn)
+    }
+
     /// Water drunk before today's check-in, kept on this phone (a check-in needs sleep and
     /// energy too); it goes into the check-in when there is one.
     private(set) var waterBeforeCheckIn: WaterBeforeCheckIn? { didSet { cache?.save(waterBeforeCheckIn, "waterBeforeCheckIn") } }

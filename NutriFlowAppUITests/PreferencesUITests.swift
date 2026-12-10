@@ -15,7 +15,7 @@ final class PreferencesUITests: XCTestCase {
         let app = XCUIApplication.fresh()
         app.launch()
         app.signUp(name: name, email: email)
-        app.buttons["Check in"].tap()
+        app.buttons["fullCheckIn"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["planSession"].waitForExistence(timeout: 5))
         attach(app, "Check-in")
         app.buttons["saveCheckIn"].tap()
