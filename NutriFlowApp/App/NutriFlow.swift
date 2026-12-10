@@ -28,7 +28,7 @@ struct NutriFlow: App {
             UserDefaults.standard.removeObject(forKey: AppLock.enabledKey)
             // And the preferences, and the Fuel summary's choices, are the defaults.
             for key in [Appearance.storageKey, AppTheme.storageKey, TextSize.storageKey, WeekStart.storageKey, Haptics.storageKey,
-                        TodayCalories.storageKey, CardStyle.storageKey, SessionTime.storageKey, FavoriteFoods.storageKey, Experiment.storageKey, "foodHistoryTab", StartTab.storageKey,
+                        TodayCalories.storageKey, CardStyle.storageKey, SessionTime.storageKey, FavoriteFoods.storageKey, Experiment.storageKey, NextMeal.hardTomorrowKey, "foodHistoryTab", StartTab.storageKey,
                         Motion.animationsKey, Motion.introKey, FuelNutrient.storageKey, "fuel.summaryPage"] {
                 UserDefaults.standard.removeObject(forKey: key)
             }

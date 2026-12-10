@@ -29,6 +29,7 @@ private struct SignedInView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(NotificationRouter.self) private var notifications
     let user: User
+    @AppStorage(FavoriteFoods.storageKey) private var favorites = ""
     @State private var today: TodayStore
     @State private var library: LibraryStore
     @State private var coach: CoachStore
@@ -55,7 +56,10 @@ private struct SignedInView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            TodayView(user: user) { showTab(.fuel) }
+            TodayView(user: user, onAsk: { ask in
+                coach.pendingAsk = ask
+                tab = .coach
+            }) { showTab(.fuel) }
                 .tabItem { Label("Today", systemImage: "sun.max") }
                 .tag(Tab.today)
             FuelView(user: user)
@@ -102,6 +106,18 @@ private struct SignedInView: View {
             UserDefaults.standard.set(meals, forKey: Meal.Kind.storageKey)
         }
         .task { await refreshAll() }
+        // Starred foods live on the account; this phone keeps a copy. Both sides' stars are
+        // kept when they first meet, and every change after goes up.
+        .task(id: user.id) {
+            let merged = FavoriteFoods.names(in: favorites).union(user.favoriteFoods).sorted()
+            favorites = merged.joined(separator: "\n")
+            if merged != user.favoriteFoods.sorted() { try? await session.updateFavoriteFoods(merged) }
+        }
+        .onChange(of: favorites) { _, stored in
+            let names = FavoriteFoods.names(in: stored).sorted()
+            guard names != user.favoriteFoods.sorted() else { return }
+            Task { try? await session.updateFavoriteFoods(names) }
+        }
         // Back online: send what was logged without a connection.
         .task {
             for await _ in Connectivity.restored() { await today.sendPending() }

@@ -124,6 +124,10 @@ final class SessionStore {
         update(try await authorized { try await $0.updateMeals(meals, token: $1) })
     }
 
+    func updateFavoriteFoods(_ names: [String]) async throws {
+        update(try await authorized { try await $0.updateFavoriteFoods(names, token: $1) })
+    }
+
     func updateSavedMeals(_ savedMeals: [SavedMeal]) async throws {
         update(try await authorized { try await $0.updateSavedMeals(savedMeals, token: $1) })
     }

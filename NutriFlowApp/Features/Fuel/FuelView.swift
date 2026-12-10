@@ -138,8 +138,9 @@ struct FuelView: View {
     private func meals(_ fuel: FuelDay, today: DayKey) -> some View {
         let dayBefore = FuelDay(meals: store.meals(on: fuel.day.adding(days: -1)), day: fuel.day.adding(days: -1))
         let groups = Array(fuel.byKind.enumerated())
-        return VStack(alignment: .leading, spacing: Space.group) {
-            ForEach(groups, id: \.offset) { _, group in
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(groups, id: \.offset) { index, group in
+                if index > 0 { RowDivider().padding(.horizontal, Space.inset) }
                 let before = dayBefore.byKind.first { $0.kind == group.kind }?.meals ?? []
                 MealGroup(kind: group.kind, meals: group.meals,
                           nutrients: FuelNutrient.list(nutrients),
@@ -155,6 +156,8 @@ struct FuelView: View {
                           onDelete: { delete($0) })
             }
         }
+        .padding(.vertical, 6)
+        .modifier(Card())
         .animation(.nfBase, value: fuel)
     }
 
@@ -381,42 +384,26 @@ private struct MealGroup: View {
         }
     }
 
-    /// Breakfast's sunrise, dinner's moon; a meal the account named itself gets a plate.
-    private var icon: String {
-        switch kind {
-        case .breakfast: "sunrise.fill"
-        case .lunch: "sun.max.fill"
-        case .dinner: "moon.stars.fill"
-        case .snack: "carrot.fill"
-        default: "fork.knife"
-        }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Flow.fuel.text)
-                    .frame(width: 36, height: 36)
-                    .background(Flow.fuel.subtle, in: .circle)
-                    .accessibilityHidden(true)
                 Button { withAnimation(.nfExpand) { isOpen = !open } } label: {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(kind.rawValue)
                                 .nfFont(.headline)
-                                .foregroundStyle(.ink)
-                            Text(meals.isEmpty ? "Nothing yet" : meals.count == 1 ? "1 food" : "\(meals.count) foods")
-                                .nfFont(.caption)
-                                .foregroundStyle(.inkMuted)
+                                .foregroundStyle(meals.isEmpty ? .inkMuted : .ink)
+                            if !meals.isEmpty {
+                                Text(meals.count == 1 ? "1 food" : "\(meals.count) foods")
+                                    .nfFont(.caption)
+                                    .foregroundStyle(.inkMuted)
+                            }
                         }
                         Spacer(minLength: 4)
                         if !meals.isEmpty {
                             Text("\(Int(total.calories.rounded()).formatted()) kcal")
                                 .nfFont(.headline)
                                 .foregroundStyle(.ink)
-                                .monospacedDigit()
                                 .contentTransition(.numericText(value: total.calories))
                             Image(systemName: "chevron.down")
                                 .font(.caption.weight(.semibold))
@@ -449,9 +436,22 @@ private struct MealGroup: View {
                     .accessibilityLabel("More for \(kind.rawValue.lowercased())")
                     .accessibilityIdentifier("mealMenu-\(kind.rawValue)")
                 }
+                if selection == nil {
+                    Button(action: onAdd) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(Flow.fuel.text)
+                            .frame(width: 32, height: 32)
+                            .background(Flow.fuel.subtle, in: .circle)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityLabel("Add to \(kind.rawValue.lowercased())")
+                }
             }
             if !meals.isEmpty {
-                totals.padding(.top, 14)
+                totals.padding(.top, 4)
             }
             if let sameAsDayBefore, selection == nil {
                 sameButton(sameAsDayBefore).padding(.top, 10)
@@ -466,28 +466,11 @@ private struct MealGroup: View {
                 .padding(.top, 10)
                 .transition(.nfArrive)
             }
-            if selection == nil {
-                RowDivider().padding(.top, meals.isEmpty ? 12 : 0)
-                Button(action: onAdd) {
-                    Label("Add food", systemImage: "plus")
-                        .nfFont(.label)
-                        .foregroundStyle(Flow.fuel.text)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Add to \(kind.rawValue.lowercased())")
-            }
         }
         .padding(.horizontal, Space.inset)
-        .padding(.top, Space.inset)
-        .padding(.bottom, selection == nil ? 4 : Space.inset)
-        .modifier(Card())
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.panel)
-                .strokeBorder(Flow.fuel.solid, lineWidth: 2)
-                .opacity(isTargeted ? 1 : 0)
-        }
+        .padding(.vertical, 10)
+        // A food dragged over the meal tints it, to show where it lands.
+        .background(Flow.fuel.subtle.opacity(isTargeted ? 1 : 0))
         .animation(.nfBase, value: isTargeted)
         .dropDestination(for: String.self) { ids, _ in
             let moving = ids.filter { id in !meals.contains { $0.id == id } }
@@ -499,27 +482,18 @@ private struct MealGroup: View {
 
     /// The meal's totals for the nutrients picked on Fuel, each named in full with its color.
     private var totals: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 14) {
             ForEach(nutrients) { nutrient in
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 5) {
-                        Circle().fill(nutrient.color).frame(width: 7, height: 7)
-                        Text(nutrient.title)
-                            .nfFont(.caption)
-                            .foregroundStyle(.inkMuted)
-                            .lineLimit(1)
-                    }
-                    Text("\(Int(nutrient.eaten(total).rounded()))\u{00A0}\(nutrient.unit)")
-                        .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .monospacedDigit()
+                HStack(spacing: 5) {
+                    Circle().fill(nutrient.color).frame(width: 6, height: 6)
+                    Text("\(Int(nutrient.eaten(total).rounded()))\u{00A0}\(nutrient.unit) \(nutrient.title.lowercased())")
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                        .lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(Color.surfaceMuted, in: .rect(cornerRadius: Radius.control))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(nutrients.map { "\($0.title) \(Int($0.eaten(total).rounded())) \($0.unit == "g" ? "grams" : "milligrams")" }.joined(separator: ", "))
         .accessibilityIdentifier("mealTotals-\(kind.rawValue)")
@@ -702,10 +676,6 @@ private struct DiarySummary: View {
                     Text("More details")
                         .nfFont(.label)
                         .foregroundStyle(.ink)
-                    Text("Fiber, sugar, sodium, the week")
-                        .nfFont(.caption)
-                        .foregroundStyle(.inkMuted)
-                        .lineLimit(1)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))

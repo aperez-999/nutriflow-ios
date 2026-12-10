@@ -37,6 +37,13 @@ final class NextMealUITests: XCTestCase {
         XCTAssertTrue(upNext.label.contains("620 kcal, 45 g protein"), upNext.label)
         attach(app, "Up next, a plate from yesterday")
 
+        // Why this one: the coach is asked, in a new chat.
+        app.buttons["whyUpNext"].tap()
+        XCTAssertTrue(app.text(containing: "Why is chicken rice bowl a good").waitForExistence(timeout: 10))
+        attach(app, "Up next, asked the coach why")
+        app.tabBars.buttons["Today"].tap()
+        app.scrollTo(app.buttons["logUpNext"])
+
         app.buttons["logUpNext"].tap()
         XCTAssertTrue(app.text(containing: "logged").waitForExistence(timeout: 10))
         app.tabBars.buttons["Fuel"].tap()

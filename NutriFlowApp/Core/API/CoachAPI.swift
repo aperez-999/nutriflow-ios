@@ -50,6 +50,10 @@ struct CoachContext: Encodable, Equatable {
     var userName: String
     var timeZone = TimeZone.current.identifier
     var verdict: Verdict?
+    /// What Patterns found in their logs, and the two weeks they're trying, so the coach can
+    /// talk about them.
+    var patterns: [String] = []
+    var experiment: String?
 }
 
 /// Something the coach saved from a chat. The person can delete it.

@@ -9,6 +9,10 @@ struct NextMealSection: View {
     let isNew: Bool
     let asksTrainingTime: Bool
     @Binding var trainingTime: SessionTime?
+    /// In the evening: whether tomorrow is a hard day, so tonight leans on carbs.
+    var hardTomorrow: Binding<Bool>?
+    /// Opens the coach on why this one fits.
+    let onAsk: (NextMeal) -> Void
     let onLog: (NextMeal) async -> Void
 
     @State private var index = 0
@@ -25,6 +29,11 @@ struct NextMealSection: View {
             }
             if let option = options.isEmpty ? nil : options[index % options.count] {
                 suggestion(option)
+                if let hardTomorrow {
+                    RowDivider()
+                    SettingsToggle(title: "Training hard tomorrow", detail: "Tonight leans on carbs", isOn: hardTomorrow)
+                        .accessibilityIdentifier("hardTomorrow")
+                }
             } else if isNew {
                 Text("Log a few meals and this fills in with what you eat")
                     .nfFont(.body)
@@ -71,6 +80,10 @@ struct NextMealSection: View {
                 .foregroundStyle(Flow.fuel.text)
                 .disabled(isLogging)
                 .accessibilityIdentifier("logUpNext")
+                Button("Why this?") { onAsk(option) }
+                    .nfFont(.label)
+                    .foregroundStyle(.ink)
+                    .accessibilityIdentifier("whyUpNext")
                 Spacer()
                 if options.count > 1 {
                     Button("Something else") {

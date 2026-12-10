@@ -104,7 +104,7 @@ final class CoachStore {
 
     /// Sends typed text or a chip. Chips send the website's prompt but show their label.
     /// `verdict` is the one on Today, so the coach talks about the same day.
-    func send(_ text: String, verdict: CoachContext.Verdict? = nil) async {
+    func send(_ text: String, verdict: CoachContext.Verdict? = nil, patterns: [String] = [], experiment: String? = nil) async {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, let id = activeID, awaitingReplyIn == nil else { return }
         let prompt = CoachAction.prompt(for: text)
@@ -115,7 +115,8 @@ final class CoachStore {
         defer { awaitingReplyIn = nil }
 
         let history = conversations.first { $0.id == id }?.messages ?? []
-        let context = CoachContext(userName: session.user?.username ?? "there", verdict: verdict)
+        let context = CoachContext(userName: session.user?.username ?? "there", verdict: verdict,
+                                   patterns: patterns, experiment: experiment)
         let reply: Conversation.Message
         do {
             let answer = try await session.authorized {

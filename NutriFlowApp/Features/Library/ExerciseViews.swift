@@ -126,6 +126,9 @@ struct ExerciseDetailView: View {
                     Text("How to do it")
                         .nfFont(.headline)
                         .foregroundStyle(.ink)
+                    ExerciseFigure(exercise: exercise)
+                        .padding(.vertical, 4)
+                        .accessibilityIdentifier("exerciseFigure")
                     ForEach(Array(exercise.cues.enumerated()), id: \.offset) { index, cue in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text("\(index + 1)")

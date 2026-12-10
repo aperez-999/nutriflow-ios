@@ -213,7 +213,16 @@ struct CoachView: View {
         composerFocused = false
         // The verdict on Today, once Today has loaded, so the coach talks about the same day.
         let readiness = today.phase == .loaded ? today.summary(goals: user.goals).readiness : nil
-        Task { await store.send(text, verdict: readiness.map { .init(level: $0.level, score: $0.score) }) }
+        // What Patterns shows, worked out from the same logs.
+        let targets = FuelTargets(goals: user.goals)
+        let days = DayFacts.days(meals: today.meals, workouts: today.workouts, checkIns: today.checkIns, today: today.today)
+        let patterns = Pattern.find(in: days, targets: targets).map { "\($0.headline). \($0.detail)" }
+        let experiment = Experiment(stored: UserDefaults.standard.string(forKey: Experiment.storageKey) ?? "")
+            .map { $0.progress(days: days, targets: targets, today: today.today) }
+        Task {
+            await store.send(text, verdict: readiness.map { .init(level: $0.level, score: $0.score) },
+                             patterns: patterns, experiment: experiment)
+        }
     }
 }
 

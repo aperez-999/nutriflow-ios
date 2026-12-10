@@ -1,8 +1,8 @@
 import Foundation
 
 /// Foods starred to keep at hand when logging, each on its own (a saved meal is several foods
-/// together). Kept on this phone by name, so a favorite always shows the latest amount and
-/// numbers it was logged with.
+/// together). Kept by name, so a favorite always shows the latest amount and numbers it was
+/// logged with. The account keeps the list; this phone keeps a copy (see RootView).
 enum FavoriteFoods {
     static let storageKey = "favoriteFoods"
 

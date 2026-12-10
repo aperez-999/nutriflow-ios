@@ -52,22 +52,39 @@ struct NextMeal: Equatable {
         case before(SessionTime)
         /// A workout is already logged today.
         case after
+        /// A hard session tomorrow, said the evening before: carbs to fill up on.
+        case hardTomorrow
     }
+
+    /// Where "Training hard tomorrow" is kept: the day it's for.
+    static let hardTomorrowKey = "hardTomorrow"
 
     let kind: Meal.Kind
     let plate: Plate
     /// One plain sentence on why it fits.
     let reason: String
 
+    /// What the coach is asked when "Why this?" is tapped.
+    static func whyQuestion(_ meal: NextMeal) -> String {
+        let n = meal.plate.nutrition
+        return "Why is \(meal.plate.name.lowercased()) a good \(meal.kind.rawValue.lowercased()) for me today? "
+            + "It’s \(Int(n.calories.rounded()).formatted()) kcal and \(Int(n.protein.rounded())) g protein."
+    }
+
     /// After a workout logged today; before one when the check-in plans a session and it
     /// usually starts within the next six hours; otherwise neither.
-    static func training(workedOutToday: Bool, plansSession: Bool, time: SessionTime?, hour: Int) -> Training {
+    /// From 3 pm, a hard session tomorrow when nothing about today comes first.
+    static func training(workedOutToday: Bool, plansSession: Bool, time: SessionTime?, hour: Int,
+                         hardTomorrow: Bool = false) -> Training {
         if workedOutToday { return .after }
-        guard plansSession, let time, let hours = time.hours, hour < hours.upperBound, hour >= hours.lowerBound - 6 else {
-            return .none
+        if plansSession, let time, let hours = time.hours, hour < hours.upperBound, hour >= hours.lowerBound - 6 {
+            return .before(time)
         }
-        return .before(time)
+        return hardTomorrow && hour >= 15 ? .hardTomorrow : .none
     }
+
+    /// The share of a plate's calories from carbs.
+    private static func carbShare(_ n: Nutrition) -> Double { n.calories > 0 ? n.carbs * 4 / n.calories : 0 }
 
     /// The first meal not logged yet, in the day's order, and the main meals after it. Breakfast
     /// is over at 11, and the day at 10 at night; a later meal missed stays next until it's in.
@@ -146,6 +163,10 @@ struct NextMeal: Equatable {
                 if n.fats * 9 / n.calories > 0.35 { score += 0.3 }
                 if n.calories > share * 1.1 { score += 0.2 }
             }
+            if training == .hardTomorrow {
+                // The evening before a hard day: carbs, so there's fuel in the morning.
+                score += max(0, 0.45 - carbShare(n)) * 1.5
+            }
             if plate.kind != next { score += 0.35 }
             score -= 0.06 * Double(min(plate.times, 5))
             return (plate, score)
@@ -206,6 +227,10 @@ struct NextMeal: Equatable {
         case .before(let time):
             if n.fats * 9 / n.calories <= 0.35 {
                 return "Light on fat before your \(time.rawValue.lowercased()) session"
+            }
+        case .hardTomorrow:
+            if carbShare(n) >= 0.4 {
+                return "Carbs tonight for tomorrow’s hard session"
             }
         case .none:
             break

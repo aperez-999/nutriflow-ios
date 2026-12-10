@@ -80,7 +80,7 @@ final class TodayStore {
 
     /// What to eat next, against today's targets and training. Kept until the logs, the goals,
     /// the hour or the training time change.
-    func nextMeals(goals: User.Goals, trainingTime: SessionTime?) -> [NextMeal] {
+    func nextMeals(goals: User.Goals, trainingTime: SessionTime?, hardTomorrow: Bool = false) -> [NextMeal] {
         let summary = summary(goals: goals)
         let now = clock()
         let hour = Calendar.current.component(.hour, from: now)
@@ -89,7 +89,7 @@ final class TodayStore {
                              protein: max(0, Double(targets.protein) - summary.protein), carbs: 0, fats: 0)
         let training = NextMeal.training(workedOutToday: !summary.workouts.filter { DayKey($0.date) == today }.isEmpty,
                                          plansSession: (summary.checkIn?.minutesAvailable ?? 0) > 0,
-                                         time: trainingTime, hour: hour)
+                                         time: trainingTime, hour: hour, hardTomorrow: hardTomorrow)
         let key = "\(revision)|\(today.rawValue)|\(hour)|\(Int(left.calories))|\(Int(left.protein))|\(training)"
         if let cached = nextCache, cached.key == key { return cached.value }
         let value = NextMeal.options(meals: meals, today: today, hour: hour, left: left, training: training)

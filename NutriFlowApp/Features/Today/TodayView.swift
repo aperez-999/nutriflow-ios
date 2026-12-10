@@ -15,6 +15,7 @@ struct TodayView: View {
 
     /// When sessions usually are, for what to eat before and after; asked once on Today.
     @AppStorage(SessionTime.storageKey) private var trainingTime = ""
+    @AppStorage(NextMeal.hardTomorrowKey) private var hardTomorrowDay = ""
     @State private var sheet: Sheet?
     @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @State private var editingWorkout: Workout?
@@ -27,9 +28,12 @@ struct TodayView: View {
 
     /// The tour of Today went to the end (not skipped): the tour of the tabs follows.
     var onTourFinished: () -> Void = {}
+    /// A question for the coach, asked in a new chat.
+    var onAsk: (String) -> Void = { _ in }
 
-    init(user: User, onTourFinished: @escaping () -> Void = {}) {
+    init(user: User, onAsk: @escaping (String) -> Void = { _ in }, onTourFinished: @escaping () -> Void = {}) {
         self.user = user
+        self.onAsk = onAsk
         self.onTourFinished = onTourFinished
         _welcomed = AppStorage(wrappedValue: false, Onboarding.doneKey(user.id))
         _toured = AppStorage(wrappedValue: false, Onboarding.tourKey(user.id))
@@ -258,12 +262,18 @@ struct TodayView: View {
     /// What to eat next, from what you've eaten before. Hidden once nothing is left to suggest.
     @ViewBuilder private func upNext(_ summary: DaySummary) -> some View {
         let time = SessionTime(rawValue: trainingTime)
-        let options = store.nextMeals(goals: user.goals, trainingTime: time)
+        let tomorrow = store.today.adding(days: 1).rawValue
+        let hardTomorrow = hardTomorrowDay == tomorrow
+        let evening = Calendar.current.component(.hour, from: .now) >= 15
+        let options = store.nextMeals(goals: user.goals, trainingTime: time, hardTomorrow: hardTomorrow)
         let isNew = !store.hasHistory
         let asks = time == nil && (summary.checkIn?.minutesAvailable ?? 0) > 0
         if !options.isEmpty || isNew || asks {
             NextMealSection(options: options, isNew: isNew, asksTrainingTime: asks,
-                            trainingTime: Binding(get: { time }, set: { trainingTime = $0?.rawValue ?? "" })) { option in
+                            trainingTime: Binding(get: { time }, set: { trainingTime = $0?.rawValue ?? "" }),
+                            hardTomorrow: evening && store.hasHistory
+                                ? Binding(get: { hardTomorrow }, set: { hardTomorrowDay = $0 ? tomorrow : "" }) : nil,
+                            onAsk: { onAsk(NextMeal.whyQuestion($0)) }) { option in
                 do {
                     for food in option.plate.foods {
                         _ = try await store.log(NewMeal(again: food, as: option.kind, on: store.today))

@@ -174,6 +174,15 @@ struct Experiment: Equatable {
         }
     }
 
+    /// "Log a breakfast every day. Day 5 of 14, kept 4 of 4 days so far", for the coach.
+    func progress(days: [DayFacts], targets: FuelTargets, today: DayKey) -> String {
+        let result = summary(days: days, targets: targets, today: today)
+        let over = isOver(today: today)
+        let when = over ? "Finished" : "Day \(min(dayNumber(today: today), Self.length)) of \(Self.length)"
+        let kept = result.counted == 0 ? "nothing to count yet" : "kept \(result.kept) of \(result.counted) days\(over ? "" : " so far")"
+        return ["\(kind.title). \(when), \(kept)", result.outcome].compactMap { $0 }.joined(separator: ". ")
+    }
+
     /// How it went, so far or in the end: the days kept, and the number it was for against the
     /// two weeks before.
     func summary(days: [DayFacts], targets: FuelTargets, today: DayKey) -> (kept: Int, counted: Int, outcome: String?) {

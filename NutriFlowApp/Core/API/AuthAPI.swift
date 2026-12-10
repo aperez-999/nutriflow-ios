@@ -93,6 +93,8 @@ struct User: Codable, Equatable {
     var meals = Meal.Kind.defaults.map(\.rawValue)
     /// Meals of a few foods saved under one name, newest last.
     var savedMeals: [SavedMeal] = []
+    /// Starred foods by name, in lower case.
+    var favoriteFoods: [String] = []
     /// When the profile photo last changed; nil without one. The photo itself is fetched apart.
     var avatarUpdatedAt: String?
     /// Whether the email link was opened. Unknown (older saved sessions) counts as confirmed
@@ -105,7 +107,7 @@ struct User: Codable, Equatable {
     var twoFactor = false
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals, savedMeals, emailVerified, hasPassword, google, twoFactor
+        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals, savedMeals, favoriteFoods, emailVerified, hasPassword, google, twoFactor
     }
 
     /// When the account was made, read from its id (a MongoDB id starts with its creation time).
@@ -128,6 +130,7 @@ extension User {
         avatarUpdatedAt = try container.decodeIfPresent(String.self, forKey: .avatarUpdatedAt)
         meals = try container.decodeIfPresent([String].self, forKey: .meals) ?? Meal.Kind.defaults.map(\.rawValue)
         savedMeals = try container.decodeIfPresent([SavedMeal].self, forKey: .savedMeals) ?? []
+        favoriteFoods = try container.decodeIfPresent([String].self, forKey: .favoriteFoods) ?? []
         emailVerified = try container.decodeIfPresent(Bool.self, forKey: .emailVerified) ?? true
         hasPassword = try container.decodeIfPresent(Bool.self, forKey: .hasPassword) ?? true
         google = try container.decodeIfPresent(Bool.self, forKey: .google) ?? false
@@ -318,6 +321,13 @@ extension APIClient {
     /// The whole list of saved meals; the server gives new ones their ids.
     func updateSavedMeals(_ savedMeals: [SavedMeal], token: String) async throws -> User {
         let response: UserResponse = try await send("PUT", "api/auth/me/saved-meals", body: SavedMealsBody(savedMeals: savedMeals), token: token)
+        return response.user
+    }
+
+    /// The whole list of starred foods.
+    func updateFavoriteFoods(_ names: [String], token: String) async throws -> User {
+        struct Body: Encodable { let favoriteFoods: [String] }
+        let response: UserResponse = try await send("PUT", "api/auth/me/favorite-foods", body: Body(favoriteFoods: names), token: token)
         return response.user
     }
 
