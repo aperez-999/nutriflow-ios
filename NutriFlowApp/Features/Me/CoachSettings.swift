@@ -128,7 +128,7 @@ struct CoachMemoryView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(.canvas)
+        .themedBackground()
         .navigationTitle("What your coach remembers")
         .navigationBarTitleDisplayMode(.inline)
         .animation(.nfBase, value: notes)

@@ -151,7 +151,7 @@ struct CoachView: View {
             .onChange(of: store.activeID) {
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
-            .safeAreaInset(edge: .bottom) { composer }
+            .pinnedBottomBar { composer }
             .onChange(of: store.pendingAsk, initial: true) { _, ask in
                 guard let ask else { return }
                 store.pendingAsk = nil
@@ -173,7 +173,6 @@ struct CoachView: View {
             composerField
         }
         .padding(.top, 4)
-        .background(.canvas)
     }
 
     private var composerField: some View {
@@ -203,7 +202,6 @@ struct CoachView: View {
         .padding(.horizontal, Space.page)
         .padding(.top, 8)
         .padding(.bottom, 8)
-        .background(.canvas)
         .animation(.nfFast, value: composerFocused)
     }
 
@@ -490,7 +488,7 @@ private struct ConversationsSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(.canvas)
+            .themedBackground()
             .navigationTitle("Conversations")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

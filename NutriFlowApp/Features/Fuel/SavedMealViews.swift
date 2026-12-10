@@ -234,7 +234,7 @@ struct SavedMealsView: View {
             .screenPadding()
             .animation(.nfBase, value: meals)
         }
-        .background(.canvas)
+        .themedBackground()
         .navigationTitle("Saved meals")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { SavedMealSheet(meal: $0) }

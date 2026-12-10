@@ -50,15 +50,14 @@ struct ReadinessSheet: View {
                 }
                 .padding(Space.page)
             }
-            .background(.canvas)
-            .safeAreaInset(edge: .bottom) {
+            .pinnedBottomBar {
                 Button(checkIn == nil ? "Check in" : "Edit check-in") { onCheckIn() }
                     .buttonStyle(InkButtonStyle())
                     .padding(.horizontal, Space.page)
                     .padding(.vertical, 12)
-                    .background(.canvas)
                     .accessibilityIdentifier("breakdownCheckIn")
             }
+            .themedBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Close", systemImage: "xmark") { dismiss() }

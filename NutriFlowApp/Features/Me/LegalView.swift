@@ -49,7 +49,7 @@ struct LegalView: View {
             }
             .screenPadding()
         }
-        .background(.canvas)
+        .themedBackground()
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("legal-\(document.id)")
     }

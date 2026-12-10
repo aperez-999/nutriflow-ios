@@ -32,14 +32,13 @@ struct SheetScaffold<Content: View, Action: View>: View {
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(.canvas)
-            .safeAreaInset(edge: .bottom) {
+            .pinnedBottomBar {
                 action
                     .padding(.horizontal, Space.page)
                     .padding(.top, 12)
                     .padding(.bottom, 8)
-                    .background(.canvas)
             }
+            .themedBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Close", systemImage: "xmark") { dismiss() }

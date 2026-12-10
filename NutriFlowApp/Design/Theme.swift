@@ -168,6 +168,17 @@ private struct SeasonPattern: View {
 }
 
 extension View {
+    /// A bar pinned under a screen's content, such as a sheet's main button or the coach's
+    /// composer. On iOS 26 the content softens under it and the theme shows through; before,
+    /// it sits on the plain canvas.
+    @ViewBuilder func pinnedBottomBar(@ViewBuilder _ bar: () -> some View) -> some View {
+        if #available(iOS 26, *) {
+            safeAreaBar(edge: .bottom) { bar() }
+        } else {
+            safeAreaInset(edge: .bottom) { bar().background(.canvas) }
+        }
+    }
+
     /// The canvas with the theme's wash behind a main screen.
     func themedBackground() -> some View {
         background { ThemedCanvas() }

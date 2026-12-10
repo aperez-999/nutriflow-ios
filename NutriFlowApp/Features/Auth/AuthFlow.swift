@@ -74,7 +74,7 @@ struct AuthScreen<Content: View, Footer: View>: View {
             .padding(.vertical, 12)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(.canvas)
+        .themedBackground()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

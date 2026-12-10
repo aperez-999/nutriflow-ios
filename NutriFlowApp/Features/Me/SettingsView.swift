@@ -150,7 +150,7 @@ struct SettingsView: View {
             .errorFeedback(errorMessage)
             .animation(.nfBase, value: notice)
         }
-        .background(.canvas)
+        .themedBackground()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $sheet) { sheet in

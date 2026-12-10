@@ -70,7 +70,7 @@ struct OnboardingView: View {
             .padding(.bottom, 16)
             .accessibilityIdentifier("welcomeNext")
         }
-        .background(.canvas)
+        .themedBackground()
         .haptic(.selection, trigger: page)
     }
 

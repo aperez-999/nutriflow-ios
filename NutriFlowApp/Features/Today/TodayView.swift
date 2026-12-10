@@ -74,10 +74,13 @@ struct TodayView: View {
             .refreshable { await store.load() }
             .toolbar(.hidden, for: .navigationBar)
             // No bar on Today, so the page scrolls under a strip of the canvas, not the clock.
-            .overlay(alignment: .top) {
-                Color.canvas
-                    .ignoresSafeArea(edges: .top)
-                    .frame(height: 0)
+            .overlay {
+                GeometryReader { proxy in
+                    let top = proxy.safeAreaInsets.top
+                    ThemedCanvas()
+                        .mask(alignment: .top) { Rectangle().frame(height: top) }
+                }
+                .allowsHitTesting(false)
             }
             .sheet(item: $editingWorkout) { workout in
                 EditWorkoutSheet(workout: workout, kg: store.latestKg ?? user.body.weightKg) { try await store.update(workout, with: $0); Toaster.shared.show("Workout updated") }

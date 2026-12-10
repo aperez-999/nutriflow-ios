@@ -82,6 +82,6 @@ struct LockScreen: View {
         }
         .screenPadding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.canvas)
+        .themedBackground()
     }
 }

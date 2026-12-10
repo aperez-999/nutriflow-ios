@@ -23,7 +23,7 @@ struct NotificationsView: View {
             }
             .screenPadding()
         }
-        .background(.canvas)
+        .themedBackground()
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
     }

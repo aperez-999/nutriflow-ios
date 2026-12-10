@@ -23,7 +23,7 @@ struct PlanDetailView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(.canvas)
+        .themedBackground()
         .navigationBarTitleDisplayMode(.inline)
     }
 

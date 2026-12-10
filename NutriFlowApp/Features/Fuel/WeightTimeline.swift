@@ -137,7 +137,7 @@ struct WeightTimelineView: View {
             .errorFeedback(errorMessage)
             .animation(.nfBase, value: range)
         }
-        .background(.canvas)
+        .themedBackground()
         .navigationTitle("Weight")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

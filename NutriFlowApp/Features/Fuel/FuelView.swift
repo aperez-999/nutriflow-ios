@@ -85,7 +85,7 @@ struct FuelView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .pinnedBottomBar {
                 if let selection {
                     SelectionBar(count: selection.count,
                                  onMove: { kind in move(chosen(in: fuel), to: kind); self.selection = nil },

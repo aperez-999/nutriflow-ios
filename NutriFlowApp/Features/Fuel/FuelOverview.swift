@@ -26,7 +26,7 @@ struct FuelOverviewView: View {
             }
             .screenPadding()
         }
-        .background(.canvas)
+        .themedBackground()
         .navigationTitle(day == summary.day ? "Today" : day.startDate().formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
         .navigationBarTitleDisplayMode(.inline)
         .haptic(.selection, trigger: picked)

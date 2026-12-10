@@ -149,7 +149,7 @@ struct ExerciseDetailView: View {
             }
             .screenPadding()
         }
-        .background(.canvas)
+        .themedBackground()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

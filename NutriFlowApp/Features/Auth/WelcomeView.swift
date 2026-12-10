@@ -13,7 +13,7 @@ struct WelcomeView: View {
             page(cardHeight: nil)
             ScrollView { page(cardHeight: cardHeight) }
         }
-        .background(.canvas)
+        .themedBackground()
         .toolbar(.hidden, for: .navigationBar)
     }
 
