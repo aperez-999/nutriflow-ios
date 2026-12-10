@@ -115,9 +115,9 @@ struct ExerciseDetailView: View {
                         .foregroundStyle(.ink)
                     MuscleMap(primary: exercise.primary, secondary: exercise.secondary, height: 190)
                         .padding(.vertical, 4)
-                    MuscleChips(title: "Main", muscles: exercise.primary, emphasis: true)
+                    MuscleList(title: "Main", muscles: exercise.primary, emphasis: true)
                     if !exercise.secondary.isEmpty {
-                        MuscleChips(title: "Helping", muscles: exercise.secondary, emphasis: false)
+                        MuscleList(title: "Helping", muscles: exercise.secondary, emphasis: false)
                     }
                 }
                 .panel()
@@ -157,7 +157,7 @@ struct ExerciseDetailView: View {
     }
 }
 
-private struct MuscleChips: View {
+private struct MuscleList: View {
     let title: String
     let muscles: [String]
     let emphasis: Bool
@@ -167,16 +167,10 @@ private struct MuscleChips: View {
             Text(title)
                 .nfFont(.caption)
                 .foregroundStyle(.inkMuted)
-            FlowLayout(spacing: 6) {
-                ForEach(muscles, id: \.self) { muscle in
-                    Text(Self.name(of: muscle))
-                        .nfFont(.label)
-                        .foregroundStyle(emphasis ? Color.onInk : Flow.train.text)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(emphasis ? Flow.train.solid : Flow.train.subtle, in: .capsule)
-                }
-            }
+            Text(muscles.map(Self.name(of:)).formatted(.list(type: .and)))
+                .nfFont(emphasis ? .label : .body)
+                .foregroundStyle(.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

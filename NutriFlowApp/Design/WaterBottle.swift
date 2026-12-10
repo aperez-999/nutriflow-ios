@@ -17,8 +17,7 @@ struct WaterBottle: View {
                     BottleShape().fill(Flow.recover.subtle)
                     GeometryReader { proxy in
                         Rectangle()
-                            .fill(LinearGradient(colors: [Flow.recover.solid.opacity(0.7), Flow.recover.solid],
-                                                 startPoint: .top, endPoint: .bottom))
+                            .fill(Flow.recover.solid)
                             .frame(height: proxy.size.height * 0.86 * fraction)
                             .frame(maxHeight: .infinity, alignment: .bottom)
                     }

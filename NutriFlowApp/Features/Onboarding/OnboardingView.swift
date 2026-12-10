@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Whether an account has been through the welcome and the tour of Today on this phone.
+/// Whether an account has been through the welcome on this phone.
 enum Onboarding {
     static func doneKey(_ userID: String) -> String { "onboarded.\(userID)" }
-    static func tourKey(_ userID: String) -> String { "toured.\(userID)" }
 
     /// True the first time an account signs in on this phone.
     static func needsWelcome(_ userID: String, defaults: UserDefaults = .standard) -> Bool {
@@ -11,24 +10,23 @@ enum Onboarding {
         // UI tests start in the app; a test of the welcome itself leaves this out.
         if CommandLine.arguments.contains("-skipOnboarding") {
             defaults.set(true, forKey: doneKey(userID))
-            defaults.set(true, forKey: tourKey(userID))
         }
         #endif
         return !defaults.bool(forKey: doneKey(userID))
     }
 }
 
-/// The welcome: how NutriFlow works in three short pages, then the two things worth setting up
-/// (what you're training for, and reminders). Every page can be skipped.
+/// The welcome: how NutriFlow works on one page, then the two things worth setting up (what
+/// you're training for, and reminders). Every page can be skipped, and there's no tour after.
 struct OnboardingView: View {
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var today
     let user: User
     let onFinish: () -> Void
 
-    private enum Page: Int, CaseIterable { case verdict, fuel, logging, goal, reminders }
+    private enum Page: Int, CaseIterable { case how, goal, reminders }
 
-    @State private var page = Page.verdict
+    @State private var page = Page.how
     @State private var goal: String?
     @State private var remindersOn = false
     @State private var healthOn = false
@@ -52,9 +50,7 @@ struct OnboardingView: View {
             .padding(.top, 12)
 
             TabView(selection: $page) {
-                VerdictPage(name: user.username).tag(Page.verdict)
-                FuelPage().tag(Page.fuel)
-                LoggingPage().tag(Page.logging)
+                HowPage(name: user.username).tag(Page.how)
                 GoalPage(goal: $goal).tag(Page.goal)
                 RemindersPage(remindersOn: $remindersOn, healthOn: $healthOn).tag(Page.reminders)
             }
@@ -82,7 +78,7 @@ struct OnboardingView: View {
         }
     }
 
-    /// Saves what was picked (a goal) and leaves; the tour of Today starts from here.
+    /// Saves what was picked (a goal) and leaves for Today.
     private func finish() {
         isFinishing = true
         Task {
@@ -128,85 +124,33 @@ private struct PageLayout<Content: View>: View {
     }
 }
 
-private struct VerdictPage: View {
+/// The whole app on one page: what you do, and what you get back.
+private struct HowPage: View {
     let name: String
 
     var body: some View {
-        PageLayout(title: "Every morning, a verdict.",
-                   detail: "Hi \(name). Check in, and NutriFlow reads your sleep, food and training to call the day.") {
-            VStack(alignment: .leading, spacing: 14) {
-                verdict(.high, "Go after it. Your body is ready.")
-                verdict(.moderate, "Train well, leave a little in reserve.")
-                verdict(.low, "Easy movement, then eat well.")
+        PageLayout(title: "Hi \(name).", detail: "Here’s how NutriFlow works.") {
+            VStack(alignment: .leading, spacing: 24) {
+                row("plus", "Log what you eat and how you train",
+                    "Search, scan a barcode, or just describe it.")
+                row("sun.max", "Each morning, tap how you feel",
+                    "One tap. Sleep and soreness are there if you want them.")
+                row("checkmark", "Get a plan for today",
+                    "How hard to train, what to eat next, and a coach who knows your goals.")
             }
         }
     }
 
-    private func verdict(_ level: Readiness.Level, _ line: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(level.flow.solid)
-                .frame(width: 6, height: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(level.verdict).")
-                    .nfFont(.title)
-                    .foregroundStyle(level.flow.text)
-                Text(line)
-                    .nfFont(.body)
-                    .foregroundStyle(.ink)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct FuelPage: View {
-    var body: some View {
-        PageLayout(title: "Food that follows the day.",
-                   detail: "More carbs on push days, fewer on recovery days. Protein stays the same.") {
-            VStack(spacing: 12) {
-                carbs(.high, "Push day", 240)
-                carbs(.moderate, "Steady day", 200)
-                carbs(.low, "Recovery day", 170)
-            }
-            .panel()
-        }
-    }
-
-    private func carbs(_ level: Readiness.Level, _ label: String, _ grams: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(label).nfFont(.label).foregroundStyle(level.flow.text)
-                Spacer()
-                Text("\(grams) g carbs").nfFont(.label).foregroundStyle(.ink).monospacedDigit()
-            }
-            FillBar(fraction: Double(grams) / 260, color: level.flow.solid, track: .surfaceMuted, height: 8)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct LoggingPage: View {
-    var body: some View {
-        PageLayout(title: "Log in seconds.", detail: "However it's easiest in the moment.") {
-            VStack(alignment: .leading, spacing: 18) {
-                way("magnifyingglass", "Search a food", "Real portions: a banana, a cup of rice, 4 oz.")
-                way("barcode.viewfinder", "Scan a barcode", "And see what it does to today before you log it.")
-                way("text.bubble", "Describe it", "\"Chipotle bowl with chicken and rice\" becomes numbers to check.")
-                way("bubble.left.and.text.bubble.right", "Ask your coach", "It knows your day, your goals and what you told it.")
-            }
-        }
-    }
-
-    private func way(_ icon: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+    private func row(_ icon: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 16) {
             Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.ink)
                 .frame(width: 40, height: 40)
                 .background(.surface, in: .circle)
                 .overlay(Circle().strokeBorder(.border))
-            VStack(alignment: .leading, spacing: 2) {
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title).nfFont(.headline).foregroundStyle(.ink)
                 Text(detail).nfFont(.body).foregroundStyle(.inkMuted).fixedSize(horizontal: false, vertical: true)
             }
@@ -249,7 +193,7 @@ private struct RemindersPage: View {
     @State private var note: String?
 
     var body: some View {
-        PageLayout(title: "Stay on track, quietly.",
+        PageLayout(title: "Reminders, if you want them.",
                    detail: "A nudge to check in each morning, one in the evening only if nothing is logged, and your week on Sundays.") {
             VStack(alignment: .leading, spacing: 12) {
                 Button(action: turnOnReminders) {

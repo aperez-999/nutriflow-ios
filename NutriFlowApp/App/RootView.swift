@@ -35,7 +35,6 @@ private struct SignedInView: View {
     @State private var coach: CoachStore
     @State private var tab = Tab.today
     @State private var welcoming: Bool
-    @State private var tabTour: TabTourStop?
 
     init(session: SessionStore, user: User) {
         self.user = user
@@ -59,7 +58,7 @@ private struct SignedInView: View {
             TodayView(user: user, onAsk: { ask in
                 coach.pendingAsk = ask
                 tab = .coach
-            }) { showTab(.fuel) }
+            })
                 .tabItem { Label("Today", systemImage: "sun.max") }
                 .tag(Tab.today)
             FuelView(user: user)
@@ -85,18 +84,6 @@ private struct SignedInView: View {
             withAnimation(.nfBase) { tab = destination == .fuel ? .fuel : .today }
         })
         .haptic(.selection, trigger: tab)
-        .overlay(alignment: .bottom) {
-            if let tabTour {
-                TabTourCard(stop: tabTour) {
-                    showTab(TabTourStop(rawValue: tabTour.rawValue + 1))
-                } onEnd: {
-                    showTab(nil)
-                }
-                .padding(.horizontal, Space.page)
-                .padding(.bottom, 96)
-                .transition(.nfArrive)
-            }
-        }
         .fullScreenCover(isPresented: $welcoming) {
             OnboardingView(user: user) { welcoming = false }
                 .environment(today)
@@ -142,20 +129,6 @@ private struct SignedInView: View {
                     await today.sendPending()
                     await today.importFromHealth()
                 }
-            }
-        }
-    }
-
-    /// Moves the tab tour on, showing the real tab it describes; nil ends it on Today.
-    private func showTab(_ stop: TabTourStop?) {
-        withAnimation(.nfBase) {
-            tabTour = stop
-            switch stop {
-            case .fuel: tab = .fuel
-            case .coach: tab = .coach
-            case .library: tab = .library
-            case .me: tab = .me
-            case nil: tab = .today
             }
         }
     }

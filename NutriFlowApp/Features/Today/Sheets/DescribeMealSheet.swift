@@ -103,10 +103,7 @@ struct DescribeMealSheet: View {
                             Spacer()
                             Text("Estimate")
                                 .nfFont(.caption)
-                                .foregroundStyle(Flow.fuel.text)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Flow.fuel.subtle, in: .capsule)
+                                .foregroundStyle(.inkMuted)
                         }
                         .padding(.bottom, 6)
                         ForEach($lines) { $line in

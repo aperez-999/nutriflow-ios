@@ -562,9 +562,7 @@ private struct MealGroup: View {
                 .foregroundStyle(Flow.fuel.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Flow.fuel.subtle, in: .capsule)
+                .frame(minHeight: 44)
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("sameAs-\(kind.rawValue)")
@@ -660,22 +658,16 @@ private struct DiarySummary: View {
             }
 
             if let next = advice.next {
-                // What to aim for next: the meal, then each amount as a pill.
-                VStack(alignment: .leading, spacing: 8) {
+                // What to aim for next: the meal, then the amounts in plain words.
+                VStack(alignment: .leading, spacing: 2) {
                     Text(next.label)
-                        .nfFont(.label)
-                        .foregroundStyle(.ink)
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
                     if !next.amounts.isEmpty {
-                        FlowLayout(spacing: 6) {
-                            ForEach(next.amounts, id: \.self) { amount in
-                                Text(amount)
-                                    .nfFont(.caption)
-                                    .foregroundStyle(Flow.fuel.text)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Flow.fuel.subtle, in: .capsule)
-                            }
-                        }
+                        Text(next.amounts.formatted(.list(type: .and)))
+                            .nfFont(.body)
+                            .foregroundStyle(.ink)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .accessibilityElement(children: .combine)

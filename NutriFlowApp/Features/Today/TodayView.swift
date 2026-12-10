@@ -19,24 +19,16 @@ struct TodayView: View {
     @State private var sheet: Sheet?
     @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @State private var editingWorkout: Workout?
-    @State private var tourStop: TourStop?
-    @AppStorage private var welcomed: Bool
-    @AppStorage private var toured: Bool
     @State private var foodEntry: FoodEntry?
     @State private var errorMessage: String?
     @AppStorage(TodayCalories.storageKey) private var caloriesShown = TodayCalories.eaten
 
-    /// The tour of Today went to the end (not skipped): the tour of the tabs follows.
-    var onTourFinished: () -> Void = {}
     /// A question for the coach, asked in a new chat.
     var onAsk: (String) -> Void = { _ in }
 
-    init(user: User, onAsk: @escaping (String) -> Void = { _ in }, onTourFinished: @escaping () -> Void = {}) {
+    init(user: User, onAsk: @escaping (String) -> Void = { _ in }) {
         self.user = user
         self.onAsk = onAsk
-        self.onTourFinished = onTourFinished
-        _welcomed = AppStorage(wrappedValue: false, Onboarding.doneKey(user.id))
-        _toured = AppStorage(wrappedValue: false, Onboarding.tourKey(user.id))
     }
 
     var body: some View {
@@ -64,17 +56,6 @@ struct TodayView: View {
                 .errorFeedback(errorMessage)
             }
             .themedBackground()
-            .tour($tourStop, onFinish: onTourFinished)
-            .onChange(of: tourStop) { _, stop in
-                if stop == nil { toured = true }
-            }
-            .task(id: [welcomed, store.phase == .loaded]) {
-                // The tour follows the welcome, once Today has something to point at.
-                if welcomed && !toured && store.phase == .loaded && tourStop == nil {
-                    try? await Task.sleep(for: .milliseconds(500))
-                    withAnimation(.nfBase) { tourStop = .checkIn }
-                }
-            }
             .refreshable { await store.load() }
             .toolbar(.hidden, for: .navigationBar)
             // No bar on Today, so the page scrolls under a strip of the canvas, not the clock.
@@ -158,7 +139,6 @@ struct TodayView: View {
         .accessibilityLabel("Readiness \(summary.readiness.score) of 100. \(readinessDetail(summary))")
         .accessibilityHint("Shows why")
         .accessibilityIdentifier("readinessCard")
-        .tourStop(.readiness)
     }
 
     /// One button for the next step, and + for every other way to log.
@@ -178,7 +158,6 @@ struct TodayView: View {
                 } onMore: {
                     sheet = .checkIn
                 }
-                .tourStop(.checkIn)
                 .transition(.opacity)
             }
             HStack(spacing: 12) {
@@ -218,7 +197,6 @@ struct TodayView: View {
             }
             .accessibilityLabel("More ways to log")
             .accessibilityIdentifier("moreActions")
-            .tourStop(.logMeal)
             }
         }
         .animation(.nfBase, value: asks)

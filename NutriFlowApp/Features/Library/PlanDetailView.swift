@@ -223,9 +223,7 @@ private struct ItemCard: View {
             Label("Logged", systemImage: "checkmark")
                 .nfFont(.label)
                 .foregroundStyle(flow.text)
-                .padding(.horizontal, 12)
                 .frame(minHeight: 36)
-                .background(flow.subtle, in: .capsule)
                 .transition(.scale.combined(with: .opacity))
         } else {
             Button(action: onLog) {

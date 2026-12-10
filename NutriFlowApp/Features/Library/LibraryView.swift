@@ -149,7 +149,6 @@ private struct UpNextCard: View {
                 Text("Up next")
                     .nfFont(.caption)
                     .foregroundStyle(Flow.train.text)
-                    .textCase(.uppercase)
                 Spacer()
                 Text("\(plan.completedCount + 1) of \(plan.items.count)")
                     .nfFont(.caption)
@@ -316,9 +315,6 @@ private struct TrainingHistory: View {
                 Text(day.rawValue)
                     .nfFont(.caption)
                     .foregroundStyle(Flow.train.text)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Flow.train.subtle, in: .capsule)
                     .fixedSize()
             }
         }

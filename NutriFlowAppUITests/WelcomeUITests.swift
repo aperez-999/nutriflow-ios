@@ -1,13 +1,13 @@
 import XCTest
 
-/// A new account's first minute: the welcome pages, picking a goal, turning on reminders, and
-/// the tour of Today. Then Settings → Notifications shows what was turned on.
+/// A new account's first minute: how it works, picking a goal, turning on reminders, then
+/// straight to Today with no tour. Then Settings → Notifications shows what was turned on.
 final class WelcomeUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
-    @MainActor func testWelcomeGoalRemindersAndTour() throws {
+    @MainActor func testWelcomeGoalAndReminders() throws {
         guard testBackend != nil else {
             throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
         }
@@ -21,13 +21,9 @@ final class WelcomeUITests: XCTestCase {
         app.type("blue kayak river", into: app.secureTextFields["password"])
         app.buttons["Create account"].tap()
 
-        // Three pages on how it works.
-        XCTAssertTrue(app.staticTexts["Every morning, a verdict."].waitForExistence(timeout: 15))
+        // How it works, on one page.
+        XCTAssertTrue(app.staticTexts["Here’s how NutriFlow works."].waitForExistence(timeout: 15))
         app.dismissSavePassword()
-        app.buttons["welcomeNext"].tap()
-        XCTAssertTrue(app.staticTexts["Food that follows the day."].waitForExistence(timeout: 3))
-        app.buttons["welcomeNext"].tap()
-        XCTAssertTrue(app.staticTexts["Log in seconds."].waitForExistence(timeout: 3))
         app.buttons["welcomeNext"].tap()
 
         // A goal, saved to About you.
@@ -42,20 +38,9 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Reminders are on"].waitForExistence(timeout: 5))
         app.buttons["welcomeNext"].tap()
 
-        // The tour of Today: three stops.
-        let card = app.descendants(matching: .any)["tourCard"]
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Your next step"].exists)
-        app.buttons["tourNext"].tap()
-        XCTAssertTrue(app.staticTexts["Why the day is what it is"].waitForExistence(timeout: 3))
-        app.buttons["tourNext"].tap()
-        XCTAssertTrue(app.staticTexts["Everything else is under +"].waitForExistence(timeout: 3))
-        app.buttons["tourNext"].tap()
-        // Then a card on each tab.
-        XCTAssertTrue(app.staticTexts["Fuel: your food diary"].waitForExistence(timeout: 3))
-        app.buttons["Skip"].tap()
-        XCTAssertTrue(card.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["fullCheckIn"].isHittable, "Today works once the tour is over")
+        // Straight to Today, nothing in the way.
+        XCTAssertTrue(app.buttons["fullCheckIn"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["fullCheckIn"].isHittable)
 
         // What the welcome set up.
         app.tabBars.buttons["Profile"].tap()
@@ -65,12 +50,11 @@ final class WelcomeUITests: XCTestCase {
         app.buttons["notifications"].tap()
         XCTAssertEqual(app.switches["reminder-streak"].value as? String, "1")
 
-        // Once is enough: the welcome and tour don't come back.
+        // Once is enough: the welcome doesn't come back.
         app.launchArguments = ["-skipIntro"]
         app.terminate()
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Every morning, a verdict."].waitForExistence(timeout: 2))
-        XCTAssertFalse(card.exists)
+        XCTAssertFalse(app.staticTexts["Here’s how NutriFlow works."].waitForExistence(timeout: 2))
     }
 }

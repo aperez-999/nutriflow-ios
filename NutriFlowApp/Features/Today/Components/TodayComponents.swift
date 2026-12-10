@@ -222,16 +222,12 @@ struct StreakBadge: View {
         HStack(spacing: 4) {
             Image(systemName: tier == .spark ? "flame" : "flame.fill")
                 .font(.system(size: tier >= .week ? 15 : 13, weight: .semibold))
-                .foregroundStyle(tier == .blaze ? Color.onInk : tier == .week ? Flow.train.solid : Color.inkMuted)
+                .foregroundStyle(tier >= .week ? Flow.train.solid : Color.inkMuted)
             Text("\(streak)-day streak")
                 .nfFont(.caption)
-                .foregroundStyle(tier == .blaze ? Color.onInk : Color.ink)
+                .foregroundStyle(.ink)
                 .contentTransition(.numericText(value: Double(streak)))
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(tier == .blaze ? Flow.train.solid : tier == .week ? Flow.train.subtle : Color.clear, in: .capsule)
-        .overlay(Capsule().strokeBorder(tier >= .week ? Color.clear : Color.border))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("streak")
     }
