@@ -116,6 +116,10 @@ final class SessionStore {
         update(user)
     }
 
+    func updateCoachStyle(_ style: CoachStyle) async throws {
+        update(try await authorized { try await $0.updateCoachStyle(style, token: $1) })
+    }
+
     func updateAbout(_ about: User.About) async throws {
         update(try await authorized { try await $0.updateAbout(about, token: $1) })
     }

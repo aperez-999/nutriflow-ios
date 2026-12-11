@@ -5,7 +5,7 @@ import SwiftUI
 /// and friends. Everything about the app itself is in Settings, behind the gear.
 struct MeView: View {
     enum Sheet: String, Identifiable {
-        case targets, training, meals, body, about
+        case targets, training, meals
         var id: String { rawValue }
     }
 
@@ -16,7 +16,8 @@ struct MeView: View {
 
     @State private var sheet: Sheet?
     @State private var showingSettings = false
-    @State private var showingMemory = false
+    /// Personal: body, about, coaching style, memory.
+    @State private var showingPersonal = false
     @State private var showingSavedMeals = false
     @State private var showingPatterns = false
     @AppStorage(Experiment.storageKey) private var experiment = ""
@@ -62,8 +63,6 @@ struct MeView: View {
                                     detail: user.savedMeals.isEmpty ? "Foods you eat together, in one tap"
                                         : "\(user.savedMeals.count) saved") { showingSavedMeals = true }
                             .accessibilityIdentifier("savedMealsSetting")
-                        RowDivider()
-                        SettingsRow(title: "Your body", systemImage: "ruler", detail: bodyDetail) { sheet = .body }
                     }
 
                     SettingsSection(title: "Your logs") {
@@ -72,12 +71,10 @@ struct MeView: View {
                             .accessibilityIdentifier("patternsSetting")
                     }
 
-                    SettingsSection(title: "Your coach") {
-                        SettingsRow(title: "About you", systemImage: "person.text.rectangle",
-                                    detail: aboutDetail) { sheet = .about }
-                        RowDivider()
-                        SettingsRow(title: "What your coach remembers", systemImage: "bookmark",
-                                    detail: "From your chats. Remove anything.") { showingMemory = true }
+                    SettingsSection(title: "Personal") {
+                        SettingsRow(title: "You and your coach", systemImage: "person.crop.circle",
+                                    detail: "Body, goals, coaching style, what it remembers") { showingPersonal = true }
+                            .accessibilityIdentifier("personalSetting")
                     }
 
                     SettingsSection(title: "Friends") {
@@ -96,7 +93,7 @@ struct MeView: View {
                 }
             }
             .navigationDestination(isPresented: $showingSettings) { SettingsView(user: user) }
-            .navigationDestination(isPresented: $showingMemory) { CoachMemoryView() }
+            .navigationDestination(isPresented: $showingPersonal) { PersonalView() }
             .navigationDestination(isPresented: $showingSavedMeals) { SavedMealsView() }
             .navigationDestination(isPresented: $showingPatterns) { PatternsView(user: user) }
             .sheet(item: $sheet) { sheet in
@@ -105,22 +102,8 @@ struct MeView: View {
                     TargetsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Targets saved") }
                 case .training:
                     GoalsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Goal saved") }
-                case .body:
-                    BodySheet(user: user) { body in
-                        try await session.updateBody(body)
-                        Toaster.shared.show("Body saved")
-                    } onUseTargets: { body, suggestion in
-                        try await session.updateBody(body)
-                        var goals = user.goals
-                        goals.dailyCalories = suggestion.calories
-                        goals.dailyProtein = suggestion.protein
-                        try await today.updateGoals(goals)
-                        Toaster.shared.show("Targets updated")
-                    }
                 case .meals:
                     MealsSheet(meals: user.meals) { try await session.updateMeals($0); await today.load(); Toaster.shared.show("Meals saved") }
-                case .about:
-                    AboutSheet(about: user.about) { try await session.updateAbout($0); Toaster.shared.show("Saved") }
                 }
             }
             .photosPicker(isPresented: $choosingPhoto, selection: $photoItem, matching: .images)
@@ -181,25 +164,6 @@ struct MeView: View {
         let since = user.memberSince.map { "Since \($0.formatted(.dateTime.month(.abbreviated).year()))" }
         let parts = [user.about.goal, since].compactMap { $0 }
         return parts.isEmpty ? user.email : parts.joined(separator: ", ")
-    }
-
-    /// "178 cm, 76 kg" (or feet and pounds), or what it's for when empty.
-    private var bodyDetail: String {
-        let body = user.body
-        guard let height = body.heightCm, let weight = body.weightKg else { return "Height and weight, for suggested targets" }
-        if UnitSystem.current == .us {
-            let inches = Int((height / 2.54).rounded())
-            return "\(inches / 12) ft \(inches % 12) in, \(Int((weight * 2.20462).rounded())) lb"
-        }
-        return "\(Int(height.rounded())) cm, \(Int(weight.rounded())) kg"
-    }
-
-    /// "Build muscle, vegetarian", or a nudge when it is empty.
-    private var aboutDetail: String {
-        let about = user.about
-        let parts = [about.goal] + about.diet.map { $0.lowercased() }
-        let summary = parts.compactMap { $0 }.joined(separator: ", ")
-        return summary.isEmpty ? (about.isEmpty ? "Your goal, diet and injuries" : "Saved") : summary
     }
 
     // MARK: Photo

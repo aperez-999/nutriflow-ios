@@ -88,6 +88,7 @@ struct User: Codable, Equatable {
     var email: String
     var goals: Goals
     var about = About()
+    var coachStyle = CoachStyle()
     var body = Body()
     /// The day's meals, in order (the usual four by default).
     var meals = Meal.Kind.defaults.map(\.rawValue)
@@ -107,7 +108,7 @@ struct User: Codable, Equatable {
     var twoFactor = false
 
     enum CodingKeys: String, CodingKey {
-        case id = "_id", username, email, goals, about, body, avatarUpdatedAt, meals, savedMeals, favoriteFoods, emailVerified, hasPassword, google, twoFactor
+        case id = "_id", username, email, goals, about, coachStyle, body, avatarUpdatedAt, meals, savedMeals, favoriteFoods, emailVerified, hasPassword, google, twoFactor
     }
 
     /// When the account was made, read from its id (a MongoDB id starts with its creation time).
@@ -126,6 +127,7 @@ extension User {
         email = try container.decode(String.self, forKey: .email)
         goals = try container.decode(Goals.self, forKey: .goals)
         about = try container.decodeIfPresent(About.self, forKey: .about) ?? About()
+        coachStyle = try container.decodeIfPresent(CoachStyle.self, forKey: .coachStyle) ?? CoachStyle()
         body = try container.decodeIfPresent(Body.self, forKey: .body) ?? Body()
         avatarUpdatedAt = try container.decodeIfPresent(String.self, forKey: .avatarUpdatedAt)
         meals = try container.decodeIfPresent([String].self, forKey: .meals) ?? Meal.Kind.defaults.map(\.rawValue)
@@ -328,6 +330,11 @@ extension APIClient {
     func updateFavoriteFoods(_ names: [String], token: String) async throws -> User {
         struct Body: Encodable { let favoriteFoods: [String] }
         let response: UserResponse = try await send("PUT", "api/auth/me/favorite-foods", body: Body(favoriteFoods: names), token: token)
+        return response.user
+    }
+
+    func updateCoachStyle(_ style: CoachStyle, token: String) async throws -> User {
+        let response: UserResponse = try await send("PUT", "api/auth/me/coach-style", body: style, token: token)
         return response.user
     }
 

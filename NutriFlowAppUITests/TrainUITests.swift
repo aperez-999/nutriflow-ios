@@ -54,4 +54,18 @@ final class TrainUITests: XCTestCase {
         app.buttons["discardWorkout"].tap()
         XCTAssertTrue(app.buttons["startWorkout"].waitForExistence(timeout: 5))
     }
+
+    /// The quick form on Today can switch to logging each exercise and set.
+    @MainActor func testTodaySwitchesToSetBySet() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Switch")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+        app.todayAction("Log workout")
+        app.scrollTo(app.buttons["logSetBySet"]).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["workoutMinutes"].waitForExistence(timeout: 10), "opens the after-the-fact session")
+    }
 }

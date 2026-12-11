@@ -196,3 +196,84 @@ private struct Chip: View {
         .animation(.nfFast, value: isOn)
     }
 }
+
+/// How the coach talks and trains them. Anything left unpicked is the coach's call.
+struct CoachStyleSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let onSave: (CoachStyle) async throws -> Void
+
+    @State private var style: CoachStyle
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+
+    init(style: CoachStyle, onSave: @escaping (CoachStyle) async throws -> Void) {
+        _style = State(initialValue: style)
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        SheetScaffold(title: "Coaching style", detail: "Leave any of it and your coach decides.") {
+            VStack(alignment: .leading, spacing: 22) {
+                if let errorMessage { ErrorNote(message: errorMessage) }
+
+                ChipGroup(label: "How it talks to you") {
+                    ForEach(CoachStyle.Voice.allCases, id: \.self) { voice in
+                        Chip(title: voice.title, isOn: style.voice == voice) { style.voice = style.voice == voice ? nil : voice }
+                    }
+                }
+                ChipGroup(label: "Answers") {
+                    ForEach(CoachStyle.Detail.allCases, id: \.self) { detail in
+                        Chip(title: detail.title, isOn: style.detail == detail) { style.detail = style.detail == detail ? nil : detail }
+                    }
+                }
+                ChipGroup(label: "How hard to progress") {
+                    ForEach(CoachStyle.Push.allCases, id: \.self) { push in
+                        Chip(title: push.title, isOn: style.push == push) { style.push = style.push == push ? nil : push }
+                    }
+                }
+                ChipGroup(label: "Your split") {
+                    ForEach(CoachStyle.splits, id: \.self) { split in
+                        Chip(title: split, isOn: style.split == split) { style.split = style.split == split ? nil : split }
+                    }
+                }
+                ChipGroup(label: "Where you train") {
+                    ForEach(CoachStyle.equipment, id: \.self) { kit in
+                        Chip(title: kit, isOn: style.equipment == kit) { style.equipment = style.equipment == kit ? nil : kit }
+                    }
+                }
+                FormField(label: "Anything else", hint: "How you like to be spoken to, or what to leave out.") {
+                    TextField("Anything else", text: $style.note, prompt: .placeholder("No talk about cardio, I hate it."), axis: .vertical)
+                        .lineLimit(2...4)
+                        .padding(.vertical, 12)
+                        .accessibilityIdentifier("coachStyleNote")
+                }
+                .onChange(of: style.note) { _, text in style.note = String(text.prefix(CoachStyle.noteLimit)) }
+            }
+            .haptic(.selection, trigger: style)
+            .errorFeedback(errorMessage)
+        } action: {
+            Button(action: save) {
+                if isSaving { ProgressView().tint(.onInk) } else { Text("Save") }
+            }
+            .buttonStyle(InkButtonStyle())
+            .disabled(isSaving)
+            .accessibilityIdentifier("saveCoachStyle")
+        }
+    }
+
+    private func save() {
+        isSaving = true
+        errorMessage = nil
+        var trimmed = style
+        trimmed.note = trimmed.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        Task {
+            do {
+                try await onSave(trimmed)
+                dismiss()
+            } catch {
+                errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+                isSaving = false
+            }
+        }
+    }
+}

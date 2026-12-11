@@ -12,6 +12,8 @@ struct LogWorkoutSheet: View {
     /// Reads a described workout; nil hides "Describe it".
     var estimate: ((String) async throws -> WorkoutEstimate)?
     let onSave: (NewWorkout) async throws -> Void
+    /// Switches to logging each exercise and set; nil hides it.
+    var onSetBySet: (() -> Void)?
 
     @State private var draft = WorkoutDraft()
     @State private var day = Date.now
@@ -47,6 +49,13 @@ struct LogWorkoutSheet: View {
                 }
                 if describing { describeRow }
                 WorkoutFields(draft: $draft, kg: kg, history: history)
+                if let onSetBySet {
+                    Button("Log each exercise and set instead", action: onSetBySet)
+                        .nfFont(.label)
+                        .foregroundStyle(Flow.train.text)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("logSetBySet")
+                }
             }
             .animation(.nfExpand, value: describing)
             .errorFeedback(errorMessage)

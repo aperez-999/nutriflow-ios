@@ -32,6 +32,7 @@ struct SettingsView: View {
 
     @State private var sheet: Sheet?
     @State private var showingNotifications = false
+    @State private var showingPersonal = false
     // Read here too, so the row's detail changes when a reminder is switched.
     @AppStorage(Reminder.checkIn.enabledKey) private var checkInOn = false
     @AppStorage(Reminder.streak.enabledKey) private var streakOn = false
@@ -73,6 +74,11 @@ struct SettingsView: View {
                     RowDivider()
                     SettingsRow(title: user.hasPassword ? "Password" : "Add a password", systemImage: "key",
                                 detail: nil) { sheet = .password }
+                }
+
+                SettingsSection(title: "Personal") {
+                    SettingsRow(title: "You and your coach", systemImage: "person.crop.circle",
+                                detail: "Body, goals, coaching style, what it remembers") { showingPersonal = true }
                 }
 
                 SettingsSection(title: "Appearance") {
@@ -168,6 +174,7 @@ struct SettingsView: View {
                 TwoStepSheet(user: user)
             }
         }
+        .navigationDestination(isPresented: $showingPersonal) { PersonalView() }
         .navigationDestination(isPresented: $showingNotifications) { NotificationsView() }
         .sheet(item: $export) { file in
             ShareSheet(items: [file.url])
