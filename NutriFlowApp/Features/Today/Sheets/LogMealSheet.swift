@@ -615,7 +615,7 @@ private struct WayTile: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+            .background(.themeSurface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel(title)
@@ -699,7 +699,7 @@ struct CompactNumberField: View {
                 .focused($isFocused)
                 .padding(.horizontal, 10)
                 .frame(minHeight: 44)
-                .background(.surface, in: .rect(cornerRadius: Radius.control))
+                .background(.themeSurface, in: .rect(cornerRadius: Radius.control))
                 .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(isFocused ? Color.borderStrong : Color.border))
                 .accessibilityIdentifier(identifier)
         }

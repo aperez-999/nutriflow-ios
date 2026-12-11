@@ -74,7 +74,7 @@ struct TargetsSheet: View {
                             choice = .custom
                         }
                     }
-                    .background(.surface, in: .rect(cornerRadius: Radius.control))
+                    .background(.themeSurface, in: .rect(cornerRadius: Radius.control))
                     .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
                 }
 

@@ -27,7 +27,7 @@ struct ExerciseList: View {
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
-            .background(.surface, in: .rect(cornerRadius: Radius.control))
+            .background(.themeSurface, in: .rect(cornerRadius: Radius.control))
             .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
 
             ScrollView(.horizontal, showsIndicators: false) {

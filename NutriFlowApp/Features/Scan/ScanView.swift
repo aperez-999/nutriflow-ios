@@ -130,7 +130,7 @@ struct ScanView: View {
                 }
                 .padding(Space.page)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.surface, in: .rect(cornerRadius: 16))
+                .background(.themeSurface, in: .rect(cornerRadius: 16))
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
             }

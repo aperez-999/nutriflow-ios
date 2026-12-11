@@ -342,7 +342,7 @@ private struct AreaChip: View {
                 .foregroundStyle(isOn ? Flow.recover.text : .ink)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 40)
-                .background(isOn ? Flow.recover.subtle : Color.surface, in: .capsule)
+                .background(isOn ? AnyShapeStyle(Flow.recover.subtle) : AnyShapeStyle(.themeSurface), in: .capsule)
                 .overlay(Capsule().strokeBorder(isOn ? Flow.recover.solid.opacity(0.4) : Color.border))
         }
         .buttonStyle(PressableStyle())

@@ -63,7 +63,7 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View, Top: 
                         }
                     }
                 }
-                .background(.surface, in: .rect(cornerRadius: Radius.control))
+                .background(.themeSurface, in: .rect(cornerRadius: Radius.control))
                 .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
                 .transition(.nfArrive)
             }

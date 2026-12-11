@@ -71,7 +71,7 @@ struct ChoiceBar<Value: Hashable>: View {
                 }
             }
         }
-        .background(.surface)
+        .background(.themeSurface)
         .clipShape(.rect(cornerRadius: Radius.control))
         .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
     }
@@ -132,7 +132,7 @@ struct StepButton: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.ink)
                 .frame(width: 44, height: 44)
-                .background(.surface, in: .circle)
+                .background(.themeSurface, in: .circle)
                 .overlay(Circle().strokeBorder(.border))
         }
         .buttonStyle(.plain)

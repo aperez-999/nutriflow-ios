@@ -177,7 +177,7 @@ private struct UpNextCard: View {
         .padding(Space.inset)
         .background {
             RoundedRectangle(cornerRadius: Radius.panel)
-                .fill(Color.surface)
+                .fill(.themeSurface)
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -213,7 +213,7 @@ private struct EmptyLibraryCard: View {
         .padding(Space.inset)
         .background {
             RoundedRectangle(cornerRadius: Radius.panel)
-                .fill(Color.surface)
+                .fill(.themeSurface)
         }
     }
 }

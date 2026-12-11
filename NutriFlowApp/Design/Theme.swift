@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A theme colors the whole app, in light and dark: a wash over every main screen, strongest at
-/// the top, cards faintly tinted, a faint pattern of its own, and an accent for buttons,
-/// selections, switches and the tab bar. Seasonal themes can be picked only in their season and
+/// A theme colors the whole app, in light and dark: a flat background of its own hue, cards a
+/// step lighter in the same hue, and an accent for buttons, selections, switches and the tab
+/// bar. No gradients. Seasonal themes can be picked only in their season and
 /// go back to Plain once it's over. Kept on this phone.
 enum AppTheme: String, CaseIterable, Identifiable {
     case plain = "Plain"
@@ -51,19 +51,27 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
     var isSeasonal: Bool { season != nil }
 
-    /// Two colors, top-leading to top-trailing; empty for Plain.
-    var colors: [Color] {
+    /// The background and the cards, light then dark, as RGB; nil for Plain.
+    private var tones: (canvas: (light: RGB, dark: RGB), surface: (light: RGB, dark: RGB))? {
         switch self {
-        case .plain: []
-        case .dawn: [Color(red: 1.0, green: 0.62, blue: 0.45), Color(red: 1.0, green: 0.82, blue: 0.5)]
-        case .ocean: [Color(red: 0.2, green: 0.55, blue: 0.95), Color(red: 0.3, green: 0.85, blue: 0.85)]
-        case .forest: [Color(red: 0.2, green: 0.65, blue: 0.4), Color(red: 0.6, green: 0.8, blue: 0.35)]
-        case .dusk: [Color(red: 0.45, green: 0.35, blue: 0.9), Color(red: 0.9, green: 0.45, blue: 0.75)]
-        case .halloween: [Color(red: 1.0, green: 0.5, blue: 0.1), Color(red: 0.45, green: 0.2, blue: 0.6)]
-        case .holiday: [Color(red: 0.8, green: 0.15, blue: 0.2), Color(red: 0.1, green: 0.55, blue: 0.3)]
-        case .valentine: [Color(red: 0.95, green: 0.35, blue: 0.55), Color(red: 1.0, green: 0.65, blue: 0.7)]
+        case .plain: nil
+        case .dawn: (((0.98, 0.95, 0.935), (0.105, 0.08, 0.07)), ((1, 0.985, 0.975), (0.155, 0.12, 0.105)))
+        case .ocean: (((0.935, 0.96, 0.985), (0.055, 0.085, 0.125)), ((0.975, 0.988, 1), (0.085, 0.125, 0.175)))
+        case .forest: (((0.94, 0.965, 0.94), (0.06, 0.095, 0.07)), ((0.978, 0.99, 0.978), (0.095, 0.14, 0.105)))
+        case .dusk: (((0.955, 0.945, 0.985), (0.08, 0.07, 0.125)), ((0.985, 0.98, 1), (0.12, 0.105, 0.175)))
+        case .halloween: (((0.975, 0.95, 0.925), (0.095, 0.07, 0.055)), ((0.995, 0.98, 0.965), (0.145, 0.105, 0.08)))
+        case .holiday: (((0.97, 0.945, 0.945), (0.085, 0.06, 0.06)), ((0.995, 0.98, 0.98), (0.135, 0.09, 0.09)))
+        case .valentine: (((0.985, 0.945, 0.955), (0.105, 0.065, 0.08)), ((1, 0.98, 0.985), (0.16, 0.1, 0.12)))
         }
     }
+
+    typealias RGB = (Double, Double, Double)
+
+    /// The flat background of every main screen; nil for Plain, which keeps the canvas.
+    var canvas: Color? { tones.map { Self.adaptive(light: $0.canvas.light, dark: $0.canvas.dark) } }
+
+    /// Cards and grouped rows, a step lighter than the background in the same hue.
+    var surface: Color? { tones.map { Self.adaptive(light: $0.surface.light, dark: $0.surface.dark) } }
 
     /// The theme's accent: buttons, selections, switches and the tab bar. Deep enough for white
     /// text on it in light mode, and a step brighter in dark mode so it stands off the dark
@@ -92,79 +100,35 @@ enum AppTheme: String, CaseIterable, Identifiable {
         })
     }
 
-    /// The faint pattern scattered over the top of each screen.
-    var pattern: String? {
-        switch self {
-        case .plain: nil
-        case .dawn: "sun.max.fill"
-        case .ocean: "water.waves"
-        case .forest: "leaf.fill"
-        case .dusk: "moon.fill"
-        case .halloween: "moon.stars.fill"
-        case .holiday: "snowflake"
-        case .valentine: "heart.fill"
-        }
-    }
-
-    /// The faint color over cards, so they belong to the theme.
-    var cardTint: Color? { colors.first }
 }
 
-/// A main screen's background: the canvas, with the theme's wash at the top.
+/// A main screen's background: the theme's flat color, or the canvas.
 struct ThemedCanvas: View {
-    @AppStorage(AppTheme.storageKey) private var raw = AppTheme.plain.rawValue
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
-        let theme = AppTheme.current(raw)
-        let dark = colorScheme == .dark
-        ZStack(alignment: .top) {
-            Color.canvas
-            if !theme.colors.isEmpty {
-                // The whole screen takes the theme, strongest at the top.
-                LinearGradient(colors: theme.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .opacity(dark ? 0.16 : 0.1)
-                LinearGradient(colors: theme.colors, startPoint: .topLeading, endPoint: .topTrailing)
-                    .opacity(dark ? 0.42 : 0.34)
-                    .frame(height: 460)
-                    .mask(LinearGradient(colors: [.black, .black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom))
-                    .transition(.opacity)
-            }
-            if let pattern = theme.pattern {
-                SeasonPattern(symbol: pattern, color: theme.colors.first ?? .ink)
-                    .frame(height: 260)
-                    .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
-                    .transition(.opacity)
-            }
-        }
-        // One flat layer, drawn once, instead of gradients and masks blended under every scroll.
-        .drawingGroup()
-        .ignoresSafeArea()
-        .animation(.nfBase, value: raw)
-        .accessibilityHidden(true)
+        Rectangle()
+            .fill(.themeCanvas)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
-/// A few small symbols scattered across the top, always in the same places.
-private struct SeasonPattern: View {
-    let symbol: String
-    let color: Color
-    private static let spots: [(x: CGFloat, y: CGFloat, size: CGFloat, angle: Double)] = [
-        (0.08, 0.18, 14, -12), (0.27, 0.42, 10, 8), (0.46, 0.12, 12, 20), (0.63, 0.36, 16, -6),
-        (0.82, 0.16, 11, 14), (0.93, 0.48, 13, -18), (0.15, 0.7, 9, 10), (0.74, 0.72, 10, -10),
-    ]
+/// The theme's background color, or the plain canvas. Read from the environment, so every
+/// screen and sheet follows the theme the moment it changes.
+nonisolated struct ThemeCanvasStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color { environment.themeCanvas ?? Color("Canvas") }
+}
 
-    var body: some View {
-        GeometryReader { proxy in
-            ForEach(Array(Self.spots.enumerated()), id: \.offset) { _, spot in
-                Image(systemName: symbol)
-                    .font(.system(size: spot.size))
-                    .foregroundStyle(color.opacity(0.35))
-                    .rotationEffect(.degrees(spot.angle))
-                    .position(x: proxy.size.width * spot.x, y: proxy.size.height * spot.y)
-            }
-        }
-    }
+/// The theme's card color, or the plain surface.
+nonisolated struct ThemeSurfaceStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color { environment.themeSurface ?? Color("Surface") }
+}
+
+extension ShapeStyle where Self == ThemeCanvasStyle {
+    static var themeCanvas: ThemeCanvasStyle { ThemeCanvasStyle() }
+}
+
+extension ShapeStyle where Self == ThemeSurfaceStyle {
+    static var themeSurface: ThemeSurfaceStyle { ThemeSurfaceStyle() }
 }
 
 extension View {
@@ -175,7 +139,7 @@ extension View {
         if #available(iOS 26, *) {
             safeAreaBar(edge: .bottom) { bar() }
         } else {
-            safeAreaInset(edge: .bottom) { bar().background(.canvas) }
+            safeAreaInset(edge: .bottom) { bar().background(.themeCanvas) }
         }
     }
 
@@ -184,15 +148,15 @@ extension View {
         background { ThemedCanvas() }
     }
 
-    /// Hands the theme's accent to everything inside: `.tint` for system controls, and
-    /// `themeAccent` for the app's own filled controls.
+    /// Hands the theme to everything inside: its background and card colors, `.tint` for
+    /// system controls, and `themeAccent` for the app's own filled controls.
     func themeAccent() -> some View {
         modifier(ThemeAccentModifier())
     }
 
     /// Filled with the accent (ink without a theme) and text that reads on it; when `isOn` is
     /// false, the off fill and text instead.
-    func accentFill(_ shape: some Shape, isOn: Bool = true, offText: Color = .ink, offFill: Color = .surface) -> some View {
+    func accentFill(_ shape: some Shape, isOn: Bool = true, offText: Color = .ink, offFill: AnyShapeStyle = AnyShapeStyle(.themeSurface)) -> some View {
         modifier(AccentFill(shape: AnyShape(shape), isOn: isOn, offText: offText, offFill: offFill))
     }
 }
@@ -201,10 +165,13 @@ private struct ThemeAccentModifier: ViewModifier {
     @AppStorage(AppTheme.storageKey) private var raw = AppTheme.plain.rawValue
 
     func body(content: Content) -> some View {
-        let accent = AppTheme.current(raw).accent
+        let theme = AppTheme.current(raw)
         content
-            .environment(\.themeAccent, accent)
-            .tint(accent ?? .ink)
+            .environment(\.themeAccent, theme.accent)
+            .environment(\.themeCanvas, theme.canvas)
+            .environment(\.themeSurface, theme.surface)
+            .tint(theme.accent ?? .ink)
+            .animation(.nfBase, value: raw)
     }
 }
 
@@ -213,18 +180,25 @@ private struct AccentFill: ViewModifier {
     let shape: AnyShape
     let isOn: Bool
     let offText: Color
-    let offFill: Color
+    let offFill: AnyShapeStyle
 
     func body(content: Content) -> some View {
         content
             .foregroundStyle(isOn ? Color.onAccent(accent) : offText)
-            .background(isOn ? accent ?? .ink : offFill, in: shape)
+            .background(isOn ? AnyShapeStyle(accent ?? .ink) : offFill, in: shape)
     }
 }
 
 extension EnvironmentValues {
     /// The theme's accent; nil for Plain, where filled controls stay ink.
     @Entry var themeAccent: Color? = nil
+}
+
+/// Outside the main actor: the theme's styles read these while SwiftUI resolves colors.
+nonisolated extension EnvironmentValues {
+    /// The theme's background and card colors; nil for Plain.
+    @Entry var themeCanvas: Color? = nil
+    @Entry var themeSurface: Color? = nil
 }
 
 extension Color {
@@ -249,18 +223,12 @@ struct ThemePicker: View {
                             selection = theme.rawValue
                         } label: {
                             VStack(spacing: 6) {
-                                ZStack {
-                                    Circle()
-                                        .fill(theme.colors.isEmpty
-                                              ? AnyShapeStyle(Color.surfaceMuted)
-                                              : AnyShapeStyle(LinearGradient(colors: theme.colors, startPoint: .topLeading, endPoint: .bottomTrailing)))
-                                    if let pattern = theme.pattern {
-                                        Image(systemName: pattern)
-                                            .font(.footnote.weight(.semibold))
-                                            .foregroundStyle(.white)
-                                    }
-                                }
-                                .frame(width: 44, height: 44)
+                                // The background, with the accent as a dot in the middle.
+                                Circle()
+                                    .fill(theme.canvas ?? .canvas)
+                                    .overlay(Circle().strokeBorder(.border))
+                                    .overlay(Circle().fill(theme.accent ?? .ink).padding(13))
+                                    .frame(width: 44, height: 44)
                                 .overlay(Circle().strokeBorder(theme.accent ?? .ink, lineWidth: theme == current ? 2 : 0).padding(-4))
                                 Text(theme.rawValue)
                                     .nfFont(.caption)

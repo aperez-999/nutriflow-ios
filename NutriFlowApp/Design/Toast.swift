@@ -77,7 +77,7 @@ private struct ToastView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .background(.surface, in: .capsule)
+        .background(.themeSurface, in: .capsule)
         .overlay(Capsule().strokeBorder((accent ?? Color.border).opacity(accent == nil ? 1 : 0.35)))
         .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
         .padding(.horizontal, Space.page)

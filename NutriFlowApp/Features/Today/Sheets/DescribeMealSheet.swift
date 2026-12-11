@@ -376,6 +376,6 @@ struct PhotoTile: View {
                 .foregroundStyle(.ink)
         }
         .frame(maxWidth: .infinity, minHeight: 120)
-        .background(.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+        .background(.themeSurface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
     }
 }

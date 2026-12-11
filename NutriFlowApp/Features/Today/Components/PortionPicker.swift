@@ -118,7 +118,7 @@ struct PortionPicker: View {
             .foregroundStyle(.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(.surface, in: .capsule)
+            .background(.themeSurface, in: .capsule)
             .overlay(Capsule().strokeBorder(.border))
         }
         .accessibilityLabel("Unit, \(portion.unit.menuTitle)")

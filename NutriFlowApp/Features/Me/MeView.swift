@@ -151,7 +151,7 @@ struct MeView: View {
                             .font(.system(size: 11, weight: .bold))
                             .frame(width: 26, height: 26)
                             .accentFill(.circle)
-                            .overlay(Circle().strokeBorder(Color.canvas, lineWidth: 2))
+                            .overlay(Circle().strokeBorder(.themeCanvas, lineWidth: 2))
                     }
             }
             .accessibilityLabel("Profile photo")

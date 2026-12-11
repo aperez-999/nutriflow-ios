@@ -53,7 +53,7 @@ struct OutlineButtonStyle: ButtonStyle {
             .nfFont(.headline)
             .foregroundStyle(.ink)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(configuration.isPressed ? Color.surfaceMuted : Color.surface, in: .rect(cornerRadius: Radius.control))
+            .background(configuration.isPressed ? AnyShapeStyle(Color.surfaceMuted) : AnyShapeStyle(.themeSurface), in: .rect(cornerRadius: Radius.control))
             .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.border))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.nfPress, value: configuration.isPressed)
@@ -89,20 +89,12 @@ extension View {
 /// The surface behind a panel or a group of rows, in the card style chosen in Settings.
 struct Card: ViewModifier {
     @AppStorage(CardStyle.storageKey) private var style = CardStyle.soft
-    @AppStorage(AppTheme.storageKey) private var theme = AppTheme.plain.rawValue
-    @Environment(\.colorScheme) private var colorScheme
-
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
         content
             .background {
-                shape.fill(.surface)
-                    // A theme tints its cards faintly, so they belong to it.
-                    .overlay {
-                        if let tint = AppTheme.current(theme).cardTint {
-                            shape.fill(tint.opacity(colorScheme == .dark ? 0.1 : 0.05))
-                        }
-                    }
+                // A theme's cards are its own lighter shade.
+                shape.fill(.themeSurface)
             }
             .overlay {
                 if style == .outlined {
@@ -130,7 +122,7 @@ struct FormField<Field: View>: View {
                 .foregroundStyle(.ink)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 48)
-                .background(.surface, in: .rect(cornerRadius: Radius.control))
+                .background(.themeSurface, in: .rect(cornerRadius: Radius.control))
                 .overlay(
                     RoundedRectangle(cornerRadius: Radius.control)
                         .strokeBorder(error != nil ? Color.danger : isFocused ? Color.borderStrong : Color.border)

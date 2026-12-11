@@ -113,13 +113,13 @@ struct CoachMemoryView: View {
                     Text("Nothing yet. Mention a diet, injury or schedule in a chat.")
                         .nfFont(.body)
                         .foregroundStyle(.inkMuted)
-                        .listRowBackground(Color.surface)
+                        .listRowBackground(Rectangle().fill(.themeSurface))
                 case let notes?:
                     ForEach(notes) { note in
                         Text(note.text)
                             .nfFont(.body)
                             .foregroundStyle(.ink)
-                            .listRowBackground(Color.surface)
+                            .listRowBackground(Rectangle().fill(.themeSurface))
                             .swipeActions {
                                 Button("Forget", systemImage: "trash", role: .destructive) { forget(note) }
                             }

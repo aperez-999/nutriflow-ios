@@ -183,7 +183,7 @@ struct CoachView: View {
                 .focused($composerFocused)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 11)
-                .background(.surface, in: .rect(cornerRadius: 22))
+                .background(.themeSurface, in: .rect(cornerRadius: 22))
                 .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(composerFocused ? Color.borderStrong : Color.border))
                 .accessibilityIdentifier("composer")
             Button {
@@ -385,7 +385,7 @@ private struct FollowUps: View {
                                 .multilineTextAlignment(.leading)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 9)
-                                .background(.surface, in: .capsule)
+                                .background(.themeSurface, in: .capsule)
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -487,7 +487,7 @@ private struct ConversationsSheet: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .listRowBackground(conversation.id == store.activeID ? Color.surfaceMuted : Color.surface)
+                    .listRowBackground(Rectangle().fill(conversation.id == store.activeID ? AnyShapeStyle(Color.surfaceMuted) : AnyShapeStyle(.themeSurface)))
                     .swipeActions {
                         Button("Delete", systemImage: "trash", role: .destructive) { delete(conversation) }
                     }

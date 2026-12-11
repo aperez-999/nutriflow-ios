@@ -330,7 +330,7 @@ private struct DayStrip: View {
                     .frame(width: 5, height: 5)
             }
             .frame(maxWidth: .infinity, minHeight: 64)
-            .background(isSelected ? accent ?? .ink : Color.surface, in: .rect(cornerRadius: Radius.control))
+            .background(isSelected ? AnyShapeStyle(accent ?? .ink) : AnyShapeStyle(.themeSurface), in: .rect(cornerRadius: Radius.control))
             .overlay(RoundedRectangle(cornerRadius: Radius.control)
                 .strokeBorder(isToday && !isSelected ? Color.borderStrong : Color.border, lineWidth: isToday && !isSelected ? 1.5 : 1))
         }
@@ -530,7 +530,7 @@ private struct MealGroup: View {
                     .nfFont(.label)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(.surface, in: .capsule)
+                    .background(.themeSurface, in: .capsule)
             }
         }
     }

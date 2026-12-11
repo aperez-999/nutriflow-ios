@@ -192,7 +192,7 @@ struct TodayView: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(.ink)
                     .frame(width: 50, height: 50)
-                    .background(.surface, in: .rect(cornerRadius: Radius.control, style: .continuous))
+                    .background(.themeSurface, in: .rect(cornerRadius: Radius.control, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).strokeBorder(.border))
             }
             .accessibilityLabel("More ways to log")

@@ -107,7 +107,7 @@ struct MonthCalendarSheet: View {
         })
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(.canvas)
+        .presentationBackground(.themeCanvas)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("monthCalendar")
     }

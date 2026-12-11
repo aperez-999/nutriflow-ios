@@ -147,7 +147,7 @@ private struct HowPage: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.ink)
                 .frame(width: 40, height: 40)
-                .background(.surface, in: .circle)
+                .background(.themeSurface, in: .circle)
                 .overlay(Circle().strokeBorder(.border))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
