@@ -31,9 +31,10 @@ struct TargetMusclesPanel: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(top, id: \.self) { muscle in
                         HStack(spacing: 10) {
-                            RoundedRectangle(cornerRadius: 3)
+                            // Shaded like the map above, so it reads as its key.
+                            Circle()
                                 .fill(Flow.train.solid.opacity(0.3 + 0.7 * (levels[muscle] ?? 0)))
-                                .frame(width: 6, height: 32)
+                                .frame(width: 10, height: 10)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(Anatomy.name(muscle))
                                     .nfFont(.label)
@@ -45,8 +46,7 @@ struct TargetMusclesPanel: View {
                             }
                             Spacer(minLength: 0)
                         }
-                        .padding(10)
-                        .background(Flow.train.subtle, in: .rect(cornerRadius: Radius.control))
+                        .padding(.vertical, 4)
                         .accessibilityElement(children: .combine)
                     }
                 }

@@ -24,7 +24,7 @@ final class ScreenTourUITests: XCTestCase {
         app.tabBars.buttons["Fuel"].tap(); shot("Fuel")
         app.swipeUp(); shot("Fuel lower")
         app.tabBars.buttons["Coach"].tap(); shot("Coach")
-        app.tabBars.buttons["Library"].tap(); shot("Library")
+        app.tabBars.buttons["Train"].tap(); shot("Library")
         let exercise = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'exercise-'")).firstMatch
         if exercise.waitForExistence(timeout: 3) { exercise.tap(); shot("Exercise"); back() }
 

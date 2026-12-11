@@ -530,7 +530,8 @@ struct Outbox: Codable, Equatable {
             guard case .workout(let id, let workout) = self else { return nil }
             return Workout(id: id, date: workout.date, type: workout.type, workoutName: workout.workoutName,
                            duration: workout.duration, caloriesBurned: workout.caloriesBurned, intensity: workout.intensity,
-                           activity: workout.activity, speedKmh: workout.speedKmh, inclinePercent: workout.inclinePercent)
+                           activity: workout.activity, speedKmh: workout.speedKmh, inclinePercent: workout.inclinePercent,
+                           exercises: workout.exercises, calorieSource: workout.calorieSource)
         }
     }
 

@@ -31,7 +31,7 @@ final class PreferencesUITests: XCTestCase {
         attach(app, "Fuel")
         app.tabBars.buttons["Coach"].tap()
         attach(app, "Coach")
-        app.tabBars.buttons["Library"].tap()
+        app.tabBars.buttons["Train"].tap()
         attach(app, "Library")
         app.tabBars.buttons["Profile"].tap()
         attach(app, "Profile")

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Library: what's next from the coach's plans, the split you've been training, the plans
-/// themselves (saved on the account) and the exercise library.
+/// Train: start a workout (or pick one back up), then what's next from the coach's plans, the
+/// sessions you've logged, the plans themselves and the exercise library.
 struct LibraryView: View {
     enum Section: String, CaseIterable, Identifiable {
         case training = "Training"
@@ -18,6 +18,15 @@ struct LibraryView: View {
     @Environment(SessionStore.self) private var session
     @State private var section = Section.training
     @State private var editingWorkout: Workout?
+    @State private var logging: Logging?
+    /// A live session left open, kept on the phone.
+    @State private var unfinished = SessionDraft.load()
+
+    /// A session sheet to show, as an item so each opening starts fresh.
+    struct Logging: Identifiable {
+        let id = UUID()
+        let draft: SessionDraft
+    }
     /// Sends a question to the coach and opens Coach.
     let onAsk: (String) -> Void
 
@@ -25,7 +34,7 @@ struct LibraryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.section) {
-                    Text("Library")
+                    Text("Train")
                         .nfFont(.display)
                         .foregroundStyle(.ink)
                         .accessibilityAddTraits(.isHeader)
@@ -36,6 +45,9 @@ struct LibraryView: View {
                         Button("Try again") { Task { await store.load() } }
                             .buttonStyle(InkButtonStyle())
                     default:
+                        StartWorkout(unfinished: unfinished?.isLive == true ? unfinished : nil) { draft in
+                            logging = Logging(draft: draft)
+                        }
                         hero
                         VStack(alignment: .leading, spacing: 24) {
                             ChoiceBar(label: "Show", options: Section.allCases, selection: $section)
@@ -43,7 +55,7 @@ struct LibraryView: View {
                                 switch section {
                                 case .training:
                                     VStack(alignment: .leading, spacing: Space.section) {
-                                        TrainingHistory(workouts: today.workouts, onEdit: { editingWorkout = $0 },
+                                        TrainingHistory(workouts: today.workouts, onEdit: edit,
                                                         onDelete: deleteWorkout)
                                         weekMuscles
                                         plans(.training)
@@ -63,6 +75,9 @@ struct LibraryView: View {
             }
             .themedBackground()
             .refreshable { await store.load() }
+            .sheet(item: $logging, onDismiss: { unfinished = SessionDraft.load() }) { logging in
+                WorkoutSessionSheet(draft: logging.draft)
+            }
             .sheet(item: $editingWorkout) { workout in
                 EditWorkoutSheet(workout: workout, kg: today.latestKg ?? session.session?.user.body.weightKg) { try await today.update(workout, with: $0); Toaster.shared.show("Workout updated") }
             }
@@ -72,6 +87,15 @@ struct LibraryView: View {
             .navigationDestination(for: LibraryExercise.self) { exercise in
                 ExerciseDetailView(exercise: exercise)
             }
+        }
+    }
+
+    /// A session logged set by set opens as one; a quick log opens its short form.
+    private func edit(_ workout: Workout) {
+        if (workout.exercises ?? []).isEmpty {
+            editingWorkout = workout
+        } else {
+            logging = Logging(draft: SessionDraft(editing: workout, history: today.workouts))
         }
     }
 
@@ -306,7 +330,9 @@ private struct TrainingHistory: View {
                     .nfFont(.label)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
-                Text("\(workout.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())), \(workout.detail()), \(Int(workout.caloriesBurned)) kcal")
+                Text(([workout.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()), workout.detail()]
+                      + [(workout.exercises ?? []).isEmpty ? nil : "\(workout.exercises!.count) \(workout.exercises!.count == 1 ? "exercise" : "exercises")", "\(Int(workout.caloriesBurned)) kcal"]
+                        .compactMap { $0 }).joined(separator: ", "))
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }

@@ -78,7 +78,7 @@ final class TabsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Coach is thinking"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.text(containing: "Your week is ready").waitForExistence(timeout: 120))
 
-        app.tabBars.buttons["Library"].tap()
+        app.tabBars.buttons["Train"].tap()
         let plan = app.buttons.matching(NSPredicate(format: "label CONTAINS '0 of'")).firstMatch
         XCTAssertTrue(plan.waitForExistence(timeout: 10))
         plan.tap()

@@ -71,7 +71,7 @@ private struct SignedInView: View {
                 coach.pendingAsk = ask
                 tab = .coach
             }
-                .tabItem { Label("Library", systemImage: "books.vertical") }
+                .tabItem { Label("Train", systemImage: "dumbbell") }
                 .tag(Tab.library)
             MeView(user: user)
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }

@@ -129,6 +129,8 @@ struct WorkoutChange: Encodable, Equatable {
     var activity: String?
     var speedKmh: Double?
     var inclinePercent: Double?
+    var exercises: [Workout.Exercise]?
+    var calorieSource: Workout.CalorieSource?
     /// Set when it no longer goes by speed (a treadmill edited into a bike ride).
     var clearsSpeed = false
 
@@ -136,6 +138,7 @@ struct WorkoutChange: Encodable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case workoutName, type, duration, caloriesBurned, intensity, activity, speedKmh, inclinePercent
+        case exercises, calorieSource
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -146,6 +149,8 @@ struct WorkoutChange: Encodable, Equatable {
         try container.encodeIfPresent(caloriesBurned, forKey: .caloriesBurned)
         try container.encodeIfPresent(intensity, forKey: .intensity)
         try container.encodeIfPresent(activity, forKey: .activity)
+        try container.encodeIfPresent(exercises, forKey: .exercises)
+        try container.encodeIfPresent(calorieSource, forKey: .calorieSource)
         if clearsSpeed {
             try container.encodeNil(forKey: .speedKmh)
             try container.encodeNil(forKey: .inclinePercent)
@@ -164,6 +169,8 @@ struct WorkoutChange: Encodable, Equatable {
         if let caloriesBurned { workout.caloriesBurned = caloriesBurned }
         if let intensity { workout.intensity = intensity }
         if let activity { workout.activity = activity }
+        if let exercises { workout.exercises = exercises }
+        if let calorieSource { workout.calorieSource = calorieSource }
         if clearsSpeed {
             workout.speedKmh = nil
             workout.inclinePercent = nil
@@ -274,6 +281,33 @@ struct Workout: Codable, Identifiable, Equatable {
     var activity: String?
     var speedKmh: Double?
     var inclinePercent: Double?
+    /// What was done, exercise by exercise; nil for a quick log.
+    var exercises: [Exercise]?
+    /// Where `caloriesBurned` came from; nil for older logs.
+    var calorieSource: CalorieSource?
+
+    /// One exercise of a session and its sets.
+    struct Exercise: Codable, Equatable, Hashable, Identifiable {
+        var name: String
+        /// The exercise library's id, when it came from there.
+        var slug: String?
+        var sets: [Set]
+
+        var id: String { slug ?? name.lowercased() }
+
+        /// One set: a weight and reps, reps alone for bodyweight, or seconds for a hold.
+        struct Set: Codable, Equatable, Hashable {
+            var weightKg: Double?
+            var reps: Double?
+            var seconds: Double?
+
+            var isEmpty: Bool { (reps ?? 0) == 0 && (seconds ?? 0) == 0 }
+        }
+    }
+
+    enum CalorieSource: String, Codable {
+        case watch, estimate, manual
+    }
 
     var isFromHealth: Bool { externalId?.hasPrefix("apple-health:") == true }
 
@@ -298,7 +332,7 @@ struct Workout: Codable, Identifiable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id = "_id", date, type, workoutName, duration, caloriesBurned, intensity, externalId
-        case activity, speedKmh, inclinePercent
+        case activity, speedKmh, inclinePercent, exercises, calorieSource
     }
 }
 
@@ -315,6 +349,8 @@ struct NewWorkout: Codable, Equatable {
     var activity: String?
     var speedKmh: Double?
     var inclinePercent: Double?
+    var exercises: [Workout.Exercise]?
+    var calorieSource: Workout.CalorieSource?
 }
 
 /// The morning check-in: one per day.

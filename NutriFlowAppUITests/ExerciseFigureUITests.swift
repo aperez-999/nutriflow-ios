@@ -14,7 +14,7 @@ final class ExerciseFigureUITests: XCTestCase {
         let app = XCUIApplication.fresh()
         app.launch()
         app.signUp(name: name, email: email)
-        app.tabBars.buttons["Library"].tap()
+        app.tabBars.buttons["Train"].tap()
         app.buttons["Exercises"].tap()
         let squats = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Squats'")).firstMatch
         XCTAssertTrue(app.scrollTo(squats).waitForExistence(timeout: 10))

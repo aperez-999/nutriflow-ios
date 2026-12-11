@@ -45,7 +45,7 @@ final class DailyDetailsUITests: XCTestCase {
             app.buttons["saveWorkout"].tap()
             XCTAssertTrue(app.buttons["saveWorkout"].waitForNonExistence(timeout: 10))
         }
-        app.tabBars.buttons["Library"].tap()
+        app.tabBars.buttons["Train"].tap()
         XCTAssertTrue(app.staticTexts["splitProgram"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["splitProgram"].label, "Upper / Lower")
         attach(app, "Library")

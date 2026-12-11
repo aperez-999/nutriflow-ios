@@ -9,7 +9,12 @@ enum SplitDay: String, CaseIterable {
 
     /// Nil when the name says nothing about it (a run is still cardio, from its type).
     init?(_ workout: Workout) {
-        let name = (workout.workoutName ?? "").lowercased()
+        self.init(name: workout.workoutName, type: workout.type)
+    }
+
+    /// From what a session is called, such as "Push day" or "legs".
+    init?(name: String?, type: Workout.Kind = .strength) {
+        let name = (name ?? "").lowercased()
         func has(_ words: String...) -> Bool { words.contains { name.contains($0) } }
         switch true {
         case has("full body", "full-body", "total body", "whole body"): self = .fullBody
@@ -26,7 +31,7 @@ enum SplitDay: String, CaseIterable {
         case has("arm", "bicep", "tricep", "curl"): self = .arms
         case has("core", "abs"): self = .core
         default:
-            guard workout.type == .cardio else { return nil }
+            guard type == .cardio else { return nil }
             self = .cardio
         }
     }

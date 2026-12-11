@@ -7,6 +7,13 @@ protocol HealthReading {
     /// Workouts recorded since the last import (the anchor says where that was), and the
     /// anchor to pass next time.
     func newWorkouts(after anchor: Data?) async throws -> (workouts: [HealthWorkout], anchor: Data?)
+    /// A workout a watch recorded over the same time, so a session logged here takes its
+    /// calories and isn't imported again as a second workout.
+    func workout(during interval: DateInterval) async -> HealthWorkout?
+}
+
+extension HealthReading {
+    func workout(during interval: DateInterval) async -> HealthWorkout? { nil }
 }
 
 /// A workout recorded in Apple Health, by a watch or another app.
@@ -120,6 +127,30 @@ final class AppleHealth: HealthReading {
     }
 
     // MARK: Workouts
+
+    /// The recorded workout that overlaps the interval most, give or take a quarter hour at
+    /// either end (a watch started late, or stopped after the cooldown).
+    func workout(during interval: DateInterval) async -> HealthWorkout? {
+        guard isConnected else { return nil }
+        let slack: TimeInterval = 15 * 60
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: interval.start.addingTimeInterval(-slack),
+                                                               end: interval.end.addingTimeInterval(slack)))],
+            sortDescriptors: []
+        )
+        let found = (try? await descriptor.result(for: store)) ?? []
+        let best = found.max { a, b in
+            overlap(a, interval) < overlap(b, interval)
+        }
+        guard let best, overlap(best, interval) > 0 else { return nil }
+        return HealthWorkout(id: best.uuid, activity: best.workoutActivityType, start: best.startDate, duration: best.duration,
+                             activeCalories: best.statistics(for: HKQuantityType(.activeEnergyBurned))?
+                                 .sumQuantity()?.doubleValue(for: .kilocalorie()))
+    }
+
+    private func overlap(_ workout: HKWorkout, _ interval: DateInterval) -> TimeInterval {
+        max(0, min(workout.endDate, interval.end).timeIntervalSince(max(workout.startDate, interval.start)))
+    }
 
     /// Anchored, so a workout that reaches the phone late (a watch syncing hours after) still
     /// comes in, and one already imported never comes twice. The first import goes back a week.

@@ -143,9 +143,10 @@ struct LogRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 2)
+            Circle()
                 .fill(flow.solid)
-                .frame(width: 4, height: 36)
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .nfFont(.headline)
