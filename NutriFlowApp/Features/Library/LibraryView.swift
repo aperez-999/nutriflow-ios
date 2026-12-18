@@ -1,14 +1,8 @@
 import SwiftUI
 
-/// Train: start a workout (or pick one back up), then what's next from the coach's plans, the
-/// sessions you've logged, the plans themselves and the exercise library.
+/// Train: write or say a workout (or track one live), the week at a glance, the muscles worked,
+/// the notebook of past sessions, and plans and exercises one tap further.
 struct LibraryView: View {
-    enum Section: String, CaseIterable, Identifiable {
-        case training = "Training"
-        case meals = "Meals"
-        case exercises = "Exercises"
-        var id: String { rawValue }
-    }
 
     static let askTraining = "Plan my training week"
     static let askMeals = "Plan my meals for the week"
@@ -16,7 +10,6 @@ struct LibraryView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(TodayStore.self) private var today
     @Environment(SessionStore.self) private var session
-    @State private var section = Section.training
     @State private var editingWorkout: Workout?
     @State private var logging: Logging?
     /// A live session left open, kept on the phone.
@@ -26,6 +19,14 @@ struct LibraryView: View {
     struct Logging: Identifiable {
         let id = UUID()
         let draft: SessionDraft
+    }
+    @State private var notebook: Page?
+
+    /// A notebook page to open: blank, listening, or a saved workout.
+    struct Page: Identifiable {
+        let id = UUID()
+        var editing: Workout?
+        var listens = false
     }
     /// Sends a question to the coach and opens Coach.
     let onAsk: (String) -> Void
@@ -45,36 +46,32 @@ struct LibraryView: View {
                         Button("Try again") { Task { await store.load() } }
                             .buttonStyle(InkButtonStyle())
                     default:
-                        StartWorkout(unfinished: unfinished?.isLive == true ? unfinished : nil) { draft in
-                            logging = Logging(draft: draft)
-                        }
+                        NotebookBar(unfinished: unfinished?.isLive == true ? unfinished : nil,
+                                    onWrite: { notebook = Page() },
+                                    onSay: { notebook = Page(listens: true) },
+                                    onLive: { logging = Logging(draft: $0) })
                         hero
-                        VStack(alignment: .leading, spacing: 24) {
-                            ChoiceBar(label: "Show", options: Section.allCases, selection: $section)
-                            Group {
-                                switch section {
-                                case .training:
-                                    VStack(alignment: .leading, spacing: Space.section) {
-                                        TrainingHistory(workouts: today.workouts, onEdit: edit,
-                                                        onDelete: deleteWorkout)
-                                        weekMuscles
-                                        plans(.training)
-                                    }
-                                case .meals: plans(.meal)
-                                case .exercises: ExerciseList(library: store.exercises)
-                                }
-                            }
-                            .id(section)
-                            .transition(.nfArrive)
+                        let past = today.workouts.filter { DayKey($0.date) <= DayKey(.now) }
+                        if !past.isEmpty {
+                            ThisWeek(workouts: past)
                         }
+                        weekMuscles
+                        TrainingHistory(workouts: past, onEdit: edit, onDelete: deleteWorkout)
+                        more
                     }
                 }
                 .screenPadding()
                 .redacted(reason: store.phase == .loading ? .placeholder : [])
-                .animation(.nfBase, value: section)
             }
             .themedBackground()
             .refreshable { await store.load() }
+            .sheet(item: $notebook) { page in
+                if let workout = page.editing {
+                    NotebookSheet(editing: workout)
+                } else {
+                    NotebookSheet(listens: page.listens)
+                }
+            }
             .sheet(item: $logging, onDismiss: { unfinished = SessionDraft.load() }) { logging in
                 WorkoutSessionSheet(draft: logging.draft)
             }
@@ -84,18 +81,60 @@ struct LibraryView: View {
             .navigationDestination(for: String.self) { id in
                 PlanDetailView(planID: id)
             }
+            .navigationDestination(for: More.self) { screen($0) }
             .navigationDestination(for: LibraryExercise.self) { exercise in
                 ExerciseDetailView(exercise: exercise)
             }
         }
     }
 
-    /// A session logged set by set opens as one; a quick log opens its short form.
+    /// A session written set by set opens as its notebook page; a quick log opens its short form.
     private func edit(_ workout: Workout) {
         if (workout.exercises ?? []).isEmpty {
             editingWorkout = workout
         } else {
-            logging = Logging(draft: SessionDraft(editing: workout, history: today.workouts))
+            notebook = Page(editing: workout)
+        }
+    }
+
+    /// The screens behind "More".
+    enum More: Hashable { case plans, exercises }
+
+    @ViewBuilder private func screen(_ more: More) -> some View {
+        switch more {
+        case .plans:
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.section) {
+                    plans(.training)
+                    plans(.meal)
+                }
+                .screenPadding()
+            }
+            .themedBackground()
+            .navigationTitle("Plans")
+        case .exercises:
+            ScrollView { ExerciseList(library: store.exercises).screenPadding() }
+                .themedBackground()
+                .navigationTitle("Exercises")
+        }
+    }
+
+    /// Plans and the exercise library, a tap away instead of on the page.
+    private var more: some View {
+        SettingsSection(title: "More") {
+            NavigationLink(value: More.plans) {
+                MoreRow(title: "Plans from your coach", systemImage: "calendar",
+                        detail: store.plans.isEmpty ? "A week of training or meals, built for you" : "\(store.plans.count) saved")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("plans")
+            RowDivider()
+            NavigationLink(value: More.exercises) {
+                MoreRow(title: "Exercises", systemImage: "figure.strengthtraining.traditional",
+                        detail: store.exercises.map { "\($0.exercises.count) with form cues and the muscles they work" } ?? "How to do each one")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("exercises")
         }
     }
 
@@ -122,8 +161,6 @@ struct LibraryView: View {
             }
             .buttonStyle(PressableStyle())
             .accessibilityIdentifier("upNext")
-        } else if store.plans.isEmpty {
-            EmptyLibraryCard(onTraining: { onAsk(Self.askTraining) }, onMeals: { onAsk(Self.askMeals) })
         }
     }
 
@@ -142,13 +179,10 @@ struct LibraryView: View {
     private func plans(_ kind: SavedPlan.Kind) -> some View {
         let plans = store.plans(of: kind)
         if plans.isEmpty {
-            // With no plans at all, the card at the top already offers this.
-            if !store.plans.isEmpty || kind == .meal {
-                AskRow(title: kind == .training ? "No training plan yet" : "No meal plan yet",
-                       action: kind == .training ? "Plan my week" : "Plan my meals",
-                       flow: kind == .training ? .train : .fuel) {
-                    onAsk(kind == .training ? Self.askTraining : Self.askMeals)
-                }
+            AskRow(title: kind == .training ? "No training plan yet" : "No meal plan yet",
+                   action: kind == .training ? "Plan my week" : "Plan my meals",
+                   flow: kind == .training ? .train : .fuel) {
+                onAsk(kind == .training ? Self.askTraining : Self.askMeals)
             }
         } else {
             SettingsSection(title: kind == .training ? "Training plans" : "Meal plans") {
@@ -209,36 +243,29 @@ private struct UpNextCard: View {
     }
 }
 
-/// No plans yet: what lives here, and one tap to ask the coach for either kind.
-private struct EmptyLibraryCard: View {
-    let onTraining: () -> Void
-    let onMeals: () -> Void
+/// A row that opens another screen.
+private struct MoreRow: View {
+    let title: String
+    let systemImage: String
+    let detail: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Plans from your coach")
-                    .nfFont(.title)
-                    .foregroundStyle(.ink)
-                Text("A week of training or meals, built around your goals. Each one logs in a tap.")
-                    .nfFont(.body)
-                    .foregroundStyle(.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(.ink)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).nfFont(.headline).foregroundStyle(.ink)
+                Text(detail).nfFont(.caption).foregroundStyle(.inkMuted)
             }
-            HStack(spacing: 12) {
-                Button("Plan training", action: onTraining)
-                    .buttonStyle(InkButtonStyle())
-                    .accessibilityIdentifier("askTrainingPlan")
-                Button("Plan meals", action: onMeals)
-                    .buttonStyle(OutlineButtonStyle())
-                    .accessibilityIdentifier("askMealPlan")
-            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.inkMuted)
         }
-        .padding(Space.inset)
-        .background {
-            RoundedRectangle(cornerRadius: Radius.panel)
-                .fill(.themeSurface)
-        }
+        .padding(.vertical, 14)
+        .contentShape(.rect)
     }
 }
 
@@ -267,8 +294,7 @@ private struct AskRow: View {
     }
 }
 
-/// The split you've been training (read from the last two weeks' workout names) and the
-/// recent sessions, each with its day of the split.
+/// Past sessions as notebook pages: the name and day, then a plain line for each exercise.
 private struct TrainingHistory: View {
     let workouts: [Workout]
     let onEdit: (Workout) -> Void
@@ -276,38 +302,19 @@ private struct TrainingHistory: View {
     @State private var showsAll = false
 
     var body: some View {
-        let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -14, to: .now) ?? .now
-        let recent = workouts.filter { DayKey($0.date) <= DayKey(.now) }.sorted { $0.date > $1.date }
-        let program = SplitProgram(days: recent.filter { $0.date >= twoWeeksAgo }.compactMap(SplitDay.init))
+        let recent = workouts.sorted { $0.date > $1.date }
         let shown = Array(recent.prefix(showsAll ? 12 : 4))
         if !recent.isEmpty {
-            SettingsSection(title: "Your training") {
-                ThisWeek(workouts: recent)
-                    .padding(.vertical, 14)
-                RowDivider()
-                if let program {
-                    HStack {
-                        Text("Split")
-                            .nfFont(.label)
-                            .foregroundStyle(.inkMuted)
-                        Spacer()
-                        Text(program.rawValue)
-                            .nfFont(.headline)
-                            .foregroundStyle(Flow.train.text)
-                            .accessibilityIdentifier("splitProgram")
-                    }
-                    .padding(.vertical, 14)
-                    RowDivider()
-                }
+            SettingsSection(title: "Notebook") {
                 ForEach(shown) { workout in
                     if workout.id != shown.first?.id { RowDivider() }
-                    Button { onEdit(workout) } label: { historyRow(workout) }
+                    Button { onEdit(workout) } label: { NotebookPage(workout: workout) }
                         .buttonStyle(.plain)
                         .contextMenu {
                             Button("Edit", systemImage: "pencil") { onEdit(workout) }
                             Button("Delete", systemImage: "trash", role: .destructive) { onDelete(workout) }
                         }
-                        .accessibilityHint("Edits the workout")
+                        .accessibilityHint("Opens the workout")
                         .transition(.nfArrive)
                 }
                 if recent.count > 4 {
@@ -320,31 +327,52 @@ private struct TrainingHistory: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
+            .accessibilityIdentifier("notebookPages")
         }
     }
+}
 
-    private func historyRow(_ workout: Workout) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+/// One session as it would be written down. A quick log keeps its one line of detail.
+private struct NotebookPage: View {
+    let workout: Workout
+    private var us: Bool { UnitSystem.current == .us }
+
+    var body: some View {
+        let exercises = workout.exercises ?? []
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(workout.title)
-                    .nfFont(.label)
+                    .nfFont(.headline)
                     .foregroundStyle(.ink)
-                    .lineLimit(2)
-                Text(([workout.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()), workout.detail()]
-                      + [(workout.exercises ?? []).isEmpty ? nil : "\(workout.exercises!.count) \(workout.exercises!.count == 1 ? "exercise" : "exercises")", "\(Int(workout.caloriesBurned)) kcal"]
-                        .compactMap { $0 }).joined(separator: ", "))
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Text(workout.date.formatted(.dateTime.weekday(.abbreviated).day()))
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }
-            Spacer(minLength: 8)
-            if let day = SplitDay(workout) {
-                Text(day.rawValue)
+            if exercises.isEmpty {
+                Text([workout.detail(), "\(Int(workout.caloriesBurned)) kcal"].compactMap { $0 }.joined(separator: ", "))
                     .nfFont(.caption)
-                    .foregroundStyle(Flow.train.text)
-                    .fixedSize()
+                    .foregroundStyle(.inkMuted)
+            } else {
+                ForEach(Array(exercises.prefix(3).enumerated()), id: \.offset) { _, exercise in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(exercise.name)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(Notebook.setsText(exercise.sets, us: us))
+                            .lineLimit(1)
+                    }
+                    .nfFont(.caption)
+                    .foregroundStyle(.ink)
+                }
+                Text([exercises.count > 3 ? "\(exercises.count - 3) more" : nil, "\(Int(workout.duration)) min",
+                      "\(Int(workout.caloriesBurned)) kcal"].compactMap { $0 }.joined(separator: ", "))
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -393,7 +421,8 @@ private struct ThisWeek: View {
         let week = workouts.filter { DayKey($0.date) >= start && DayKey($0.date) <= DayKey(.now) }.sorted { $0.date < $1.date }
         let trained = Set(week.map { DayKey($0.date) })
         let minutes = Int(week.reduce(0) { $0 + $1.duration })
-        let names = week.map { SplitDay($0)?.rawValue ?? $0.activity ?? $0.title }
+        let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -14, to: .now) ?? .now
+        let split = SplitProgram(days: workouts.filter { $0.date >= twoWeeksAgo }.sorted { $0.date > $1.date }.compactMap(SplitDay.init))
         let initials = (WeekStart(rawValue: weekStart) ?? .monday).initials
 
         VStack(alignment: .leading, spacing: 12) {
@@ -405,7 +434,6 @@ private struct ThisWeek: View {
                 Text(week.isEmpty ? "Nothing yet" : "\(week.count) \(week.count == 1 ? "session" : "sessions"), \(Self.time(minutes))")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
-                    .monospacedDigit()
             }
             HStack(spacing: 0) {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
@@ -421,13 +449,14 @@ private struct ThisWeek: View {
                 }
             }
             .accessibilityHidden(true)
-            if !names.isEmpty {
-                Text(names.joined(separator: ", "))
+            if let split {
+                Text("Training \(split.rawValue)")
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
-                    .lineLimit(2)
+                    .accessibilityIdentifier("splitProgram")
             }
         }
+        .panel()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("thisWeek")
     }

@@ -36,39 +36,33 @@ final class DailyDetailsUITests: XCTestCase {
         XCTAssertTrue(app.scrollTo(recover).waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "2/8 cups").waitForExistence(timeout: 5))
 
-        // Two workouts named like a split; Library reads them.
+        // Two workouts named like a split; Train reads them.
         for day in ["Upper", "Lower"] {
             app.scrollToTop()
             app.todayAction("Log workout")
-            app.buttons[day].tap()
-            XCTAssertEqual(app.textFields["workoutName"].value as? String, "\(day) body")
-            app.buttons["saveWorkout"].tap()
-            XCTAssertTrue(app.buttons["saveWorkout"].waitForNonExistence(timeout: 10))
+            app.writeNotebook("\(day) body\nSquat 3x5 @ 100")
+            app.buttons["saveNotebook"].tap()
+            XCTAssertTrue(app.buttons["saveNotebook"].waitForNonExistence(timeout: 10))
         }
         app.tabBars.buttons["Train"].tap()
         XCTAssertTrue(app.staticTexts["splitProgram"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["splitProgram"].label, "Upper / Lower")
-        attach(app, "Library")
+        XCTAssertEqual(app.staticTexts["splitProgram"].label, "Training Upper / Lower")
+        attach(app, "Train")
 
         XCTAssertTrue(app.descendants(matching: .any)["thisWeek"].exists, "This week sums the sessions")
 
-        // A tap on a past session opens it in the same form: five more minutes, more calories.
+        // A tap on a past session opens its page: a line added is saved with it.
         let upper = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Upper body'")).firstMatch
         app.scrollTo(upper).tap()
-        let length = app.staticTexts["value-Session length"]
-        XCTAssertTrue(length.waitForExistence(timeout: 5))
-        let lengthBefore = length.label
-        let burned = app.staticTexts["workoutCalories"].label
-        app.buttons["Five minutes more"].tap()
-        XCTAssertNotEqual(length.label, lengthBefore)
-        XCTAssertNotEqual(app.staticTexts["workoutCalories"].label, burned)
+        app.writeNotebook("\nRow 3x10 @ 80")
         attach(app, "Edit workout")
-        app.buttons["saveEditedWorkout"].tap()
-        XCTAssertTrue(app.buttons["saveEditedWorkout"].waitForNonExistence(timeout: 10))
-        app.scrollToTop()
+        app.buttons["saveNotebook"].tap()
+        XCTAssertTrue(app.buttons["saveNotebook"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.scrollTo(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Upper body' AND label CONTAINS 'Row'")).firstMatch).exists)
 
         // No plans yet: one tap asks the coach for one.
-        app.buttons["askTrainingPlan"].tap()
+        app.scrollTo(app.buttons["plans"]).tap()
+        app.buttons["Plan my week"].tap()
         XCTAssertTrue(app.text(containing: "Plan my training week").waitForExistence(timeout: 10))
 
         // Themes in Settings; the holiday one only shows in its season.

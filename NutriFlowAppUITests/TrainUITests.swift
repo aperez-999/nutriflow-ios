@@ -43,7 +43,8 @@ final class TrainUITests: XCTestCase {
         attach(app, "Review")
         app.buttons["saveWorkout"].tap()
 
-        XCTAssertTrue(app.text(containing: "1 exercise,").waitForExistence(timeout: 10))
+        let page = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", exercise)).firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "The session shows in the notebook")
 
         // Next time, push brings back what was done.
         app.scrollToTop()
@@ -55,17 +56,38 @@ final class TrainUITests: XCTestCase {
         XCTAssertTrue(app.buttons["startWorkout"].waitForExistence(timeout: 5))
     }
 
-    /// The quick form on Today can switch to logging each exercise and set.
-    @MainActor func testTodaySwitchesToSetBySet() throws {
+    /// Written like a notebook: each line read as it's typed, saved as exercises, and the next
+    /// page can start from it, marking a lift that beats every session before.
+    @MainActor func testANotebookPage() throws {
         guard testBackend != nil else {
             throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
         }
-        let (name, email) = uniqueAccount("Switch")
+        let (name, email) = uniqueAccount("Notes")
         let app = XCUIApplication.fresh()
         app.launch()
         app.signUp(name: name, email: email)
-        app.todayAction("Log workout")
-        app.scrollTo(app.buttons["logSetBySet"]).tap()
-        XCTAssertTrue(app.descendants(matching: .any)["workoutMinutes"].waitForExistence(timeout: 10), "opens the after-the-fact session")
+
+        app.tabBars.buttons["Train"].tap()
+        app.buttons["writeWorkout"].tap()
+        app.writeNotebook("Push\nBench 135 x 8, 8, 6\nDips bw x 12, 10")
+        XCTAssertTrue(app.staticTexts["Push"].waitForExistence(timeout: 5), "The first line names it")
+        XCTAssertTrue(app.text(containing: "bw x 12, 10").exists, "Each line is read as it's typed")
+        XCTAssertTrue(app.text(containing: "min, about").exists)
+        attach(app, "Notebook")
+        app.buttons["saveNotebook"].tap()
+        XCTAssertTrue(app.buttons["saveNotebook"].waitForNonExistence(timeout: 10))
+
+        let saved = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push' AND label CONTAINS 'Dips'")).firstMatch
+        XCTAssertTrue(app.scrollTo(saved).exists, "Saved as a notebook page")
+        attach(app, "Train")
+
+        // The next page starts from it, and a heavier bench is marked.
+        app.scrollToTop()
+        app.buttons["writeWorkout"].tap()
+        app.buttons["again-Push"].tap()
+        XCTAssertTrue((app.textViews["notebook"].value as? String ?? "").contains("135 x 8, 8, 6"))
+        app.writeNotebook("\nBench 145 x 5")
+        XCTAssertTrue(app.text(containing: "Best yet").waitForExistence(timeout: 5))
+        attach(app, "Next page")
     }
 }

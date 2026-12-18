@@ -4,7 +4,7 @@ import SwiftUI
 /// three flows in a line each, and what's been logged. Details open in place.
 struct TodayView: View {
     enum Sheet: String, Identifiable {
-        case checkIn, readiness, workout, sets, goals
+        case checkIn, readiness, workout, goals
         var id: String { rawValue }
     }
 
@@ -431,15 +431,7 @@ struct TodayView: View {
                 onSaveWeight: { kg, fromHealth in try await store.saveWeight(kg: kg, fromHealth: fromHealth) }
             )
         case .workout:
-            LogWorkoutSheet(
-                kg: store.latestKg ?? user.body.weightKg,
-                history: store.workouts.sorted { $0.date > $1.date },
-                estimate: { description in try await session.authorized { try await $0.estimateWorkout(description, token: $1) } },
-                onSave: { try await store.log($0); Toaster.shared.show("Workout logged") },
-                onSetBySet: { self.sheet = .sets }
-            )
-        case .sets:
-            WorkoutSessionSheet(draft: .after(now: .now))
+            NotebookSheet()
         case .goals:
             GoalsSheet(goals: user.goals, onSave: { try await store.updateGoals($0); Toaster.shared.show("Goal saved") })
         }

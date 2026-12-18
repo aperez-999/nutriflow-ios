@@ -119,6 +119,18 @@ extension XCUIApplication {
     }
 
     /// Back to the top of a scrolled screen.
+    /// Writes lines on the open workout notebook, after what's there.
+    @MainActor func writeNotebook(_ text: String) {
+        let page = textViews["notebook"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        page.tap()
+        if let value = page.value as? String, !value.isEmpty {
+            // Put the cursor at the end of a page that already has lines.
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.95)).tap()
+        }
+        page.typeText(text)
+    }
+
     @MainActor func scrollToTop() {
         for _ in 0..<4 { swipeDown() }
     }

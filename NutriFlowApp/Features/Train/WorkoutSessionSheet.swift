@@ -242,19 +242,7 @@ struct WorkoutSessionSheet: View {
                 let change = WorkoutChange(workoutName: name.isEmpty ? "Strength session" : name, type: .strength,
                                            duration: review.minutes, caloriesBurned: review.kcal, intensity: intensity,
                                            exercises: exercises, calorieSource: review.source)
-                // The same session already here (being edited, or imported from the watch) is
-                // updated, not logged twice.
-                let existing = today.workouts.first {
-                    $0.id == draft.workoutID || (review.watch != nil && $0.externalId == review.watch?.externalId)
-                }
-                if let existing {
-                    try await today.update(existing, with: change)
-                } else {
-                    _ = try await today.log(NewWorkout(date: draft.start, type: .strength, workoutName: change.workoutName ?? name,
-                                                       duration: review.minutes, caloriesBurned: review.kcal, intensity: intensity,
-                                                       externalId: review.watch?.externalId, exercises: exercises,
-                                                       calorieSource: review.source))
-                }
+                try await today.record(change, date: draft.start, externalId: review.watch?.externalId, replacing: draft.workoutID)
                 if draft.isLive { SessionDraft.clear() }
                 Toaster.shared.show("Workout saved")
                 dismiss()

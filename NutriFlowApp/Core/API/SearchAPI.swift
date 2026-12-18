@@ -110,6 +110,8 @@ extension String {
 /// calories are MET × weight × hours, so changing the minutes can work them out again.
 struct WorkoutEstimate: Decodable, Equatable {
     struct Read: Decodable, Equatable {
+        /// Each exercise and set named, weights in kilograms; empty when none were.
+        var exercises: [Workout.Exercise]? = nil
         let workoutName: String
         let type: Workout.Kind
         let duration: Double

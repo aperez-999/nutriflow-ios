@@ -63,17 +63,12 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "22 of 150 g protein").waitForExistence(timeout: 5))
         app.buttons["plan-Fuel"].tap()
 
-        // Log a run: cardio by speed, named, with a quick duration; the calories follow.
+        // Log a run the way it's written: a name and a line.
         app.todayAction("Log workout")
-        app.buttons["Cardio"].tap()
-        app.buttons["Run"].tap()
-        app.clearAndType("Morning run", into: app.textFields["workoutName"])
-        let burned = app.staticTexts["workoutCalories"].label
-        app.buttons["Faster"].tap()
-        XCTAssertNotEqual(app.staticTexts["workoutCalories"].label, burned, "Speed moves the calories")
-        app.buttons["30 minutes"].tap()
+        app.writeNotebook("Morning run\nRun 30 min")
+        XCTAssertTrue(app.text(containing: "30 min, about").waitForExistence(timeout: 5), "The calories follow the time")
         attach(app, "Log a run")
-        app.buttons["saveWorkout"].tap()
+        app.buttons["saveNotebook"].tap()
         let workout = app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Morning run, 30 min'")).firstMatch
         XCTAssertTrue(workout.waitForExistence(timeout: 10))
 
