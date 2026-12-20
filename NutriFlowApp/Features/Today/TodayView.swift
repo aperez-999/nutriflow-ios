@@ -4,7 +4,7 @@ import SwiftUI
 /// three flows in a line each, and what's been logged. Details open in place.
 struct TodayView: View {
     enum Sheet: String, Identifiable {
-        case checkIn, readiness, workout, goals
+        case checkIn, readiness, workout, goals, week
         var id: String { rawValue }
     }
 
@@ -18,6 +18,8 @@ struct TodayView: View {
     @AppStorage(NextMeal.hardTomorrowKey) private var hardTomorrowDay = ""
     @State private var sheet: Sheet?
     @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
+    @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday.rawValue
+    @AppStorage(WeekReview.hiddenKey) private var hiddenWeek = ""
     @State private var editingWorkout: Workout?
     @State private var foodEntry: FoodEntry?
     @State private var errorMessage: String?
@@ -44,6 +46,7 @@ struct TodayView: View {
                         }
                         header(summary)
                         actions(summary)
+                        lastWeek
                         upNext(summary)
                         flows(summary)
                         log(summary)
@@ -432,8 +435,35 @@ struct TodayView: View {
             )
         case .workout:
             NotebookSheet()
+        case .week:
+            WeekReviewSheet(review: weekReview, onAsk: { question in
+                self.sheet = nil
+                onAsk(question)
+            })
         case .goals:
             GoalsSheet(goals: user.goals, onSave: { try await store.updateGoals($0); Toaster.shared.show("Goal saved") })
+        }
+    }
+
+    // MARK: Last week
+
+    private var weekReview: WeekReview {
+        WeekReview(meals: store.meals, workouts: store.workouts, checkIns: store.checkIns, weighIns: store.weighIns,
+                   goals: user.goals, weekStart: WeekStart(rawValue: weekStart) ?? .monday, today: store.today,
+                   us: UnitSystem.current == .us)
+    }
+
+    /// The week just finished, on the first two days of the new one, until hidden.
+    @ViewBuilder private var lastWeek: some View {
+        let start = WeekStart(rawValue: weekStart) ?? .monday
+        if WeekReview.showsOnToday(today: store.today, weekStart: start) {
+            let review = weekReview
+            if review.isWorthShowing && hiddenWeek != review.start.rawValue {
+                WeekReviewCard(review: review, onOpen: { sheet = .week }) {
+                    withAnimation(.nfBase) { hiddenWeek = review.start.rawValue }
+                }
+                .transition(.nfArrive)
+            }
         }
     }
 

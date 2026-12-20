@@ -44,4 +44,20 @@ final class MeUITests: XCTestCase {
         app.buttons["settings"].tap()
         XCTAssertTrue(app.scrollTo(app.buttons["Delete account"]).exists)
     }
+
+    /// Last week opens from Profile any day, with its numbers or a plain line when empty.
+    @MainActor func testLastWeekFromProfile() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Week")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+        app.tabBars.buttons["Profile"].tap()
+        app.scrollTo(app.buttons["weekReviewSetting"]).tap()
+        XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "Nothing was logged that week.").exists)
+        attach(app, "Last week")
+    }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 /// and friends. Everything about the app itself is in Settings, behind the gear.
 struct MeView: View {
     enum Sheet: String, Identifiable {
-        case targets, training, meals
+        case targets, training, meals, week
         var id: String { rawValue }
     }
 
@@ -69,6 +69,10 @@ struct MeView: View {
                         SettingsRow(title: "Patterns", systemImage: "chart.line.uptrend.xyaxis",
                                     detail: patternsDetail) { showingPatterns = true }
                             .accessibilityIdentifier("patternsSetting")
+                        RowDivider()
+                        SettingsRow(title: "Last week", systemImage: "calendar",
+                                    detail: weekReview.lines.first.map { "\($0.value), \(weekReview.period)" } ?? weekReview.period) { sheet = .week }
+                            .accessibilityIdentifier("weekReviewSetting")
                     }
 
                     SettingsSection(title: "Personal") {
@@ -102,6 +106,8 @@ struct MeView: View {
                     TargetsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Targets saved") }
                 case .training:
                     GoalsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Goal saved") }
+                case .week:
+                    WeekReviewSheet(review: weekReview, shareImage: weekCard)
                 case .meals:
                     MealsSheet(meals: user.meals) { try await session.updateMeals($0); await today.load(); Toaster.shared.show("Meals saved") }
                 }
@@ -164,6 +170,14 @@ struct MeView: View {
         let since = user.memberSince.map { "Since \($0.formatted(.dateTime.month(.abbreviated).year()))" }
         let parts = [user.about.goal, since].compactMap { $0 }
         return parts.isEmpty ? user.email : parts.joined(separator: ", ")
+    }
+
+    @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday.rawValue
+
+    private var weekReview: WeekReview {
+        WeekReview(meals: today.meals, workouts: today.workouts, checkIns: today.checkIns, weighIns: today.weighIns,
+                   goals: user.goals, weekStart: WeekStart(rawValue: weekStart) ?? .monday, today: today.today,
+                   us: UnitSystem.current == .us)
     }
 
     // MARK: Photo
