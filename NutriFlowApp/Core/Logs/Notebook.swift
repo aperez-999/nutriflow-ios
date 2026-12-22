@@ -65,7 +65,13 @@ enum Notebook {
                 page.minutes = minutes
                 continue
             }
-            page.lines.append(Line(text: row, exercise: exercise(row, us: us, known: known)))
+            let read = exercise(row, us: us, known: known)
+            // A first line with a number but no sets still names the session: "Day 3 push".
+            if index == 0, read == nil {
+                page.title = row
+                continue
+            }
+            page.lines.append(Line(text: row, exercise: read))
         }
         return page
     }

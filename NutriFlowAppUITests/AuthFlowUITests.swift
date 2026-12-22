@@ -67,7 +67,7 @@ final class AuthFlowUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "too easy to guess").waitForExistence(timeout: 10))
         app.clearAndType("blue kayak river", into: app.secureTextFields["password"])
         app.buttons["Create account"].tap()
-        XCTAssertTrue(app.text(containing: "\(name).").waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["How do you feel?"].waitForExistence(timeout: 15), "Signed up and on Today")
         app.dismissSavePassword()
 
         // Sign out: log in greets the account by name with its email filled in.

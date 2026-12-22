@@ -19,9 +19,13 @@ struct NotebookSheet: View {
     @State private var dictation = Dictation()
     @State private var isReading = false
     @State private var isSaving = false
-    /// Set once the coach has read the page, so Save saves what's there.
-    @State private var coachRead = false
-    @State private var note: String?
+    /// The page as the coach last left it (or as it stood when reading failed), so Save saves
+    /// what's there. Any edit after that makes it a new page to read.
+    @State private var readText: String?
+    /// A note about the page as it stands; an edit makes it stale.
+    @State private var notedText: (page: String, note: String)?
+    private var coachRead: Bool { readText == text }
+    private var note: String? { notedText?.page == text ? notedText?.note : nil }
     @State private var errorMessage: String?
     @FocusState private var isWriting: Bool
 
@@ -92,7 +96,6 @@ struct NotebookSheet: View {
         .onChange(of: dictation.isListening) { _, listening in
             if !listening, !dictation.heard.isEmpty { read(spoken: dictation.heard) }
         }
-        .onChange(of: text) { coachRead = false; note = nil }
         .task(id: Int(minutes)) { await matchWatch() }
     }
 
@@ -279,7 +282,9 @@ struct NotebookSheet: View {
             var rows = text.isEmpty ? [read.workoutName] : [text]
             rows += lines.isEmpty && read.type == .cardio ? ["\(read.workoutName) \(Int(read.duration)) min"] : lines
             text = rows.joined(separator: "\n")
-            note = lines.isEmpty && read.type != .cardio ? "No sets heard. Add them as lines, like “Squat 3x5 @ 225”." : nil
+            if lines.isEmpty && read.type != .cardio {
+                notedText = (text, "No sets heard. Add them as lines, like “Squat 3x5 @ 225”.")
+            }
         }
     }
 
@@ -289,14 +294,14 @@ struct NotebookSheet: View {
             guard let read = await coachReading(of: text) else { return }
             let readExercises = read.exercises ?? []
             guard !readExercises.isEmpty else {
-                coachRead = true
-                note = "Your coach couldn't find more sets. Save to keep what was read."
+                readText = text
+                notedText = (text, "Your coach couldn't find more sets. Save to keep what was read.")
                 return
             }
             let title = page.title ?? read.workoutName
             text = Notebook.text(name: title, exercises: readExercises, us: us)
-            coachRead = true
-            note = "Your coach wrote these out. Check them, then save."
+            readText = text
+            notedText = (text, "Your coach wrote these out. Check them, then save.")
         }
     }
 
@@ -308,7 +313,7 @@ struct NotebookSheet: View {
             return try await session.authorized { try await $0.estimateWorkout(String(words.prefix(1500)), token: $1) }.workout
         } catch {
             errorMessage = (error as? APIError)?.message ?? "That couldn't be read right now. Write it as lines, or try again."
-            coachRead = true
+            readText = text
             return nil
         }
     }

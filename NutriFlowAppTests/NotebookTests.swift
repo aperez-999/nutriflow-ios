@@ -83,4 +83,10 @@ struct NotebookTests {
         #expect(again.exercises.map(\.sets.count) == [3, 1, 2, 1])
         #expect(again.unread.isEmpty)
     }
+
+    @Test func aTitleWithANumber() {
+        let page = Notebook.read("Week 2 legs\nSquat 3x5 @ 100", us: false)
+        #expect(page.title == "Week 2 legs")
+        #expect(page.exercises.count == 1 && page.unread.isEmpty)
+    }
 }
