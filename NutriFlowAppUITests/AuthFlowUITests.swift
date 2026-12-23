@@ -34,7 +34,7 @@ final class AuthFlowUITests: XCTestCase {
         let app = XCUIApplication.fresh()
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Not another calorie counter."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Log it in a sentence."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Create account"].exists)
         XCTAssertTrue(app.buttons["Log in"].exists)
 

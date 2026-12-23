@@ -7,7 +7,7 @@ final class TabsUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    @MainActor func testFuelTargetsFollowTheVerdict() throws {
+    @MainActor func testFuelTargetsAndTheDiary() throws {
         guard testBackend != nil else {
             throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
         }
@@ -19,13 +19,12 @@ final class TabsUITests: XCTestCase {
         app.tabBars.buttons["Fuel"].tap()
         XCTAssertTrue(app.staticTexts["Today’s energy"].waitForExistence(timeout: 10))
 
-        // A high-protein split of 2,000 kcal is 200 g protein. Nothing is logged, so it is a
-        // recovery day, and the carbs come down.
+        // A high-protein split of 2,000 kcal is 200 g protein, and the targets stay as set.
         app.buttons["Edit targets"].tap()
         app.buttons["High protein"].tap()
         app.buttons["saveTargets"].tap()
         XCTAssertTrue(app.text(containing: "0 / 200 g").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "Recovery day, 22 g fewer carbs").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.text(containing: "fewer carbs").exists)
 
         // Lunch's + opens the form on lunch.
         app.buttons["Add to lunch"].tap()

@@ -48,11 +48,9 @@ final class HealthFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["7.5 h"].exists, "Sleep filled in")
         app.buttons["saveCheckIn"].tap()
 
-        // Saved with the heart numbers, which the score explains.
-        XCTAssertTrue(app.buttons["readinessCard"].waitForExistence(timeout: 10))
-        app.buttons["readinessCard"].tap()
+        // Saved, and the recover line has the sleep.
+        XCTAssertTrue(app.buttons["saveCheckIn"].waitForNonExistence(timeout: 10))
+        app.scrollTo(app.buttons["plan-Recover"]).tap()
         XCTAssertTrue(app.text(containing: "Slept 7.5 h").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.text(containing: "% under your usual").exists)
-        app.buttons["Close"].tap()
     }
 }

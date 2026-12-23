@@ -38,8 +38,7 @@ struct ForgotPasswordView: View {
                         .accessibilityIdentifier("sendAgain")
                     Button("Back to log in", action: onDone)
                         .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 } else {
                     FormField(label: "Email", isFocused: emailFocused) {
@@ -66,8 +65,7 @@ struct ForgotPasswordView: View {
         } footer: {
             if confirmation == nil {
                 Button("Back to log in", action: onDone)
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
             }
         }
         .onAppear { emailFocused = email.isEmpty }

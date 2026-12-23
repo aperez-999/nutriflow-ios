@@ -20,11 +20,9 @@ struct FuelView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        let summary = store.summary(goals: user.goals)
-        let today = summary.day
+        let today = store.today
         let day = selectedDay ?? today
-        // Only today has a verdict; other days measure against the everyday targets.
-        let targets = FuelTargets.on(day, today: today, goals: user.goals, level: summary.readiness.level)
+        let targets = FuelTargets(goals: user.goals)
         let fuel = FuelDay(meals: store.meals(on: day), day: day)
 
         NavigationStack {
@@ -47,8 +45,10 @@ struct FuelView: View {
                                          burned: store.energy?.isReady == true ? store.energy?.expenditure : nil,
                                          trained: store.workouts.contains { DayKey($0.date) == day && $0.caloriesBurned > 0 },
                                          nutrients: FuelNutrient.list(nutrients),
-                                         advice: advice(fuel: fuel, targets: targets, today: today,
-                                                        level: summary.readiness.level, checkIn: summary.checkIn)) {
+                                         next: day == today
+                                            ? FuelAdvice.parts(eaten: fuel.eaten, targets: targets,
+                                                               hour: Calendar.current.component(.hour, from: .now))
+                                            : nil) {
                                 editingTargets = true
                             }
                             meals(fuel, today: today)
@@ -119,18 +119,6 @@ struct FuelView: View {
     }
 
     // MARK: Sections
-
-    /// Under the summary: what to aim for in the next meal today, and why the targets moved;
-    /// on another day, what it's measured against.
-    private func advice(fuel: FuelDay, targets: FuelTargets, today: DayKey, level: Readiness.Level,
-                        checkIn: CheckIn?) -> (next: FuelAdvice.Next?, note: String?) {
-        if fuel.day == today {
-            return (FuelAdvice.parts(eaten: fuel.eaten, targets: targets, level: level,
-                                     hour: Calendar.current.component(.hour, from: .now)),
-                    FuelTargets.note(goals: user.goals, level: level, checkIn: checkIn))
-        }
-        return (nil, fuel.day < today ? "Compared with your everyday targets." : "Meals added here count on that day.")
-    }
 
     /// Every meal of the day in one group: a line each with its calories, open for the food.
     private func meals(_ fuel: FuelDay, today: DayKey) -> some View {
@@ -281,8 +269,7 @@ private struct DayStrip: View {
                 if selected != today {
                     Button("Today") { onSelect(today) }
                         .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                         .accessibilityIdentifier("jumpToToday")
                         .padding(.trailing, 8)
                         .transition(.opacity)
@@ -618,7 +605,8 @@ private struct DiarySummary: View {
     /// Whether the day has a workout; the target doesn't grow with it, and the note says why.
     var trained = false
     let nutrients: [FuelNutrient]
-    let advice: (next: FuelAdvice.Next?, note: String?)
+    /// Today only: what to aim for in the next meal.
+    let next: FuelAdvice.Next?
     let onEdit: () -> Void
 
     /// The page last swiped to, kept between visits.
@@ -637,8 +625,7 @@ private struct DiarySummary: View {
                 Spacer()
                 Button("Edit targets", action: onEdit)
                     .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
             }
 
             VStack(spacing: 10) {
@@ -657,7 +644,7 @@ private struct DiarySummary: View {
                 ForEach(nutrients) { nutrient(nutrient: $0) }
             }
 
-            if let next = advice.next {
+            if let next {
                 // What to aim for next: the meal, then the amounts in plain words.
                 VStack(alignment: .leading, spacing: 2) {
                     Text(next.label)
@@ -672,12 +659,6 @@ private struct DiarySummary: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("fuelNext")
-            }
-            if let note = advice.note {
-                Text(note)
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             RowDivider()

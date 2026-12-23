@@ -67,7 +67,7 @@ struct SettingsView: View {
                     if !user.emailVerified {
                         RowDivider()
                         SettingsRow(title: "Send the confirmation link", systemImage: "envelope",
-                                    detail: "So you can always reset your password",
+                                    detail: nil,
                                     isWorking: isSendingLink) { resendLink() }
                             .accessibilityIdentifier("sendConfirmation")
                     }
@@ -78,7 +78,7 @@ struct SettingsView: View {
 
                 SettingsSection(title: "Personal") {
                     SettingsRow(title: "You and your coach", systemImage: "person.crop.circle",
-                                detail: "Body, goals, coaching style, what it remembers") { showingPersonal = true }
+                                detail: nil) { showingPersonal = true }
                 }
 
                 SettingsSection(title: "Appearance") {
@@ -117,7 +117,7 @@ struct SettingsView: View {
                         RowDivider()
                     }
                     SettingsRow(title: "Sign out other devices", systemImage: "rectangle.portrait.and.arrow.right",
-                                detail: "Other devices and the website",
+                                detail: nil,
                                 isWorking: isSigningOutOthers) { signOutOthers() }
                         .accessibilityIdentifier("signOutOthers")
                 }
@@ -127,7 +127,7 @@ struct SettingsView: View {
                                 detail: nil, isWorking: isExporting) { download() }
                     RowDivider()
                     SettingsRow(title: "Reload from the server", systemImage: "arrow.clockwise",
-                                detail: "If something here doesn’t match the website",
+                                detail: nil,
                                 isWorking: isRefreshing) { reloadEverything() }
                         .accessibilityIdentifier("reloadData")
                     RowDivider()

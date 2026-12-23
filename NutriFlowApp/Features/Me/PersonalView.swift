@@ -25,11 +25,11 @@ struct PersonalView: View {
                     }
                     SettingsSection(title: "Your coach") {
                         SettingsRow(title: "Coaching style", systemImage: "slider.horizontal.3",
-                                    detail: user.coachStyle.summary ?? "How it talks to you and trains you") { sheet = .style }
+                                    detail: user.coachStyle.summary) { sheet = .style }
                             .accessibilityIdentifier("coachStyleSetting")
                         RowDivider()
                         SettingsRow(title: "What your coach remembers", systemImage: "bookmark",
-                                    detail: "From your chats. Remove anything.") { showingMemory = true }
+                                    detail: nil) { showingMemory = true }
                     }
                 }
                 .screenPadding()
@@ -64,8 +64,8 @@ struct PersonalView: View {
     }
 
     /// "178 cm, 76 kg" (or feet and pounds), or what it's for when empty.
-    static func bodyDetail(_ body: User.Body) -> String {
-        guard let height = body.heightCm, let weight = body.weightKg else { return "Height and weight, for suggested targets" }
+    static func bodyDetail(_ body: User.Body) -> String? {
+        guard let height = body.heightCm, let weight = body.weightKg else { return nil }
         if UnitSystem.current == .us {
             let inches = Int((height / 2.54).rounded())
             return "\(inches / 12) ft \(inches % 12) in, \(Int((weight * 2.20462).rounded())) lb"
@@ -73,9 +73,9 @@ struct PersonalView: View {
         return "\(Int(height.rounded())) cm, \(Int(weight.rounded())) kg"
     }
 
-    /// "Build muscle, vegetarian", or what it's for when empty.
-    static func aboutDetail(_ about: User.About) -> String {
+    /// "Build muscle, vegetarian", or nothing when empty.
+    static func aboutDetail(_ about: User.About) -> String? {
         let summary = ([about.goal] + about.diet.map { $0.lowercased() }).compactMap { $0 }.joined(separator: ", ")
-        return summary.isEmpty ? (about.isEmpty ? "Your goal, diet and injuries" : "Saved") : summary
+        return summary.isEmpty ? (about.isEmpty ? nil : "Saved") : summary
     }
 }

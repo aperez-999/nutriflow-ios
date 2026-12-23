@@ -131,12 +131,12 @@ private struct HowPage: View {
     var body: some View {
         PageLayout(title: "Hi \(name).", detail: "Here’s how NutriFlow works.") {
             VStack(alignment: .leading, spacing: 24) {
-                row("plus", "Log what you eat and how you train",
-                    "Search, scan a barcode, or just describe it.")
-                row("sun.max", "Each morning, tap how you feel",
-                    "One tap. Sleep and soreness are there if you want them.")
-                row("checkmark", "Get a plan for today",
-                    "How hard to train, what to eat next, and a coach who knows your goals.")
+                row("plus", "Log what you eat",
+                    "Search, scan a barcode, or say it in a sentence.")
+                row("figure.strengthtraining.traditional", "Write down your workouts",
+                    "Like a notebook, or out loud. Last time’s weights come back.")
+                row("sun.max", "Tap how you feel each morning",
+                    "Add the time you have and sore spots, and today’s session fits around them.")
             }
         }
     }
@@ -194,7 +194,7 @@ private struct RemindersPage: View {
 
     var body: some View {
         PageLayout(title: "Reminders, if you want them.",
-                   detail: "A nudge to check in each morning, one in the evening only if nothing is logged, and your week on Sundays.") {
+                   detail: "Each morning until you check in, in the evening only if nothing is logged, and a recap on Sundays.") {
             VStack(alignment: .leading, spacing: 12) {
                 Button(action: turnOnReminders) {
                     Label(remindersOn ? "Reminders are on" : "Turn on reminders", systemImage: remindersOn ? "checkmark" : "bell")

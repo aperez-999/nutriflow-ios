@@ -84,7 +84,7 @@ final class TodayStore {
         let summary = summary(goals: goals)
         let now = clock()
         let hour = Calendar.current.component(.hour, from: now)
-        let targets = FuelTargets.today(goals: goals, level: summary.readiness.level)
+        let targets = FuelTargets(goals: goals)
         let left = Nutrition(calories: max(0, Double(targets.calories) - summary.calories),
                              protein: max(0, Double(targets.protein) - summary.protein), carbs: 0, fats: 0)
         let training = NextMeal.training(workedOutToday: !summary.workouts.filter { DayKey($0.date) == today }.isEmpty,
@@ -386,11 +386,11 @@ final class TodayStore {
         }
     }
 
-    /// Today's plan, once the check-in has made one: the same on Today and in Coach.
-    func dayPlan(goals: User.Goals) -> DayPlan? {
-        let summary = summary(goals: goals)
+    /// Today's plan, once the check-in has made one: the same on Today and in Coach. Takes the
+    /// summary the caller already has, so it isn't worked out twice.
+    func dayPlan(_ summary: DaySummary) -> DayPlan? {
         guard let checkIn = summary.checkIn, checkIn.minutesAvailable != nil else { return nil }
-        return DayPlan.make(checkIn: checkIn, level: summary.readiness.level, goals: goals, lastWorkout: lastWorkoutBeforeToday)
+        return DayPlan.make(checkIn: checkIn, level: summary.readiness.level, lastWorkout: lastWorkoutBeforeToday)
     }
 
     /// What was trained last, before today, so the plan turns to something else.

@@ -319,9 +319,9 @@ struct LogMealSheet: View {
         }
     }
 
-    /// Scan, a photo, describe or quick add: four small ways in, in one row.
+    /// Scan, a photo, describe or quick add: four ways in, as one strip.
     private var ways: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             if purpose == .log {
                 WayTile(title: "Scan", systemImage: "barcode.viewfinder", action: onScan)
                     .accessibilityIdentifier("scanBarcode")
@@ -342,6 +342,8 @@ struct LogMealSheet: View {
             }
             .accessibilityIdentifier("quickAdd")
         }
+        .background(.themeSurface, in: .rect(cornerRadius: Radius.control, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).strokeBorder(.border))
     }
 
     // MARK: The chosen food
@@ -416,8 +418,7 @@ struct LogMealSheet: View {
                     MacroStrip(nutrition: typedNutrition)
                     Button("Edit numbers") { editingNumbers = true }
                         .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                         .accessibilityIdentifier("editNumbers")
                 }
             }
@@ -593,7 +594,7 @@ struct LogMealSheet: View {
     }
 }
 
-/// A small way in: scan, a photo, describe or type. An icon over a word, so four fit one row.
+/// A way in: scan, a photo, describe or type. An icon over a word, so four fit one strip.
 private struct WayTile: View {
     let title: String
     let systemImage: String
@@ -601,21 +602,19 @@ private struct WayTile: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Image(systemName: systemImage)
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Flow.fuel.text)
-                    .frame(width: 44, height: 44)
-                    .background(Flow.fuel.subtle, in: .circle)
+                    .foregroundStyle(.ink)
+                    .frame(height: 24)
                 Text(title)
                     .nfFont(.caption)
                     .foregroundStyle(.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(.themeSurface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .contentShape(.rect)
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel(title)
@@ -797,13 +796,6 @@ private struct SavedMealsList: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("newSavedMeal")
-            if meals.isEmpty {
-                Text("Foods you eat together, logged in one tap.")
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 14)
-            }
         }
         .rowGroup()
     }

@@ -18,11 +18,6 @@ struct PatternsView: View {
         let patterns = Pattern.find(in: days, targets: targets)
         ScrollView {
             VStack(alignment: .leading, spacing: Space.section) {
-                Text("Only from your own logs. A pattern shows once there are at least \(Pattern.minimumDays) days on each side to compare.")
-                    .nfFont(.body)
-                    .foregroundStyle(.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-
                 if let experiment {
                     trying(experiment, days: days)
                 }
@@ -109,14 +104,13 @@ struct PatternsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if over {
-                    Text("Two weeks is a small sample. Take it as a hint, not proof.")
+                    Text("Two weeks is a small sample, so read it as a hint.")
                         .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
                 Button(over ? "Done" : "Stop") { stored = "" }
                     .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("endExperiment")
             }

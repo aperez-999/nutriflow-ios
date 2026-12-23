@@ -1,62 +1,14 @@
 import SwiftUI
 
-extension Readiness.Level {
-    /// Each verdict wears the color of the flow it is about.
-    var flow: Flow {
-        switch self {
-        case .high: .train
-        case .moderate: .fuel
-        case .low: .recover
-        }
-    }
-}
-
-/// The readiness score as a ring that draws to the score, with the number counting up inside.
-struct ScoreRing: View {
-    let score: Int
-    var size: CGFloat = 104
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown = 0.0
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(Color.ink.opacity(0.08), lineWidth: size * 0.09)
-            Circle()
-                .trim(from: 0, to: shown)
-                .stroke(Color.recover, style: StrokeStyle(lineWidth: size * 0.09, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            CountingNumber(value: score, font: .number(size * 0.38))
-                .foregroundStyle(.ink)
-        }
-        .frame(width: size, height: size)
-        .onAppear { draw() }
-        .onChange(of: score) { draw() }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Readiness \(score) of 100")
-    }
-
-    private func draw() {
-        let target = Double(clamp(score, 0, 100)) / 100
-        if reduceMotion {
-            shown = target
-        } else {
-            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1)) { shown = target }
-        }
-    }
-}
-
 /// One flow on Today: where it stands in one line, with a thin bar toward the goal. A tap
-/// opens today's advice for it, and anything to change, such as the weekly goal.
+/// opens the numbers behind it, and anything to change, such as the weekly goal.
 struct FlowRow<Extra: View>: View {
     let flow: Flow
     /// Where it stands, as "1,240 / 2,000 kcal".
     let value: String
     /// Toward the goal, 0 to 1; no bar without one.
     var fraction: Double?
-    let advice: DaySummary.Plan.Advice
-    /// One more line when open, in the flow's color.
+    /// The facts behind the line, shown when open.
     let status: String
     @ViewBuilder var extra: Extra
 
@@ -94,21 +46,15 @@ struct FlowRow<Extra: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityHint(isOpen ? "Shows less" : "Shows today’s advice")
+            .accessibilityHint(isOpen ? "Shows less" : "Shows more")
             .accessibilityIdentifier("plan-\(flow.name)")
 
             if isOpen {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(advice.headline)
-                        .nfFont(.headline)
-                        .foregroundStyle(.ink)
-                    Text(advice.detail)
-                        .nfFont(.body)
-                        .foregroundStyle(.inkMuted)
-                        .fixedSize(horizontal: false, vertical: true)
                     Text(status)
-                        .nfFont(.caption)
-                        .foregroundStyle(flow.text)
+                        .nfFont(.body)
+                        .foregroundStyle(.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                     extra
                 }
                 .padding(.leading, 40)
@@ -120,8 +66,8 @@ struct FlowRow<Extra: View>: View {
 }
 
 extension FlowRow where Extra == EmptyView {
-    init(flow: Flow, value: String, fraction: Double? = nil, advice: DaySummary.Plan.Advice, status: String) {
-        self.init(flow: flow, value: value, fraction: fraction, advice: advice, status: status) { EmptyView() }
+    init(flow: Flow, value: String, fraction: Double? = nil, status: String) {
+        self.init(flow: flow, value: value, fraction: fraction, status: status) { EmptyView() }
     }
 }
 

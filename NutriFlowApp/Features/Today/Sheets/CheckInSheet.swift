@@ -6,9 +6,6 @@ import SwiftUI
 struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     let isUpdate: Bool
-    let goals: User.Goals
-    /// Calories eaten so far today, for the plan.
-    var calories: Double = 0
     var health: HealthReading?
     /// The last workout's name, so a day with nothing sore turns to what wasn't trained.
     var lastWorkout: String?
@@ -32,14 +29,12 @@ struct CheckInSheet: View {
     @State private var editsSleep = false
     @State private var showsMore: Bool
 
-    init(checkIn: CheckIn, isUpdate: Bool, goals: User.Goals, calories: Double = 0, health: HealthReading? = nil,
+    init(checkIn: CheckIn, isUpdate: Bool, health: HealthReading? = nil,
          lastWorkout: String? = nil,
          preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void,
          savedWeightKg: Double? = nil, onSaveWeight: ((Double, Bool) async throws -> Void)? = nil) {
         _draft = State(initialValue: checkIn)
         self.isUpdate = isUpdate
-        self.goals = goals
-        self.calories = calories
         self.health = health
         self.lastWorkout = lastWorkout
         self.savedWeightKg = savedWeightKg
@@ -57,11 +52,9 @@ struct CheckInSheet: View {
     }
 
     var body: some View {
-        let readiness = preview(draft)
         SheetScaffold(title: isUpdate ? "Your check-in" : "Check in", detail: nil) {
             VStack(alignment: .leading, spacing: 28) {
-                PlanPreview(readiness: readiness,
-                            plan: DayPlan.make(checkIn: draft, level: readiness.level, goals: goals, lastWorkout: lastWorkout))
+                PlanPreview(plan: DayPlan.make(checkIn: draft, level: preview(draft).level, lastWorkout: lastWorkout))
 
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
@@ -149,8 +142,7 @@ struct CheckInSheet: View {
                     Spacer(minLength: 8)
                     Button("Change") { withAnimation(.nfExpand) { editsSleep = true } }
                         .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                 }
                 .transition(.nfArrive)
             } else {
@@ -291,36 +283,21 @@ private struct MeasuredNote: View {
     }
 }
 
-/// What this check-in does to today, live: the verdict and score, and in one line what it means
-/// for training and carbs.
+/// What this check-in makes of today, live: the session, and what it leaves alone.
 private struct PlanPreview: View {
-    let readiness: Readiness
     let plan: DayPlan
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                ScoreRing(score: readiness.score, size: 28)
-                Text("Readiness \(readiness.score), \(readiness.level.verdict)")
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-                    .contentTransition(.numericText(value: Double(readiness.score)))
-            }
+        VStack(alignment: .leading, spacing: 4) {
             Text(plan.session)
                 .nfFont(.title)
-                .foregroundStyle(readiness.level.flow.text)
+                .foregroundStyle(.ink)
                 .contentTransition(.opacity)
                 .accessibilityIdentifier("planSession")
             Text(plan.detail)
                 .nfFont(.label)
-                .foregroundStyle(.ink)
+                .foregroundStyle(.inkMuted)
                 .contentTransition(.opacity)
-            if let fuel = plan.fuel {
-                Text(fuel)
-                    .nfFont(.caption)
-                    .foregroundStyle(Flow.fuel.text)
-                    .transition(.opacity)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

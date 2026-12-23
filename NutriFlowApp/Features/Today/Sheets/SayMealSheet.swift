@@ -38,7 +38,7 @@ struct SayMealSheet: View {
     private var canRead: Bool { !isReading && text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3 }
 
     var body: some View {
-        SheetScaffold(title: "Say it", detail: "Each food is logged on its own. Foods you’ve had keep your numbers.") {
+        SheetScaffold(title: "Say it") {
             VStack(alignment: .leading, spacing: 20) {
                 if let message = errorMessage ?? dictation.errorMessage { ErrorNote(message: message) }
 

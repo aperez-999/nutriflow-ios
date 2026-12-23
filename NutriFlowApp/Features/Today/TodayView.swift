@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Today: the verdict and why, one button for the next step (everything else behind +), the
+/// Today: the day and its plan, one button for the next step (everything else behind +), the
 /// three flows in a line each, and what's been logged. Details open in place.
 struct TodayView: View {
     enum Sheet: String, Identifiable {
-        case checkIn, readiness, workout, goals, week
+        case checkIn, workout, goals, week
         var id: String { rawValue }
     }
 
@@ -61,14 +61,14 @@ struct TodayView: View {
             .themedBackground()
             .refreshable { await store.load() }
             .toolbar(.hidden, for: .navigationBar)
-            // No bar on Today, so the page scrolls under a strip of the canvas, not the clock.
-            .overlay {
-                GeometryReader { proxy in
-                    let top = proxy.safeAreaInsets.top
-                    ThemedCanvas()
-                        .mask(alignment: .top) { Rectangle().frame(height: top) }
-                }
-                .allowsHitTesting(false)
+            // No bar on Today, so the page scrolls under a strip of the canvas, not the clock:
+            // an inset of no height at the top of the safe area, its background grown up to
+            // cover the status bar and nothing of the page.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Color.clear
+                    .frame(height: 0)
+                    .background(.themeCanvas, ignoresSafeAreaEdges: .top)
+                    .accessibilityHidden(true)
             }
             .sheet(item: $editingWorkout) { workout in
                 EditWorkoutSheet(workout: workout, kg: store.latestKg ?? user.body.weightKg) { try await store.update(workout, with: $0); Toaster.shared.show("Workout updated") }
@@ -82,66 +82,37 @@ struct TodayView: View {
 
     // MARK: Sections
 
-    /// The date and streak, the verdict in one sentence, and the readiness behind it.
+    /// The day and the streak, and today's plan once the check-in says how long there is.
     private func header(_ summary: DaySummary) -> some View {
-        let level = summary.readiness.level
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center) {
-                Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                    .nfFont(.label)
-                    .foregroundStyle(.inkMuted)
+        let plan = store.dayPlan(summary)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(Date.now.formatted(.dateTime.weekday(.wide)))
+                    .nfFont(.display)
+                    .foregroundStyle(.ink)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if summary.streak > 0 {
                     StreakBadge(streak: summary.streak)
                 }
             }
-            VStack(alignment: .leading, spacing: 8) {
-                Text(level.verdict)
-                    .nfFont(.hero)
-                    .foregroundStyle(level.flow.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .contentTransition(.opacity)
-                    .accessibilityAddTraits(.isHeader)
-                Text(store.dayPlan(goals: user.goals)?.sentence ?? summary.readiness.shortRecommendation)
+            Text(Date.now.formatted(.dateTime.month(.wide).day()))
+                .nfFont(.label)
+                .foregroundStyle(.inkMuted)
+            if let plan {
+                Text(plan.sentence)
                     .nfFont(.body)
                     .foregroundStyle(.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("todayPlan")
             }
-            readiness(summary)
-                .padding(.top, 4)
         }
         .padding(.top, 8)
-        .animation(.nfBase, value: level)
-    }
-
-    /// The score as a small ring and where it comes from; a tap shows why.
-    private func readiness(_ summary: DaySummary) -> some View {
-        Button { sheet = .readiness } label: {
-            HStack(spacing: 12) {
-                ScoreRing(score: summary.readiness.score, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Readiness \(summary.readiness.score)")
-                        .nfFont(.headline)
-                        .foregroundStyle(.ink)
-                    Text(readinessDetail(summary))
-                        .nfFont(.caption)
-                        .foregroundStyle(.inkMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.inkMuted)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Readiness \(summary.readiness.score) of 100. \(readinessDetail(summary))")
-        .accessibilityHint("Shows why")
-        .accessibilityIdentifier("readinessCard")
+        .animation(.nfBase, value: plan)
     }
 
     /// One button for the next step, and + for every other way to log.
@@ -222,24 +193,21 @@ struct TodayView: View {
     /// Fuel, training and recovery, a line each.
     private func flows(_ summary: DaySummary) -> some View {
         let goals = user.goals
-        let targets = FuelTargets.today(goals: goals, level: summary.readiness.level)
+        let targets = FuelTargets(goals: goals)
         let eaten = Int(summary.calories.rounded())
         let fuelValue = caloriesShown == .left
             ? "\(max(targets.calories - eaten, 0).formatted()) kcal left"
             : "\(eaten.formatted()) / \(targets.calories.formatted()) kcal"
-        let fuelStatus = eaten == 0 ? "Nothing eaten yet" : Double(eaten) >= Double(targets.calories) * 0.9 ? "On target" : "In progress"
         let weekLeft = max(goals.weeklyWorkouts - summary.weeklyWorkouts, 0)
 
         return SettingsSection(title: "Your day") {
             FlowRow(flow: .fuel, value: fuelValue,
                     fraction: targets.calories > 0 ? summary.calories / Double(targets.calories) : 0,
-                    advice: summary.plan.fuel,
-                    status: "\(Int(summary.protein.rounded())) of \(targets.protein) g protein. \(fuelStatus).")
+                    status: eaten == 0 ? "Nothing eaten yet." : "\(Int(summary.protein.rounded())) of \(targets.protein) g protein.")
             RowDivider()
             FlowRow(flow: .train, value: "\(summary.weeklyWorkouts) / \(goals.weeklyWorkouts) sessions",
                     fraction: goals.weeklyWorkouts > 0 ? Double(summary.weeklyWorkouts) / Double(goals.weeklyWorkouts) : 0,
-                    advice: summary.plan.train,
-                    status: "\(summary.plan.workoutIntensity) intensity today. \(weekLeft == 0 ? "Week goal hit" : "\(weekLeft) to go this week").") {
+                    status: weekLeft == 0 ? "Week goal hit." : "\(weekLeft) to go this week.") {
                 textButton("Change weekly goal") { sheet = .goals }
             }
             RowDivider()
@@ -247,7 +215,6 @@ struct TodayView: View {
                     value: summary.checkIn.map { "\($0.sleepHours.fieldText) h, \($0.waterCups)/\(waterGoal) cups" }
                         ?? (store.waterToday > 0 ? "\(store.waterToday)/\(waterGoal) cups" : "Not checked in"),
                     fraction: Double(store.waterToday) / Double(max(waterGoal, 1)),
-                    advice: summary.plan.recover,
                     status: summary.checkIn.map(recoverFacts) ?? "Check in to add how you feel.") {
                 WaterBottle(cups: store.waterToday, goal: waterGoal,
                             onAdd: { store.setWater(cups: store.waterToday + 1) },
@@ -265,10 +232,9 @@ struct TodayView: View {
         let hardTomorrow = hardTomorrowDay == tomorrow
         let evening = Calendar.current.component(.hour, from: .now) >= 15
         let options = store.nextMeals(goals: user.goals, trainingTime: time, hardTomorrow: hardTomorrow)
-        let isNew = !store.hasHistory
         let asks = time == nil && (summary.checkIn?.minutesAvailable ?? 0) > 0
-        if !options.isEmpty || isNew || asks {
-            NextMealSection(options: options, isNew: isNew, asksTrainingTime: asks,
+        if !options.isEmpty || asks {
+            NextMealSection(options: options, asksTrainingTime: asks,
                             trainingTime: Binding(get: { time }, set: { trainingTime = $0?.rawValue ?? "" }),
                             hardTomorrow: evening && store.hasHistory
                                 ? Binding(get: { hardTomorrow }, set: { hardTomorrowDay = $0 ? tomorrow : "" }) : nil,
@@ -290,7 +256,7 @@ struct TodayView: View {
     /// and the workout. A tap adds to that meal, or opens the workout. Edits live on Fuel
     /// and Library.
     private func log(_ summary: DaySummary) -> some View {
-        let target = FuelTargets.today(goals: user.goals, level: summary.readiness.level).calories
+        let target = FuelTargets(goals: user.goals).calories
         let left = Double(target) - summary.calories
         return SettingsSection(title: "Today so far") {
             if store.pendingCount > 0 {
@@ -362,12 +328,11 @@ struct TodayView: View {
         .accessibilityValue(done ? "Done" : "Not yet")
     }
 
-    /// An underlined text action inside an open row.
+    /// A text action inside an open row, in the theme’s color.
     private func textButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
             .nfFont(.label)
-            .foregroundStyle(.ink)
-            .underline()
+            .foregroundStyle(.tint)
             .padding(.top, 4)
             .frame(minHeight: 44, alignment: .leading)
     }
@@ -415,14 +380,10 @@ struct TodayView: View {
     @ViewBuilder
     private func sheetView(_ sheet: Sheet, summary: DaySummary) -> some View {
         switch sheet {
-        case .readiness:
-            ReadinessSheet(readiness: summary.readiness, checkIn: summary.checkIn) { self.sheet = .checkIn }
         case .checkIn:
             CheckInSheet(
                 checkIn: summary.checkIn ?? { var fresh = CheckIn.starting(on: store.today); fresh.waterCups = store.waterToday; return fresh }(),
                 isUpdate: summary.checkIn != nil,
-                goals: user.goals,
-                calories: summary.calories,
                 health: store.health,
                 lastWorkout: store.lastWorkoutBeforeToday,
                 preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
@@ -474,11 +435,6 @@ struct TodayView: View {
         let sore = checkIn.soreAreas.map { $0.isEmpty ? "nothing sore" : "sore " + $0.map(\.rawValue).joined(separator: ", ") }
         return ["Slept \(checkIn.sleepHours.fieldText) h", "energy \(EnergyChoice(rating: checkIn.energy).spoken)", sore]
             .compactMap { $0 }.joined(separator: ", ")
-    }
-
-
-    private func readinessDetail(_ summary: DaySummary) -> String {
-        summary.checkIn == nil ? "Your logs only. Check in to add how you feel." : "Your logs and today’s check-in. See why."
     }
 
     private func delete(_ action: @escaping () async throws -> Void) {

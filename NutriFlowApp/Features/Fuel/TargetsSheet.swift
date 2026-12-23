@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// Calorie and macro targets: a preset split of a calorie number, or grams of each macro.
-/// And whether the day's verdict moves the carbs.
 struct TargetsSheet: View {
     @Environment(\.dismiss) private var dismiss
     let onSave: (User.Goals) async throws -> Void
@@ -15,9 +14,6 @@ struct TargetsSheet: View {
     @State private var choice: Choice
     @State private var calories: Int
     @State private var custom: FuelTargets
-    @State private var followsVerdict: Bool
-    @State private var pushBoost: Int
-    @State private var recoveryCut: Int
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -34,9 +30,6 @@ struct TargetsSheet: View {
         _choice = State(initialValue: preset.map(Choice.preset) ?? .custom)
         _calories = State(initialValue: goals.dailyCalories)
         _custom = State(initialValue: current)
-        _followsVerdict = State(initialValue: goals.fuelFollowsVerdict)
-        _pushBoost = State(initialValue: goals.pushCarbBoost)
-        _recoveryCut = State(initialValue: goals.recoveryCarbCut)
     }
 
     private var targets: FuelTargets {
@@ -101,29 +94,6 @@ struct TargetsSheet: View {
                 .panel()
                 .animation(.nfBase, value: choice)
 
-                VStack(alignment: .leading, spacing: 0) {
-                    Toggle(isOn: $followsVerdict) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Follow my verdict")
-                                .nfFont(.headline)
-                                .foregroundStyle(.ink)
-                            Text("More carbs on push days, fewer on recovery days.")
-                                .nfFont(.caption)
-                                .foregroundStyle(.inkMuted)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .tint(Flow.fuel.solid)
-                    .padding(.bottom, 8)
-                    if followsVerdict {
-                        Divider().overlay(Color.border)
-                        GoalStepper(flow: .train, label: "Push days", unit: "% more carbs", value: $pushBoost, range: 0...50, step: 5)
-                        Divider().overlay(Color.border)
-                        GoalStepper(flow: .recover, label: "Recovery days", unit: "% fewer carbs", value: $recoveryCut, range: 0...40, step: 5)
-                    }
-                }
-                .panel()
-                .animation(.nfBase, value: followsVerdict)
             }
             .errorFeedback(errorMessage)
         } action: {
@@ -143,9 +113,6 @@ struct TargetsSheet: View {
         updated.dailyProtein = targets.protein
         updated.dailyCarbs = targets.carbs
         updated.dailyFats = targets.fats
-        updated.fuelFollowsVerdict = followsVerdict
-        updated.pushCarbBoost = pushBoost
-        updated.recoveryCarbCut = recoveryCut
         isSaving = true
         errorMessage = nil
         Task {

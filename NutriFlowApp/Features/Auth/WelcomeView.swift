@@ -4,7 +4,7 @@ struct WelcomeView: View {
     let onSignUp: () -> Void
     let onLogIn: () -> Void
 
-    /// The verdict card's height when the page scrolls; grows with the text size.
+    /// The sample page's height when the page scrolls; grows with the text size.
     @ScaledMetric(relativeTo: .body) private var cardHeight = 300.0
 
     var body: some View {
@@ -22,13 +22,13 @@ struct WelcomeView: View {
             Wordmark()
                 .padding(.top, 8)
 
-            VerdictShowcase(height: cardHeight)
+            SamplePage(height: cardHeight)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Not another calorie counter.")
+                Text("Log it in a sentence.")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
-                Text("Your food, training and sleep, turned into a plan for today.")
+                Text("Say or type what you ate and how you trained. NutriFlow keeps the numbers.")
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -46,133 +46,67 @@ struct WelcomeView: View {
     }
 }
 
-/// The three daily verdicts NutriFlow gives, as swipeable cards tinted in their flow.
-/// They advance on their own until the user swipes or picks one; with Reduce Motion they don't.
-struct VerdictShowcase: View {
-    struct Verdict: Identifiable {
+/// A sample day written the way you'd say it, each line read into what NutriFlow keeps.
+/// The lines come in one after another; with Reduce Motion they are all there at once.
+struct SamplePage: View {
+    struct Line: Identifiable {
+        let said: String
+        let kept: String
         let flow: Flow
-        let title: String
-        let readiness: Int
-        /// How full each flow is, 0 to 1: fuel, train, recover.
-        let flows: [Double]
-        let note: String
-        var id: String { title }
+        var id: String { said }
     }
 
-    static let verdicts = [
-        Verdict(flow: .train, title: "Push day.", readiness: 84, flows: [0.86, 0.7, 0.9],
-                note: "Slept well and fueled well. Go after the main lift."),
-        Verdict(flow: .fuel, title: "Steady day.", readiness: 66, flows: [0.62, 0.8, 0.58],
-                note: "Good, not great. Solid reps, nothing to failure."),
-        Verdict(flow: .recover, title: "Recovery day.", readiness: 41, flows: [0.5, 0.92, 0.3],
-                note: "Short sleep, sore legs. Walk, stretch, eat well."),
+    static let lines = [
+        Line(said: "oats, a banana and coffee", kept: "410 kcal", flow: .fuel),
+        Line(said: "chicken rice bowl", kept: "640 kcal", flow: .fuel),
+        Line(said: "bench 135 x 8, 8, 6", kept: "Bench Press", flow: .train),
+        Line(said: "dips bw x 12, 10", kept: "Dips", flow: .train),
+        Line(said: "slept about 7 hours", kept: "7 h", flow: .recover),
     ]
 
-    /// A fixed height when the page scrolls; otherwise the card takes the room there is.
     var height: CGFloat?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selection = verdicts[0].id
-    @State private var isCycling = true
-
-    var body: some View {
-        VStack(spacing: 14) {
-            TabView(selection: $selection) {
-                ForEach(Self.verdicts) { verdict in
-                    VerdictCard(verdict: verdict, isShown: selection == verdict.id)
-                        .tag(verdict.id)
-                        .padding(.horizontal, 1)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(minHeight: height ?? 280)
-            .frame(height: height)
-            .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in isCycling = false })
-
-            HStack(spacing: 6) {
-                ForEach(Self.verdicts) { verdict in
-                    let isSelected = selection == verdict.id
-                    Button {
-                        isCycling = false
-                        withAnimation(.nfBase) { selection = verdict.id }
-                    } label: {
-                        Capsule()
-                            .fill(isSelected ? verdict.flow.solid : Color.border)
-                            .frame(width: isSelected ? 22 : 8, height: 8)
-                            .frame(minWidth: 30, minHeight: 30)
-                    }
-                    .accessibilityLabel(verdict.title)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-            .animation(.nfPress, value: selection)
-        }
-        .haptic(.selection, trigger: selection) { _, _ in !isCycling }
-        .task(id: isCycling) {
-            guard isCycling, !reduceMotion else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(4))
-                guard !Task.isCancelled else { return }
-                let next = (Self.verdicts.firstIndex { $0.id == selection } ?? 0) + 1
-                withAnimation(.easeInOut(duration: 0.45)) {
-                    selection = Self.verdicts[next % Self.verdicts.count].id
-                }
-            }
-        }
-    }
-}
-
-private struct VerdictCard: View {
-    let verdict: VerdictShowcase.Verdict
-    /// The bar and the score animate in each time the card comes into view.
-    let isShown: Bool
+    @State private var shown = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("This morning")
-                    .nfFont(.label)
-                    .foregroundStyle(verdict.flow.text)
-                Spacer()
-                Text("Readiness")
-                    .nfFont(.label)
-                    .foregroundStyle(verdict.flow.text)
-                CountingNumber(value: isShown ? verdict.readiness : 0, font: .figure)
-                    .foregroundStyle(.ink)
-            }
-
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
-                ForEach(Array(zip([Flow.fuel, .train, .recover], verdict.flows)), id: \.0) { flow, fraction in
-                    GridRow {
-                        Text(flow.name)
-                            .nfFont(.caption)
-                            .foregroundStyle(.ink)
-                        FillBar(fraction: isShown ? fraction : 0, color: flow.solid, track: Color.ink.opacity(0.08))
-                    }
+            Text("Tuesday")
+                .nfFont(.label)
+                .foregroundStyle(.inkMuted)
+                .padding(.bottom, 12)
+            ForEach(Array(Self.lines.enumerated()), id: \.element.id) { index, line in
+                if index > 0 { RowDivider() }
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(line.said)
+                        .nfFont(.body)
+                        .foregroundStyle(.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 8)
+                    Text(line.kept)
+                        .nfFont(.label)
+                        .foregroundStyle(line.flow.text)
+                        .lineLimit(1)
                 }
+                .padding(.vertical, 12)
+                .opacity(index < shown ? 1 : 0)
+                .offset(y: index < shown ? 0 : 6)
             }
-            .padding(.top, 20)
-
-            Spacer(minLength: 20)
-
-            Text(verdict.title)
-                .nfFont(.hero)
-                .foregroundStyle(verdict.flow.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-
-            Text(verdict.note)
-                .nfFont(.body)
-                .foregroundStyle(.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
+            Spacer(minLength: 0)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(verdict.flow.subtle, in: .rect(cornerRadius: Radius.panel))
-        .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(verdict.flow.solid.opacity(0.25)))
+        .frame(maxWidth: .infinity, maxHeight: height, alignment: .topLeading)
+        .panel(padding: 20)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(verdict.title) Readiness \(verdict.readiness). \(verdict.note)")
+        .accessibilityLabel("A sample day: " + Self.lines.map { "\($0.said), \($0.kept)" }.joined(separator: ". "))
+        .task {
+            guard !reduceMotion else { shown = Self.lines.count; return }
+            for count in 1...Self.lines.count {
+                try? await Task.sleep(for: .milliseconds(count == 1 ? 300 : 550))
+                guard !Task.isCancelled else { return }
+                withAnimation(.nfBase) { shown = count }
+            }
+        }
     }
 }
 

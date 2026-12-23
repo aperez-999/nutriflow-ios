@@ -121,8 +121,7 @@ struct EditMealSheet: View {
                                 withAnimation(.nfExpand) { addingWeight = true }
                             }
                             .nfFont(.caption)
-                            .foregroundStyle(.ink)
-                            .underline()
+                            .foregroundStyle(.tint)
                             .frame(minHeight: 32)
                             .accessibilityIdentifier("addFoodWeight")
                         }
@@ -143,8 +142,7 @@ struct EditMealSheet: View {
                                 editingNumbers = true
                             }
                             .nfFont(.label)
-                            .foregroundStyle(.ink)
-                            .underline()
+                            .foregroundStyle(.tint)
                             .accessibilityIdentifier("editNumbers")
                         }
                     }

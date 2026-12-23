@@ -124,14 +124,14 @@ struct LibraryView: View {
         SettingsSection(title: "More") {
             NavigationLink(value: More.plans) {
                 MoreRow(title: "Plans from your coach", systemImage: "calendar",
-                        detail: store.plans.isEmpty ? "A week of training or meals, built for you" : "\(store.plans.count) saved")
+                        detail: store.plans.isEmpty ? nil : "\(store.plans.count) saved")
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("plans")
             RowDivider()
             NavigationLink(value: More.exercises) {
                 MoreRow(title: "Exercises", systemImage: "figure.strengthtraining.traditional",
-                        detail: store.exercises.map { "\($0.exercises.count) with form cues and the muscles they work" } ?? "How to do each one")
+                        detail: nil)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("exercises")
@@ -247,7 +247,7 @@ private struct UpNextCard: View {
 private struct MoreRow: View {
     let title: String
     let systemImage: String
-    let detail: String
+    let detail: String?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -257,7 +257,9 @@ private struct MoreRow: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).nfFont(.headline).foregroundStyle(.ink)
-                Text(detail).nfFont(.caption).foregroundStyle(.inkMuted)
+                if let detail {
+                    Text(detail).nfFont(.caption).foregroundStyle(.inkMuted)
+                }
             }
             Spacer()
             Image(systemName: "chevron.right")

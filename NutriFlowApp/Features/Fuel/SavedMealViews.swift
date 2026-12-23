@@ -48,8 +48,7 @@ struct SavedMealSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: meal == nil ? "New saved meal" : "Saved meal",
-                      detail: "Foods you eat together, logged in one tap.") {
+        SheetScaffold(title: meal == nil ? "New saved meal" : "Saved meal") {
             VStack(alignment: .leading, spacing: 24) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
 
@@ -211,10 +210,6 @@ struct SavedMealsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.section) {
-                Text("Foods you eat together, logged in one tap.")
-                    .nfFont(.body)
-                    .foregroundStyle(.inkMuted)
-
                 SettingsSection(title: meals.isEmpty ? "None yet" : "\(meals.count) saved") {
                     ForEach(meals) { meal in
                         SettingsRow(title: meal.name, systemImage: "fork.knife", detail: meal.summary) { editing = meal }

@@ -64,9 +64,7 @@ private struct FoodLoggingModifier: ViewModifier {
                     lookUp: { try await session.api.lookUpBarcode($0) },
                     left: leftToday,
                     fit: { food in
-                        let summary = store.summary(goals: user.goals)
-                        return FoodFit(adding: food, to: summary,
-                                       targets: .today(goals: user.goals, level: summary.readiness.level))
+                        FoodFit(adding: food, to: store.summary(goals: user.goals), targets: FuelTargets(goals: user.goals))
                     },
                     onSave: { try await store.log($0); onSaved() },
                     onTypeInstead: { next = .form(nil, on: nil); entry = nil },
@@ -81,7 +79,7 @@ private struct FoodLoggingModifier: ViewModifier {
     /// Today's calories and protein still to go, against today's targets.
     private var leftToday: Nutrition {
         let summary = store.summary(goals: user.goals)
-        let targets = FuelTargets.today(goals: user.goals, level: summary.readiness.level)
+        let targets = FuelTargets(goals: user.goals)
         return Nutrition(calories: max(0, Double(targets.calories) - summary.calories),
                          protein: max(0, Double(targets.protein) - summary.protein), carbs: 0, fats: 0)
     }

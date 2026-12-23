@@ -64,19 +64,6 @@ struct HealthSignalsTests {
         #expect(after.shortRecommendation == "HRV is 18% under your usual. Keep it easy.")
     }
 
-    @Test func fuelSaysWhichHeartNumberMovedTheCarbs() {
-        let goals = User.Goals(dailyCalories: 2000, dailyProtein: 150, weeklyWorkouts: 4)
-        let rough = measured.applied(to: .starting(on: today), keepingSleep: true)
-        #expect(FuelTargets.note(goals: goals, level: .low, checkIn: rough)
-                == "HRV 18% under your usual. Recovery day, 30 g fewer carbs.")
-        let restingOnly = CheckIn(dayKey: today, sleepHours: 5, energy: 2, soreness: 4, waterCups: 2, restingHrChange: 6.4)
-        #expect(FuelTargets.note(goals: goals, level: .low, checkIn: restingOnly)?.hasPrefix("Resting heart rate 6 bpm above your usual. Recovery day") == true)
-        let fresh = CheckIn(dayKey: today, sleepHours: 8, energy: 5, soreness: 1, waterCups: 8, hrvChange: 12)
-        #expect(FuelTargets.note(goals: goals, level: .high, checkIn: fresh)?.hasPrefix("HRV 12% above your usual. Push day") == true)
-        #expect(FuelTargets.note(goals: goals, level: .high, checkIn: rough)?.hasPrefix("Push day") == true,
-                "A number that points the other way isn't given as the reason")
-    }
-
     @Test func aHandTypedCheckInSendsNoHeartNumbers() throws {
         let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(CheckIn.starting(on: today).body)) as? [String: Any]
         #expect(body?.keys.sorted() == ["energy", "minutesAvailable", "sleepHours", "soreAreas", "soreness", "waterCups"])

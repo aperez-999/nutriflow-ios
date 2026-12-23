@@ -28,15 +28,14 @@ struct ReminderPlanTests {
     @Test func todaysStreakReminderKnowsTheStreak() throws {
         let plan = ReminderPlan(settings: all, rhythm: rhythm(["2026-10-24", "2026-10-25", "2026-10-26"]), checkedInToday: false, now: morning, calendar: newYork)
         let tonight = try #require(plan.items.first { $0.id == "streak-2026-10-27" })
-        #expect(tonight.title == "Keep your 3-day streak")
-        #expect(tonight.body == "Nothing logged yet today. One meal or a check-in keeps it going.")
+        #expect(tonight.title.isEmpty)
+        #expect(tonight.body == "Nothing logged today. Your streak is at 3 days.")
     }
 
-    @Test func afterAMissedDayItSaysOneIsFine() throws {
+    @Test func aMissedDayStillCountsTheStreak() throws {
         let plan = ReminderPlan(settings: all, rhythm: rhythm(["2026-10-24", "2026-10-25"]), checkedInToday: false, now: morning, calendar: newYork)
         let tonight = try #require(plan.items.first { $0.id == "streak-2026-10-27" })
-        #expect(tonight.title == "Keep your 2-day streak", "It reads 0 now, but logging today keeps the 2 days")
-        #expect(tonight.body.hasPrefix("You missed yesterday, and one missed day is fine."))
+        #expect(tonight.body == "Nothing logged today. Your streak is at 2 days.", "It reads 0 now, but logging today keeps the 2 days")
     }
 
     @Test func nothingForWhatIsAlreadyDone() {
@@ -54,6 +53,6 @@ struct ReminderPlanTests {
         let streakOnly = ReminderPlan.Settings(enabled: [.streak], minutes: all.minutes)
         let plan2 = ReminderPlan(settings: streakOnly, rhythm: rhythm([]), checkedInToday: false, now: morning, calendar: newYork)
         #expect(Set(plan2.items.map(\.reminder)) == [.streak])
-        #expect(plan2.items.first?.body == "One meal is enough to start a streak.")
+        #expect(plan2.items.first?.body == "Nothing logged today.")
     }
 }

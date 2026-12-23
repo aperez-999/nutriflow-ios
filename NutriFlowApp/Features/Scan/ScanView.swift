@@ -172,7 +172,7 @@ struct ScanView: View {
     // MARK: Typing
 
     private var typingView: some View {
-        SheetScaffold(title: "Type the barcode", detail: "The digits under the bars.") {
+        SheetScaffold(title: "Type the barcode") {
             VStack(alignment: .leading, spacing: 16) {
                 switch camera {
                 case .unsupported:
@@ -188,19 +188,16 @@ struct ScanView: View {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
                         .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                     }
                 case .ready:
                     Button("Scan with the camera instead") { stage = .scanning }
                         .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                 }
                 Button("Estimate a meal from a photo instead", action: onMealPhoto)
                     .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
                     .accessibilityIdentifier("scanMealPhoto")
 
                 FormField(label: "Barcode", isFocused: true) {
@@ -255,8 +252,7 @@ struct ScanView: View {
                     stage = camera == .ready ? .scanning : .typing
                 }
                 .nfFont(.label)
-                .foregroundStyle(.ink)
-                .underline()
+                .foregroundStyle(.tint)
             }
             .errorFeedback(errorMessage)
         } action: {
@@ -298,8 +294,7 @@ struct ScanView: View {
                     stage = camera == .ready ? .scanning : .typing
                 }
                 .nfFont(.label)
-                .foregroundStyle(.ink)
-                .underline()
+                .foregroundStyle(.tint)
             }
         } action: {
             Button("Type or describe it", action: onTypeInstead)
@@ -442,8 +437,7 @@ private struct SourceLine: View {
                 } label: {
                     Text(isUnsure ? "Read the label instead" : "Numbers off? Read the label")
                         .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                 }
                 .accessibilityIdentifier("readLabelInstead")
             }

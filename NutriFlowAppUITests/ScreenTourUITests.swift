@@ -19,7 +19,7 @@ final class ScreenTourUITests: XCTestCase {
 
         shot("Today")
         app.buttons["moreActions"].tap(); app.buttons["Log meal"].tap(); shot("Log meal"); close()
-        app.buttons["readinessCard"].tap(); shot("Check-in"); close()
+        app.buttons["fullCheckIn"].tap(); shot("Check-in"); close()
 
         app.tabBars.buttons["Fuel"].tap(); shot("Fuel")
         app.swipeUp(); shot("Fuel lower")

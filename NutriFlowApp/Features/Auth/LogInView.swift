@@ -52,8 +52,7 @@ struct LogInView: View {
                         focus = .email
                     }
                     .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
                 }
 
                 FormField(label: "Email", isFocused: focus == .email) {
@@ -78,8 +77,7 @@ struct LogInView: View {
 
                 Button("Forgot password?") { onForgotPassword(email) }
                     .nfFont(.label)
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
 
                 Button(action: logIn) {
                     if isLoading { ProgressView().tint(.onInk) } else { Text("Log in") }
@@ -93,8 +91,7 @@ struct LogInView: View {
             HStack(spacing: 4) {
                 Text("New to NutriFlow?")
                 Button("Create an account", action: onSignUp)
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
             }
         }
         .onAppear {
@@ -119,7 +116,7 @@ struct LogInView: View {
     private var description: String {
         store.sessionEnded
             ? "Your session ended. Log in again to pick up where you left off."
-            : "Today’s verdict is waiting. Log in to see it."
+            : "Log in to see today."
     }
 
     private func logIn() {

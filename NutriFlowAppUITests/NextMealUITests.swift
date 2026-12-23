@@ -18,8 +18,8 @@ final class NextMealUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
 
-        XCTAssertTrue(app.scrollTo(app.staticTexts["upNextEmpty"]).exists, "Nothing to pick from yet")
-        attach(app, "Up next, new account")
+        XCTAssertTrue(app.buttons["fullCheckIn"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.text(containing: "Up next").exists, "Nothing to pick from yet, so no section")
 
         // Yesterday's dinner.
         app.tabBars.buttons["Fuel"].tap()

@@ -16,16 +16,16 @@ enum Reminder: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .checkIn: "Morning check-in"
-        case .streak: "Streak reminder"
-        case .weekly: "Your week, on Sundays"
+        case .streak: "Evening reminder"
+        case .weekly: "Sunday recap"
         }
     }
 
     var detail: String {
         switch self {
-        case .checkIn: "So the verdict is ready when you are."
-        case .streak: "Only on days with nothing logged yet."
-        case .weekly: "How you ate, trained and recovered."
+        case .checkIn: "Skipped once you’ve checked in."
+        case .streak: "Only on days with nothing logged."
+        case .weekly: "Your week in numbers."
         }
     }
 
@@ -95,26 +95,21 @@ struct ReminderPlan: Equatable {
             let minutes = settings.minutes[.weekly] ?? Reminder.weekly.defaultMinutes
             items.append(Item(id: Reminder.weekly.rawValue, reminder: .weekly,
                               when: DateComponents(hour: minutes / 60, minute: minutes % 60, weekday: 1),
-                              repeats: true, title: "Your week",
-                              body: "How you ate, trained and recovered, on one card. Take a look before tomorrow."))
+                              repeats: true, title: "", body: "Your week in numbers is on Profile."))
         }
         self.items = items
     }
 
+    /// No title, so the phone shows the app's name above one plain line.
     private static func words(for reminder: Reminder, on offset: Int, rhythm: Rhythm, today: DayKey, calendar: Calendar) -> (String, String) {
         switch reminder {
         case .checkIn:
-            return ("Morning check-in", "How do you feel today? One tap sets your day.")
+            return ("", "How do you feel today?")
         case .streak where offset == 0 && rhythm.atStake(today: today, calendar: calendar) > 0:
             let days = rhythm.atStake(today: today, calendar: calendar)
-            let missedYesterday = !rhythm.activeDays.contains(today.adding(days: -1, calendar: calendar))
-            return missedYesterday
-                ? ("Keep your \(days)-day streak", "You missed yesterday, and one missed day is fine. Log anything today and it stays.")
-                : ("Keep your \(days)-day streak", "Nothing logged yet today. One meal or a check-in keeps it going.")
-        case .streak where offset == 0:
-            return ("Nothing logged today", "One meal is enough to start a streak.")
+            return ("", "Nothing logged today. Your streak is at \(days) \(days == 1 ? "day" : "days").")
         default:
-            return ("Keep your streak going", "Nothing logged yet today. One meal or a check-in is enough.")
+            return ("", "Nothing logged today.")
         }
     }
 }

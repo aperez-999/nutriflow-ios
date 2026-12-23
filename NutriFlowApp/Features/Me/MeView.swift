@@ -29,8 +29,8 @@ struct MeView: View {
     @State private var errorMessage: String?
 
     /// The two weeks being tried, or what the screen is.
-    private var patternsDetail: String {
-        guard let trying = Experiment(stored: experiment) else { return "What your logs show, and two weeks to try a change" }
+    private var patternsDetail: String? {
+        guard let trying = Experiment(stored: experiment) else { return nil }
         if trying.isOver(today: today.today) { return "Two weeks done. See how it went" }
         return "Day \(trying.dayNumber(today: today.today)) of \(Experiment.length): \(trying.kind.title.lowercased())"
     }
@@ -60,8 +60,7 @@ struct MeView: View {
                             .accessibilityIdentifier("mealsSetting")
                         RowDivider()
                         SettingsRow(title: "Saved meals", systemImage: "bookmark",
-                                    detail: user.savedMeals.isEmpty ? "Foods you eat together, in one tap"
-                                        : "\(user.savedMeals.count) saved") { showingSavedMeals = true }
+                                    detail: user.savedMeals.isEmpty ? nil : "\(user.savedMeals.count) saved") { showingSavedMeals = true }
                             .accessibilityIdentifier("savedMealsSetting")
                     }
 
@@ -77,7 +76,7 @@ struct MeView: View {
 
                     SettingsSection(title: "Personal") {
                         SettingsRow(title: "You and your coach", systemImage: "person.crop.circle",
-                                    detail: "Body, goals, coaching style, what it remembers") { showingPersonal = true }
+                                    detail: nil) { showingPersonal = true }
                             .accessibilityIdentifier("personalSetting")
                     }
 
@@ -223,7 +222,7 @@ private struct InviteRow: View {
         if let invites {
             ShareLink(item: invites.link,
                       subject: Text("Join me on NutriFlow"),
-                      message: Text("I use NutriFlow to fit my food and training to how I recover each day. Join me:")) {
+                      message: Text("I log my food and training on NutriFlow. Join me:")) {
                 label(detail: invites.joined == 0
                       ? "Share your link"
                       : invites.joined == 1 ? "1 friend joined" : "\(invites.joined) friends joined")

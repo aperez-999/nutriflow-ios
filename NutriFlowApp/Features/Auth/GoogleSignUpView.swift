@@ -32,8 +32,7 @@ struct GoogleSignUpView: View {
                             .foregroundStyle(.ink)
                         Button("Log in instead") { onLogIn(offer.email) }
                             .nfFont(.label)
-                            .foregroundStyle(.ink)
-                            .underline()
+                            .foregroundStyle(.tint)
                     }
                     .panel(padding: 16)
                 }

@@ -40,16 +40,12 @@ struct Allowance: Decodable, Equatable {
 }
 
 /// What the app tells the coach besides the message: the user's time zone, so "today"
-/// is their day, and the verdict on their screen, so the coach talks about the same one.
+/// is their day.
 struct CoachContext: Encodable, Equatable {
-    struct Verdict: Encodable, Equatable {
-        let level: Readiness.Level
-        let score: Int
-    }
-
     var userName: String
     var timeZone = TimeZone.current.identifier
-    var verdict: Verdict?
+    /// The app shows no readiness score or verdict, so the coach leaves them out too.
+    let verdict = false
     /// What Patterns found in their logs, and the two weeks they're trying, so the coach can
     /// talk about them.
     var patterns: [String] = []

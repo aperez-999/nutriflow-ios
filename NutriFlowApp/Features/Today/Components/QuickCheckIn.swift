@@ -37,8 +37,7 @@ struct QuickCheckIn: View {
             }
             Button("Add sleep, soreness or time", action: onMore)
                 .nfFont(.caption)
-                .foregroundStyle(.inkMuted)
-                .underline()
+                .foregroundStyle(.tint)
                 .frame(minHeight: 32)
                 .accessibilityIdentifier("fullCheckIn")
         }

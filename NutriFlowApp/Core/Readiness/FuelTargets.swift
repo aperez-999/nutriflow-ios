@@ -1,10 +1,6 @@
 import Foundation
 
-/// Calorie and macro targets, and how the day's verdict moves them.
-///
-/// The twist on fixed targets: fuel follows the day. On a push day there are more carbs to
-/// train on; on a recovery day fewer, since less is burned (by percentages the user picks).
-/// Protein and fat stay put, because recovery needs protein either way.
+/// Calorie and macro targets, the same every day.
 struct FuelTargets: Equatable {
     var calories: Int
     var protein: Int
@@ -38,59 +34,6 @@ struct FuelTargets: Equatable {
 
     /// Calories the macros add up to (4 per gram of protein and carbs, 9 per gram of fat).
     var macroCalories: Int { protein * 4 + carbs * 4 + fats * 9 }
-
-    /// Today's targets: on a push day `boost` percent more carbs, on a recovery day `cut` fewer.
-    func adjusted(for level: Readiness.Level, boost: Int = 20, cut: Int = 15) -> FuelTargets {
-        let factor = switch level {
-        case .high: 1 + Double(boost) / 100
-        case .moderate: 1.0
-        case .low: 1 - Double(cut) / 100
-        }
-        let change = Int((Double(carbs) * factor).rounded()) - carbs
-        return FuelTargets(calories: calories + change * 4, protein: protein, carbs: carbs + change, fats: fats)
-    }
-
-    /// Today's targets for an account: adjusted to the verdict when the account wants that.
-    static func today(goals: User.Goals, level: Readiness.Level) -> FuelTargets {
-        let base = FuelTargets(goals: goals)
-        return goals.fuelFollowsVerdict ? base.adjusted(for: level, boost: goals.pushCarbBoost, cut: goals.recoveryCarbCut) : base
-    }
-
-    /// A day's targets: today follows the verdict, any other day the everyday targets.
-    static func on(_ day: DayKey, today: DayKey, goals: User.Goals, level: Readiness.Level) -> FuelTargets {
-        day == today ? Self.today(goals: goals, level: level) : FuelTargets(goals: goals)
-    }
-
-    /// What the verdict did to today's carbs, in a sentence; nil when nothing changed. With a
-    /// check-in Apple Health measured, it starts with the heart number behind the day.
-    static func note(goals: User.Goals, level: Readiness.Level, checkIn: CheckIn? = nil) -> String? {
-        guard goals.fuelFollowsVerdict else { return nil }
-        let change = today(goals: goals, level: level).carbs - FuelTargets(goals: goals).carbs
-        let effect: String
-        switch level {
-        case .high where change > 0:
-            effect = "Push day, \(change) g more carbs."
-        case .low where change < 0:
-            effect = "Recovery day, \(-change) g fewer carbs."
-        default:
-            return nil
-        }
-        return [cause(of: level, checkIn), effect].compactMap { $0 }.joined(separator: " ")
-    }
-
-    /// The measured reason for a push or recovery day, when the heart numbers point that way.
-    private static func cause(of level: Readiness.Level, _ checkIn: CheckIn?) -> String? {
-        switch (level, checkIn?.hrvChange, checkIn?.restingHrChange) {
-        case (.low, let hrv?, _) where hrv <= -8:
-            "HRV \(jsRound(abs(hrv)))% under your usual."
-        case (.low, _, let resting?) where resting >= 5:
-            "Resting heart rate \(jsRound(resting)) bpm above your usual."
-        case (.high, let hrv?, _) where hrv >= 8:
-            "HRV \(jsRound(hrv))% above your usual."
-        default:
-            nil
-        }
-    }
 }
 
 /// A preset split of calories between protein, carbs and fat.
@@ -175,12 +118,16 @@ enum FuelAdvice {
         var amounts: [String] = []
     }
 
-    static func next(eaten: Nutrition, targets: FuelTargets, level: Readiness.Level, hour: Int) -> String {
-        let parts = parts(eaten: eaten, targets: targets, level: level, hour: hour)
+    /// The most one meal is asked to carry: 40% of the day's target, so a late start doesn't
+    /// put the whole day on dinner.
+    static let mealShare = 0.4
+
+    static func next(eaten: Nutrition, targets: FuelTargets, hour: Int) -> String {
+        let parts = parts(eaten: eaten, targets: targets, hour: hour)
         return ([parts.label] + parts.amounts).joined(separator: ", ")
     }
 
-    static func parts(eaten: Nutrition, targets: FuelTargets, level: Readiness.Level, hour: Int) -> Next {
+    static func parts(eaten: Nutrition, targets: FuelTargets, hour: Int) -> Next {
         let caloriesLeft = targets.calories - Int(eaten.calories.rounded())
         if caloriesLeft < -100 {
             return Next(label: "Over by \((-caloriesLeft).formatted()) kcal, keep it light")
@@ -199,7 +146,7 @@ enum FuelAdvice {
         let lacking = macros
             .filter { $0.2 > 0 && $0.1 / $0.2 >= 0.1 && $0.1 / mealsLeft >= $0.3 }
             .sorted { $0.1 / $0.2 > $1.1 / $1.2 }
-            .map { "\(roundedToFive($0.1 / mealsLeft)) g \($0.0)" }
+            .map { "\(roundedToFive(min($0.1 / mealsLeft, $0.2 * mealShare))) g \($0.0)" }
         guard !lacking.isEmpty else { return Next(label: "On target for today") }
         let kind = Meal.Kind.forHour(hour)
         let label = hour >= 21 ? "Before bed" : kind == .snack ? "Next meal" : kind.rawValue

@@ -48,7 +48,7 @@ enum CoachAction {
         "Generate Weekly Plan": "Plan my training week",
         "Create Meal Plan": "Make a meal plan",
         "Analyze My Progress": "How is my week going?",
-        "How ready am I?": "How ready am I today?",
+        "Plan my day": "What should I do today?",
         "Nutrition Advice": "Nutrition advice",
         "Form Tips": "Form tips",
     ]
@@ -59,7 +59,7 @@ enum CoachAction {
         "Generate Weekly Plan": "Can you generate a weekly fitness plan for me based on my recent activity and fitness level? Include a short readable overview with headings for each workout day, and also include the machine-readable plan payload. \(workoutPlanMarker)",
         "Create Meal Plan": "Create a meal plan for today based on my recent activity and nutrition patterns: one line per meal for Breakfast, Lunch, Dinner and a Snack. Respond in plain language, not JSON.",
         "Analyze My Progress": "How is my week going? Give me the one thing that is working and the one thing to change, briefly. Respond in plain language, not JSON.",
-        "How ready am I?": "Based on my recent workouts and nutrition, how ready am I for a harder training day today? Keep it short: my score, the main reason, and what to do today. Respond in plain language, not JSON.",
+        "Plan my day": "From my logs and today's check-in, what should I train and eat today? Keep it short and use my numbers. Respond in plain language, not JSON.",
         "Nutrition Advice": "Give me the most useful nutrition change for me right now, based on my recent habits, briefly. Respond in plain language, not JSON.",
         "Form Tips": "Give me a few quick form tips for safer, more effective workouts. Respond in plain language, not JSON.",
         "Make the week easier": "Generate my weekly fitness plan again, but easier: lower intensity and fewer hard sessions than the last one. \(workoutPlanMarker)",

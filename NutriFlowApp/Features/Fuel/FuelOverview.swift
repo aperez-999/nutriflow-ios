@@ -11,8 +11,7 @@ struct FuelOverviewView: View {
     @AppStorage(FuelNutrient.storageKey) private var picked = FuelNutrient.standardValue
 
     var body: some View {
-        let summary = store.summary(goals: user.goals)
-        let targets = FuelTargets.on(day, today: summary.day, goals: user.goals, level: summary.readiness.level)
+        let targets = FuelTargets(goals: user.goals)
         let fuel = FuelDay(meals: store.meals, day: day)
 
         ScrollView {
@@ -27,7 +26,7 @@ struct FuelOverviewView: View {
             .screenPadding()
         }
         .themedBackground()
-        .navigationTitle(day == summary.day ? "Today" : day.startDate().formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+        .navigationTitle(day == store.today ? "Today" : day.startDate().formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
         .navigationBarTitleDisplayMode(.inline)
         .haptic(.selection, trigger: picked)
     }

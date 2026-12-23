@@ -109,14 +109,9 @@ struct DaySummaryTests {
         #expect(streak == 2)
     }
 
-    @Test func aLowScorePlansRecovery() {
+    @Test func anEmptyHistoryReadsLow() {
         let summary = DaySummary(meals: [], workouts: [], checkIns: [], goals: goals, now: now, calendar: newYork)
         #expect(summary.readiness.level == .low)
-        #expect(summary.plan.workoutIntensity == "Low")
-        #expect(summary.plan.fuel.headline == "Eat before you train")
-        #expect(summary.plan.fuel.detail.hasPrefix("Something with protein and carbs"))
-        #expect(summary.plan.recover.headline == "Easy day, early night")
-        #expect(summary.plan.recover.detail.hasPrefix("Move a little"))
     }
 }
 

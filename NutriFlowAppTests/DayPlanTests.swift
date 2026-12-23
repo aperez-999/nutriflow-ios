@@ -3,7 +3,6 @@ import Testing
 @testable import NutriFlowApp
 
 struct DayPlanTests {
-    private let goals = User.Goals(dailyCalories: 2400, dailyProtein: 160, weeklyWorkouts: 4)
 
     private func checkIn(sore: [BodyArea], minutes: Int?, energy: Int = 3) -> CheckIn {
         var checkIn = CheckIn.starting(on: DayKey(Date(timeIntervalSince1970: 1_800_000_000)))
@@ -15,36 +14,36 @@ struct DayPlanTests {
     }
 
     @Test func soreLegsMeansUpperBody() {
-        let plan = DayPlan.make(checkIn: checkIn(sore: [.legs], minutes: 45), level: .moderate, goals: goals)
+        let plan = DayPlan.make(checkIn: checkIn(sore: [.legs], minutes: 45), level: .moderate)
         #expect(plan.session == "45 min upper body")
         #expect(plan.detail == "Moderate. Legs rests.")
     }
 
     @Test func soreUpperBodyMeansLowerBody() {
-        let plan = DayPlan.make(checkIn: checkIn(sore: [.chest, .arms], minutes: 60), level: .high, goals: goals)
+        let plan = DayPlan.make(checkIn: checkIn(sore: [.chest, .arms], minutes: 60), level: .high)
         #expect(plan.session == "60 min lower body")
         #expect(plan.detail == "Hard. Chest and arms rest.")
     }
 
     @Test func soreAllOverOrARecoveryDayIsEasy() {
-        #expect(DayPlan.make(checkIn: checkIn(sore: [.legs, .back, .chest], minutes: 30), level: .high, goals: goals).session
+        #expect(DayPlan.make(checkIn: checkIn(sore: [.legs, .back, .chest], minutes: 30), level: .high).session
                 == "30 min easy walk or mobility")
-        let low = DayPlan.make(checkIn: checkIn(sore: [], minutes: 45), level: .low, goals: goals)
+        let low = DayPlan.make(checkIn: checkIn(sore: [], minutes: 45), level: .low)
         #expect(low.session == "45 min easy walk or mobility")
         #expect(low.detail == "Easy.")
     }
 
     @Test func noTimeIsARestDay() {
-        let plan = DayPlan.make(checkIn: checkIn(sore: [.back], minutes: 0), level: .high, goals: goals)
+        let plan = DayPlan.make(checkIn: checkIn(sore: [.back], minutes: 0), level: .high)
         #expect(plan.session == "Rest day")
         #expect(plan.detail == "Back rests.")
     }
 
     @Test func nothingSoreTurnsFromTheLastWorkout() {
         let fresh = checkIn(sore: [], minutes: 45)
-        #expect(DayPlan.make(checkIn: fresh, level: .moderate, goals: goals, lastWorkout: "Leg day").session == "45 min upper body")
-        #expect(DayPlan.make(checkIn: fresh, level: .moderate, goals: goals, lastWorkout: "Push").session == "45 min lower body")
-        #expect(DayPlan.make(checkIn: fresh, level: .moderate, goals: goals).session == "45 min full body")
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate, lastWorkout: "Leg day").session == "45 min upper body")
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate, lastWorkout: "Push").session == "45 min lower body")
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate).session == "45 min full body")
     }
 
     @Test func soreAreasSetTheSorenessTheScoreReads() {
@@ -70,7 +69,7 @@ struct DayPlanTests {
     }
 
     @Test func followUpsLeaveOutWhatWasAsked() {
-        let chips = CoachAction.chips(from: ["How ready am I?", "Is whey fine?", "What about dinner?"], asked: [CoachAction.label(for: "How ready am I?")])
+        let chips = CoachAction.chips(from: ["Plan my day", "Is whey fine?", "What about dinner?"], asked: [CoachAction.label(for: "Plan my day")])
         #expect(chips == ["Is whey fine?", "What about dinner?"])
     }
 }

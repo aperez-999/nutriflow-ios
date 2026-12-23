@@ -67,8 +67,7 @@ struct MonthCalendarSheet: View {
                 if selected != today || DayKey(month) != DayKey(Self.firstOfMonth(today.startDate())) {
                     Button("Today") { pick(today) }
                         .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                         .padding(.trailing, 8)
                         .transition(.opacity)
                         .accessibilityIdentifier("calendarToday")

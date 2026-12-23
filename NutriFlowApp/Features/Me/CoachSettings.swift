@@ -16,7 +16,7 @@ struct AboutSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "About you", detail: "Your coach reads this before every answer.") {
+        SheetScaffold(title: "About you") {
             VStack(alignment: .leading, spacing: 22) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
 
@@ -94,7 +94,7 @@ struct CoachMemoryView: View {
     var body: some View {
         List {
             Section {
-                Text("What your coach remembers from chats. Swipe one away to make it forget.")
+                Text("Swipe one away to delete it.")
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
                     .listRowBackground(Color.clear)
@@ -212,7 +212,7 @@ struct CoachStyleSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Coaching style", detail: "Leave any of it and your coach decides.") {
+        SheetScaffold(title: "Coaching style", detail: "All optional.") {
             VStack(alignment: .leading, spacing: 22) {
                 if let errorMessage { ErrorNote(message: errorMessage) }
 

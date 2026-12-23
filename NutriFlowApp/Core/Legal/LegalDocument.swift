@@ -37,7 +37,7 @@ struct LegalDocument: Identifiable, Hashable {
                 "A profile photo, if you add one.",
             ]),
             Section(title: "How it's used",
-                    text: "Only to run NutriFlow for you. Your verdict, targets, charts and coach answers come from your own logs. There are no ads, no analytics and no tracking, and your data is never sold or shared for marketing."),
+                    text: "Only to run NutriFlow for you. Your targets, charts and coach answers come from your own logs. There are no ads, no analytics and no tracking, and your data is never sold or shared for marketing."),
             Section(title: "Apple Health",
                     text: "If you turn it on, NutriFlow reads sleep, heart rate variability, resting heart rate, active energy, weight and workouts, only the ones you allow. They fill in your check-in and add workouts from your watch. What you import is saved with your logs like anything you enter. Health data is never used for ads or shared with anyone for marketing. You can change access at any time in the Health app."),
             Section(title: "Camera and photos", points: [

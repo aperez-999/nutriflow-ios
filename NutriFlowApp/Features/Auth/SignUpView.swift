@@ -51,8 +51,7 @@ struct SignUpView: View {
                             .foregroundStyle(.ink)
                         Button("Log in instead") { onLogIn(email) }
                             .nfFont(.label)
-                            .foregroundStyle(.ink)
-                            .underline()
+                            .foregroundStyle(.tint)
                     }
                     .panel(padding: 16)
                     .transition(.nfArrive)
@@ -108,8 +107,7 @@ struct SignUpView: View {
             HStack(spacing: 4) {
                 Text("Already have an account?")
                 Button("Log in") { onLogIn(email) }
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
             }
         }
         .onAppear { focus = .name }

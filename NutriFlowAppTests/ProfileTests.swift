@@ -86,7 +86,7 @@ struct TargetSuggestionTests {
 }
 
 struct WeekRecapTests {
-    @Test func eachDayHasItsVerdictFuelAndTraining() {
+    @Test func eachDayHasItsFuelAndTraining() {
         let now = date("2026-10-27T18:00:00.000Z")
         let recap = WeekRecap(meals: [meal("2026-10-27T16:00:00.000Z", calories: 900), meal("2026-10-25T16:00:00.000Z", calories: 1500)],
                               workouts: [workout("2026-10-26T15:00:00.000Z")],
@@ -97,7 +97,7 @@ struct WeekRecapTests {
         #expect(recap.days[4].calories == 1500)
         #expect(recap.days.map(\.trained) == [false, false, false, false, false, true, false])
         #expect(recap.workouts == 1)
-        #expect(recap.count(.high) + recap.count(.moderate) + recap.count(.low) == 7)
+        #expect(recap.logged == 3)
         #expect(recap.streak == 3)
     }
 }

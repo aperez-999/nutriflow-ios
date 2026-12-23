@@ -422,8 +422,7 @@ struct WorkoutFields: View {
                         draft.usingOwn = true
                     }
                     .nfFont(.caption)
-                    .foregroundStyle(.ink)
-                    .underline()
+                    .foregroundStyle(.tint)
                     .frame(minHeight: 32)
                     .accessibilityIdentifier("useOwnCalories")
                 }

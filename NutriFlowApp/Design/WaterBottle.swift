@@ -64,8 +64,7 @@ struct WaterBottle: View {
                 if let onRemove, cups > 0 {
                     Button("Remove one", action: onRemove)
                         .nfFont(.caption)
-                        .foregroundStyle(.ink)
-                        .underline()
+                        .foregroundStyle(.tint)
                         .frame(minHeight: 32)
                         .accessibilityIdentifier("waterRemove")
                 }

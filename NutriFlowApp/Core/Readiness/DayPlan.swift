@@ -64,27 +64,24 @@ extension CheckIn {
     }
 }
 
-/// What the check-in makes of today: one session (or rest) that fits the time there is, leaves
-/// sore areas alone and matches readiness, and the food change that goes with it.
+/// What the check-in makes of today: one session (or rest) that fits the time there is and
+/// leaves sore areas alone.
 struct DayPlan: Equatable {
     /// "40 min upper body", or "Rest day".
     let session: String
     /// "Moderate. Legs rest."
     let detail: String
-    /// What changes on the plate today, when something does.
-    let fuel: String?
 
     /// One sentence for Today's header.
     var sentence: String { "\(session). \(detail)" }
 
-    static func make(checkIn: CheckIn, level: Readiness.Level, goals: User.Goals, lastWorkout: String? = nil) -> DayPlan {
+    static func make(checkIn: CheckIn, level: Readiness.Level, lastWorkout: String? = nil) -> DayPlan {
         let sore = Set(checkIn.soreAreas ?? [])
         let minutes = checkIn.minutesAvailable ?? 45
-        let fuel = FuelTargets.note(goals: goals, level: level, checkIn: checkIn)
         let resting = sore.isEmpty ? nil : "\(list(sore)) \(sore.count == 1 ? "rests" : "rest")."
 
         if minutes == 0 {
-            return DayPlan(session: "Rest day", detail: resting ?? "A walk or some stretching still counts.", fuel: fuel)
+            return DayPlan(session: "Rest day", detail: resting ?? "A walk or some stretching.")
         }
         let focus = Self.focus(sore: sore, level: level, lastWorkout: lastWorkout)
         let length = minutes >= 60 ? "60 min" : "\(minutes) min"
@@ -94,7 +91,7 @@ struct DayPlan: Equatable {
         case .moderate: "Moderate"
         case .low: "Easy"
         }
-        return DayPlan(session: "\(length) \(focus)", detail: [intensity + ".", resting].compactMap { $0 }.joined(separator: " "), fuel: fuel)
+        return DayPlan(session: "\(length) \(focus)", detail: [intensity + ".", resting].compactMap { $0 }.joined(separator: " "))
     }
 
     /// What to train: whatever isn't sore, turning from what was trained last when nothing is.

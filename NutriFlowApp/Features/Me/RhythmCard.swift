@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Your rhythm: the streak, the best one, this month, and the last five weeks as dots. One
-/// missed day doesn't end a streak; a week card to share sits underneath.
+/// missed day doesn't end a streak; a week card to share sits underneath. Nothing logged yet,
+/// one line instead.
 struct RhythmCard: View {
     let rhythm: Rhythm
     let today: DayKey
@@ -10,6 +11,18 @@ struct RhythmCard: View {
     @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
 
     var body: some View {
+        if rhythm.activeDays.isEmpty {
+            // A new account: no zeros and no empty grid, just where it starts.
+            Text("Nothing logged yet.")
+                .nfFont(.body)
+                .foregroundStyle(.inkMuted)
+                .panel()
+        } else {
+            filled
+        }
+    }
+
+    private var filled: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -82,8 +95,8 @@ struct RhythmCard: View {
     }
 }
 
-/// The week as an image to share: each day's verdict color, how full that day's fuel bar
-/// got, and a mark on the days you trained.
+/// The week as an image to share: how full each day's fuel bar got, and a mark on the days
+/// you trained.
 struct WeekCard: View {
     let recap: WeekRecap
     let name: String
@@ -108,10 +121,10 @@ struct WeekCard: View {
                         Circle()
                             .fill(day.trained ? Flow.train.solid : Color.clear)
                             .frame(width: 8, height: 8)
-                        // The bar is the day's fuel against its target; its color, the verdict.
+                        // The bar is the day's fuel against its target.
                         let share = day.target > 0 ? min(day.calories / Double(day.target), 1.2) : 0
                         RoundedRectangle(cornerRadius: 4)
-                            .fill(day.level.flow.solid)
+                            .fill(day.calories > 0 ? Flow.fuel.solid : Color.border)
                             .frame(height: max(8, 120 * share))
                             .frame(height: 144, alignment: .bottom)
                         Text(day.day.startDate().formatted(.dateTime.weekday(.narrow)))
@@ -123,10 +136,10 @@ struct WeekCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(recap.count(.high)) push, \(recap.count(.moderate)) steady, \(recap.count(.low)) recovery")
+                Text("\(recap.workouts) \(recap.workouts == 1 ? "workout" : "workouts"), \(recap.logged) of 7 days logged")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
-                Text("\(recap.workouts) \(recap.workouts == 1 ? "workout" : "workouts"), \(recap.streak) day streak")
+                Text("\(recap.streak)-day streak")
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
             }

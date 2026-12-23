@@ -15,35 +15,6 @@ struct FuelTargetsTests {
         #expect(targets == FuelTargets(calories: 2200, protein: 160, carbs: 250, fats: 70))
     }
 
-    @Test func pushDaysAddCarbsAndRecoveryDaysTakeSomeAway() {
-        let base = FuelTargets(calories: 2200, protein: 160, carbs: 250, fats: 70)
-
-        let push = base.adjusted(for: .high)
-        #expect(push.carbs == 300)
-        #expect(push.calories == 2400)
-        #expect(push.protein == 160 && push.fats == 70)
-
-        let recovery = base.adjusted(for: .low)
-        #expect(recovery.carbs == 213)
-        #expect(recovery.calories == 2052)
-
-        #expect(base.adjusted(for: .moderate) == base)
-    }
-
-    @Test func turningOffFollowKeepsTargetsFixed() {
-        var goals = User.Goals(dailyCalories: 2200, dailyProtein: 160, weeklyWorkouts: 4, dailyCarbs: 250, dailyFats: 70)
-        goals.fuelFollowsVerdict = false
-        #expect(FuelTargets.today(goals: goals, level: .high).carbs == 250)
-        #expect(FuelTargets.note(goals: goals, level: .high) == nil)
-    }
-
-    @Test func theNoteSaysWhatChanged() {
-        let goals = User.Goals(dailyCalories: 2200, dailyProtein: 160, weeklyWorkouts: 4, dailyCarbs: 250, dailyFats: 70)
-        #expect(FuelTargets.note(goals: goals, level: .high) == "Push day, 50 g more carbs.")
-        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day, 37 g fewer carbs.")
-        #expect(FuelTargets.note(goals: goals, level: .moderate) == nil)
-    }
-
     @Test func presetsSplitTheCalories() {
         let balanced = MacroSplit.balanced.targets(calories: 2000)
         #expect(balanced == FuelTargets(calories: 2000, protein: 150, carbs: 200, fats: 67))
@@ -97,44 +68,31 @@ struct FuelAdviceTests {
     let targets = FuelTargets(calories: 2200, protein: 160, carbs: 250, fats: 70)
 
     @Test func anEmptyDaySplitsTheTargetsOverTheMealsLeft() {
-        #expect(FuelAdvice.next(eaten: .zero, targets: targets, level: .moderate, hour: 8)
+        #expect(FuelAdvice.next(eaten: .zero, targets: targets, hour: 8)
                 == "Breakfast, 55 g protein, 85 g carbs, 25 g fat")
     }
 
     @Test func theMostLackingComesFirst() {
         let eaten = Nutrition(calories: 900, protein: 40, carbs: 100, fats: 30)
-        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .moderate, hour: 13)
+        #expect(FuelAdvice.next(eaten: eaten, targets: targets, hour: 13)
                 == "Lunch, 60 g protein, 75 g carbs, 20 g fat")
     }
 
     @Test func whatIsNearlyDoneIsLeftOut() {
         let eaten = Nutrition(calories: 1500, protein: 150, carbs: 120, fats: 50)
-        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 18) == "Dinner, 130 g carbs, 20 g fat")
-        #expect(FuelAdvice.next(eaten: eaten, targets: targets, level: .high, hour: 22) == "Before bed, 130 g carbs, 20 g fat")
+        #expect(FuelAdvice.next(eaten: eaten, targets: targets, hour: 18) == "Dinner, 100 g carbs, 20 g fat")
+        #expect(FuelAdvice.next(eaten: eaten, targets: targets, hour: 22) == "Before bed, 100 g carbs, 20 g fat")
+    }
+
+    @Test func oneMealNeverCarriesTheWholeDay() {
+        #expect(FuelAdvice.next(eaten: .zero, targets: targets, hour: 19) == "Dinner, 65 g protein, 100 g carbs, 30 g fat")
     }
 
     @Test func overAndOnTarget() {
-        #expect(FuelAdvice.next(eaten: Nutrition(calories: 2500, protein: 170, carbs: 300, fats: 80), targets: targets, level: .moderate, hour: 20)
+        #expect(FuelAdvice.next(eaten: Nutrition(calories: 2500, protein: 170, carbs: 300, fats: 80), targets: targets, hour: 20)
                 == "Over by 300 kcal, keep it light")
-        #expect(FuelAdvice.next(eaten: Nutrition(calories: 2150, protein: 158, carbs: 245, fats: 69), targets: targets, level: .moderate, hour: 20)
+        #expect(FuelAdvice.next(eaten: Nutrition(calories: 2150, protein: 158, carbs: 245, fats: 69), targets: targets, hour: 20)
                 == "On target for today")
-    }
-}
-
-struct VerdictPercentTests {
-    @Test func usesTheAccountsOwnPercentages() {
-        let goals = User.Goals(dailyCalories: 2200, dailyProtein: 160, weeklyWorkouts: 4, dailyCarbs: 250, dailyFats: 70,
-                               pushCarbBoost: 30, recoveryCarbCut: 10)
-        #expect(FuelTargets.today(goals: goals, level: .high).carbs == 325)
-        #expect(FuelTargets.today(goals: goals, level: .low).carbs == 225)
-        #expect(FuelTargets.note(goals: goals, level: .low) == "Recovery day, 25 g fewer carbs.")
-    }
-
-    @Test func olderAccountsGetTheDefaults() throws {
-        let json = #"{"dailyCalories":2000,"dailyProtein":150,"weeklyWorkouts":5}"#
-        let goals = try JSONDecoder().decode(User.Goals.self, from: Data(json.utf8))
-        #expect(goals.pushCarbBoost == 20)
-        #expect(goals.recoveryCarbCut == 15)
     }
 }
 

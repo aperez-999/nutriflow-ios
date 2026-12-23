@@ -70,22 +70,22 @@ struct CoachView: View {
         let hour = Calendar.current.component(.hour, from: .now)
         let proteinLeft = Int((Double(user.goals.dailyProtein) - summary.protein).rounded())
         var list: [Starter] = []
-        if let plan = today.dayPlan(goals: user.goals) {
+        if let plan = today.dayPlan(summary) {
             list.append(Starter(action: "Walk me through today: \(plan.session.lowercased()). What exactly should I do?",
-                                flow: .train, title: "Walk me through today’s \(plan.session.lowercased())"))
+                                title: "Walk me through today’s \(plan.session.lowercased())"))
         } else {
-            list.append(Starter(action: "How ready am I?", flow: .recover, title: "How ready am I today?"))
+            list.append(Starter(action: "Plan my day", title: "What should I do today?"))
         }
         if hour >= 11 && proteinLeft >= 30 {
             list.append(Starter(action: "I still need \(proteinLeft) g of protein today. What could I eat?",
-                                flow: .fuel, title: "Ideas for my last \(proteinLeft) g of protein"))
+                                title: "Ideas for my last \(proteinLeft) g of protein"))
         } else {
-            list.append(Starter(action: "Create Meal Plan", flow: .fuel, title: "Make a meal plan"))
+            list.append(Starter(action: "Create Meal Plan", title: "Make a meal plan"))
         }
-        list.append(Starter(action: "Generate Weekly Plan", flow: .train, title: "Plan my training week"))
+        list.append(Starter(action: "Generate Weekly Plan", title: "Plan my training week"))
         let daysLogged = Set(today.meals.map { DayKey($0.date) }).count
         if daysLogged >= 3 {
-            list.append(Starter(action: "Analyze My Progress", flow: nil, title: "How is my week going?"))
+            list.append(Starter(action: "Analyze My Progress", title: "How is my week going?"))
         }
         return list
     }
@@ -211,8 +211,6 @@ struct CoachView: View {
         draft = ""
         // The keyboard goes, so the reply has the screen.
         composerFocused = false
-        // The verdict on Today, once Today has loaded, so the coach talks about the same day.
-        let readiness = today.phase == .loaded ? today.summary(goals: user.goals).readiness : nil
         // What Patterns shows, worked out from the same logs.
         let targets = FuelTargets(goals: user.goals)
         let days = DayFacts.days(meals: today.meals, workouts: today.workouts, checkIns: today.checkIns, today: today.today)
@@ -220,8 +218,7 @@ struct CoachView: View {
         let experiment = Experiment(stored: UserDefaults.standard.string(forKey: Experiment.storageKey) ?? "")
             .map { $0.progress(days: days, targets: targets, today: today.today) }
         Task {
-            await store.send(text, verdict: readiness.map { .init(level: $0.level, score: $0.score) },
-                             patterns: patterns, experiment: experiment)
+            await store.send(text, patterns: patterns, experiment: experiment)
         }
     }
 }
@@ -400,14 +397,13 @@ private struct FollowUps: View {
 /// One way to start a chat: what is sent, and what the row says.
 private struct Starter: Identifiable {
     let action: String
-    let flow: Flow?
     let title: String
     var id: String { action }
 
     static let usual = [
-        Starter(action: "How ready am I?", flow: .recover, title: "How ready am I today?"),
-        Starter(action: "Create Meal Plan", flow: .fuel, title: "Make a meal plan"),
-        Starter(action: "Generate Weekly Plan", flow: .train, title: "Plan my training week"),
+        Starter(action: "Plan my day", title: "What should I do today?"),
+        Starter(action: "Create Meal Plan", title: "Make a meal plan"),
+        Starter(action: "Generate Weekly Plan", title: "Plan my training week"),
     ]
 }
 
@@ -417,22 +413,14 @@ private struct Starters: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.section) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Ask your coach")
-                    .nfFont(.title)
-                    .foregroundStyle(.ink)
-                Text("It reads what you log, and asks when it needs more")
-                    .nfFont(.body)
-                    .foregroundStyle(.inkMuted)
-            }
+            Text("Ask your coach")
+                .nfFont(.title)
+                .foregroundStyle(.ink)
             SettingsSection(title: "Start with") {
                 ForEach(Array(starters.enumerated()), id: \.element.id) { index, starter in
                     if index > 0 { RowDivider() }
                     Button { onPick(starter.action) } label: {
                         HStack(spacing: 14) {
-                            Circle()
-                                .fill(starter.flow?.solid ?? Color.ink)
-                                .frame(width: 8, height: 8)
                             Text(starter.title)
                                 .nfFont(.headline)
                                 .foregroundStyle(.ink)

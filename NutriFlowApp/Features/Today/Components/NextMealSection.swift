@@ -5,8 +5,6 @@ import SwiftUI
 /// a session, it first asks once when you usually train.
 struct NextMealSection: View {
     let options: [NextMeal]
-    /// Nothing logged before today yet: say how this fills in.
-    let isNew: Bool
     let asksTrainingTime: Bool
     @Binding var trainingTime: SessionTime?
     /// In the evening: whether tomorrow is a hard day, so tonight leans on carbs.
@@ -34,13 +32,6 @@ struct NextMealSection: View {
                     SettingsToggle(title: "Training hard tomorrow", detail: "Tonight leans on carbs", isOn: hardTomorrow)
                         .accessibilityIdentifier("hardTomorrow")
                 }
-            } else if isNew {
-                Text("Log a few meals and this fills in with what you eat")
-                    .nfFont(.body)
-                    .foregroundStyle(.inkMuted)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("upNextEmpty")
             }
         }
         .onChange(of: options.first?.plate) { index = 0 }

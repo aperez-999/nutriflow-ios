@@ -13,7 +13,6 @@ struct FoodFit: Equatable {
     /// At most three short sentences.
     let notes: [String]
 
-    /// `targets` are today's (see `FuelTargets.today`), so a push day leaves room for more.
     init(adding food: Nutrition, to summary: DaySummary, targets: FuelTargets) {
         caloriesBefore = summary.calories
         caloriesAfter = summary.calories + food.calories

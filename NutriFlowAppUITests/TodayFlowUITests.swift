@@ -16,8 +16,10 @@ final class TodayFlowUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
 
-        // Nothing logged: the logs alone say recovery, and checking in is the next step.
-        XCTAssertTrue(app.staticTexts["Recovery day"].waitForExistence(timeout: 10))
+        // Nothing logged: no score and no verdict, and checking in is the next step.
+        XCTAssertTrue(app.buttons["fullCheckIn"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.text(containing: "Recovery day").exists)
+        XCTAssertFalse(app.text(containing: "Readiness").exists)
         XCTAssertEqual(app.buttons["todayWorkout"].value as? String, "Not yet")
 
         // Check in: sore legs and 30 minutes make today's plan, shown before saving.
@@ -31,20 +33,14 @@ final class TodayFlowUITests: XCTestCase {
         app.buttons["saveCheckIn"].tap()
         // The toast first, while it shows.
         XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "30 min upper body.").waitForExistence(timeout: 10), "Today leads with the plan")
-        XCTAssertTrue(app.text(containing: "Your logs and today’s check-in").exists)
+        XCTAssertTrue(app.descendants(matching: .any)["todayPlan"].waitForExistence(timeout: 10), "Today leads with the plan")
+        XCTAssertTrue(app.text(containing: "30 min upper body.").exists)
         // With the check-in done, the one button moves on to food; the check-in is under +.
         XCTAssertFalse(app.buttons["fullCheckIn"].exists)
 
-        // Why the score is what it is, part by part.
-        app.buttons["readinessCard"].tap()
-        XCTAssertTrue(app.text(containing: "From your logs:").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.text(containing: "Slept 7 h, energy OK, sore legs").exists)
-        app.buttons["Close"].tap()
-
-        // The plan reads as one line per flow; a tap opens the rest.
+        // One line per flow; a tap opens the facts behind it.
         app.scrollTo(app.buttons["plan-Recover"]).tap()
-        XCTAssertTrue(app.text(containing: "sore legs").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "Slept 7 h, energy OK, sore legs").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Edit check-in"].exists)
         app.swipeDown()
 
