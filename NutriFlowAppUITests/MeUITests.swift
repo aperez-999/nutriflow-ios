@@ -25,13 +25,11 @@ final class MeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["shareWeek"].waitForExistence(timeout: 10), "The week card is ready to share")
 
         // The body sheet suggests targets from its defaults (170 cm, 70 kg, born 1995, 5 sessions a week).
-        app.scrollTo(app.buttons["personalSetting"]).tap()
-        app.buttons["Your body"].tap()
+        app.scrollTo(app.buttons["Your body"]).tap()
         XCTAssertTrue(app.text(containing: "Suggested targets").waitForExistence(timeout: 5))
         XCTAssertTrue(app.text(containing: "2,350 kcal and 100 g protein").exists)
         app.scrollTo(app.buttons["useSuggestedTargets"]).tap()
         XCTAssertTrue(app.buttons["useSuggestedTargets"].waitForNonExistence(timeout: 10))
-        app.navigationBars.buttons.firstMatch.tap()
         app.scrollToTop()
         XCTAssertTrue(app.text(containing: "2,350 kcal, 100 g protein").waitForExistence(timeout: 10), "Fuel targets took them")
 

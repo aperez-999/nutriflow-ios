@@ -2,21 +2,19 @@ import SwiftUI
 
 /// "Up next" on Today: plates for the next meal not logged yet, from foods you've eaten before,
 /// a swipe apart. Each is a name, its calories and protein, and a few words when there's a
-/// reason. One tap logs the one showing. On a day with a session, it first asks once when you
-/// usually train.
+/// reason. A tap opens the one showing, to check and log. On a day with a session, it first
+/// asks once when you usually train.
 struct NextMealSection: View {
     let options: [NextMeal]
     let asksTrainingTime: Bool
     @Binding var trainingTime: SessionTime?
-    /// In the evening: whether tomorrow is a hard day, so tonight leans on carbs.
-    var hardTomorrow: Binding<Bool>?
     /// Opens the coach on why this one fits.
     let onAsk: (NextMeal) -> Void
-    let onLog: (NextMeal) async -> Void
+    /// Opens the plate, to check the amounts and log it.
+    let onOpen: (NextMeal) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: Int?
-    @State private var isLogging = false
 
     private var current: NextMeal? {
         options.isEmpty ? nil : options[min(page ?? 0, options.count - 1)]
@@ -38,11 +36,6 @@ struct NextMealSection: View {
                     .transition(.nfArrive)
                 RowDivider()
                 actions(current)
-                if let hardTomorrow {
-                    RowDivider()
-                    SettingsToggle(title: "Training hard tomorrow", detail: "Tonight leans on carbs", isOn: hardTomorrow)
-                        .accessibilityIdentifier("hardTomorrow")
-                }
             }
         }
         .animation(.nfBase, value: options.first?.kind)
@@ -73,7 +66,8 @@ struct NextMealSection: View {
     private func plate(_ option: NextMeal) -> some View {
         let calories = Int(option.plate.nutrition.calories.rounded()).formatted()
         let protein = Int(option.plate.nutrition.protein.rounded())
-        return VStack(alignment: .leading, spacing: 4) {
+        return Button { onOpen(option) } label: {
+            VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text(option.kind.rawValue)
                     .nfFont(.caption)
@@ -86,40 +80,46 @@ struct NextMealSection: View {
                         .lineLimit(1)
                 }
             }
-            Text(option.plate.shortName)
-                .nfFont(.headline)
-                .foregroundStyle(.ink)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            name(option.plate)
             Text("\(calories) kcal, \(protein) g protein")
                 .nfFont(.caption)
                 .foregroundStyle(.ink)
                 .monospacedDigit()
+            }
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
         }
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(PressableStyle())
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Opens the plate to check and log")
         .accessibilityLabel("\(option.kind.rawValue): \(option.plate.name), \(calories) kcal, \(protein) g protein"
                             + (option.note.map { ". \($0)" } ?? ""))
         .accessibilityIdentifier("upNext")
     }
 
-    /// Log the plate showing, ask why, and where you are among the plates.
+    /// The plate's name on one line: the whole name when it fits, else a shorter one, down to
+    /// "3 foods". Never cut off; the plate shows every food.
+    private func name(_ plate: NextMeal.Plate) -> some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach([plate.name] + plate.shorterNames, id: \.self) { candidate in
+                Text(candidate).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            }
+            // One food with a long name: two lines, a little smaller if needed.
+            Text(plate.name).lineLimit(2).minimumScaleFactor(0.8)
+        }
+        .nfFont(.headline)
+        .foregroundStyle(.ink)
+    }
+
+    /// Open the plate showing, ask why, and where you are among the plates.
     private func actions(_ option: NextMeal) -> some View {
         HStack(spacing: 20) {
-            Button {
-                Task {
-                    isLogging = true
-                    await onLog(option)
-                    isLogging = false
-                }
-            } label: {
-                if isLogging { ProgressView() } else { Text("Log it") }
-            }
-            .nfFont(.label)
-            .foregroundStyle(Flow.fuel.text)
-            .disabled(isLogging)
-            .accessibilityIdentifier("logUpNext")
+            Button("Log it") { onOpen(option) }
+                .nfFont(.label)
+                .foregroundStyle(Flow.fuel.text)
+                .accessibilityIdentifier("logUpNext")
             Button("Why this?") { onAsk(option) }
                 .nfFont(.label)
                 .foregroundStyle(.ink)

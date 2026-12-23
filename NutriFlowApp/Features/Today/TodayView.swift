@@ -15,13 +15,14 @@ struct TodayView: View {
 
     /// When sessions usually are, for what to eat before and after; asked once on Today.
     @AppStorage(SessionTime.storageKey) private var trainingTime = ""
-    @AppStorage(NextMeal.hardTomorrowKey) private var hardTomorrowDay = ""
     @State private var sheet: Sheet?
     @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday.rawValue
     @AppStorage(WeekReview.hiddenKey) private var hiddenWeek = ""
     @State private var editingWorkout: Workout?
     @State private var foodEntry: FoodEntry?
+    /// An Up next plate, open to check and log.
+    @State private var plate: NextMeal?
     @State private var errorMessage: String?
     @AppStorage(TodayCalories.storageKey) private var caloriesShown = TodayCalories.eaten
     /// How you feel was just tapped: the check-in card stays to ask the time.
@@ -79,6 +80,11 @@ struct TodayView: View {
                 sheetView(sheet, summary: summary)
             }
             .foodLogging($foodEntry, user: user) { Toaster.shared.show("Food logged") }
+            .sheet(item: $plate) { option in
+                PlateSheet(option: option, day: store.today) { _ = try await store.log($0) } onDone: {
+                    Toaster.shared.show("\(option.kind.rawValue) logged")
+                }
+            }
         }
     }
 
@@ -271,26 +277,13 @@ struct TodayView: View {
     /// What to eat next, from what you've eaten before. Hidden once nothing is left to suggest.
     @ViewBuilder private func upNext(_ summary: DaySummary) -> some View {
         let time = SessionTime(rawValue: trainingTime)
-        let tomorrow = store.today.adding(days: 1).rawValue
-        let hardTomorrow = hardTomorrowDay == tomorrow
-        let evening = Calendar.current.component(.hour, from: .now) >= 15
-        let options = store.nextMeals(goals: user.goals, trainingTime: time, hardTomorrow: hardTomorrow)
+        let options = store.nextMeals(goals: user.goals, trainingTime: time)
         let asks = time == nil && (summary.checkIn?.minutesAvailable ?? 0) > 0
         if !options.isEmpty || asks {
             NextMealSection(options: options, asksTrainingTime: asks,
                             trainingTime: Binding(get: { time }, set: { trainingTime = $0?.rawValue ?? "" }),
-                            hardTomorrow: evening && store.hasHistory
-                                ? Binding(get: { hardTomorrow }, set: { hardTomorrowDay = $0 ? tomorrow : "" }) : nil,
-                            onAsk: { onAsk(NextMeal.whyQuestion($0)) }) { option in
-                do {
-                    for food in option.plate.foods {
-                        _ = try await store.log(NewMeal(again: food, as: option.kind, on: store.today))
-                    }
-                    Toaster.shared.show("\(option.kind.rawValue) logged")
-                } catch {
-                    errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
-                }
-            }
+                            onAsk: { onAsk(NextMeal.whyQuestion($0)) },
+                            onOpen: { plate = $0 })
             .transition(.opacity)
         }
     }

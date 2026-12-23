@@ -23,18 +23,7 @@ struct SaidFood: Identifiable, Equatable {
     }
 
     func newMeal(as kind: Meal.Kind, on day: DayKey) -> NewMeal {
-        if let yours {
-            var meal = NewMeal(again: yours, as: kind, on: day)
-            guard scale != 1 else { return meal }
-            let n = nutrition
-            (meal.calories, meal.protein, meal.carbs, meal.fats) = (n.calories, n.protein, n.carbs, n.fats)
-            meal.fiber = yours.fiber.map { $0 * scale }
-            meal.sugar = yours.sugar.map { $0 * scale }
-            meal.sodium = yours.sodium.map { $0 * scale }
-            meal.grams = yours.grams.map { ($0 * scale * 10).rounded() / 10 }
-            meal.portion = yours.portion.map { var p = $0; p.quantity = (p.quantity * scale * 100).rounded() / 100; return p }
-            return meal
-        }
+        if let yours { return NewMeal(again: yours, scale: scale, as: kind, on: day) }
         let n = nutrition
         return NewMeal(date: day.storedDate(), mealType: kind, foodName: estimate.name, calories: n.calories.rounded(),
                        protein: n.protein, carbs: n.carbs, fats: n.fats,

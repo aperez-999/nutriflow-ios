@@ -68,7 +68,7 @@ struct NextMealTests {
                                        left: Nutrition(calories: 1600, protein: 130, carbs: 0, fats: 0), training: .none)
         #expect(options.first?.plate == plate)
         #expect(options.first?.note == "Your usual")
-        #expect(plate.shortName == "White rice, Chicken breast and 1 more")
+        #expect(plate.shorterNames == ["White rice, Chicken breast and 1 more", "White rice and 2 more", "3 foods"])
         #expect(NextMeal.usualPlate(for: .dinner, meals: meals, before: today) == nil, "No dinners logged")
     }
 
@@ -109,5 +109,14 @@ struct NextMealTests {
         #expect(NextMeal.training(workedOutToday: false, plansSession: true, time: .morning, hour: 12) == .none, "Already past")
         #expect(NextMeal.training(workedOutToday: false, plansSession: false, time: .evening, hour: 12) == .none, "Rest day")
         #expect(NextMeal.training(workedOutToday: false, plansSession: true, time: .varies, hour: 12) == .none)
+    }
+}
+
+struct PlateAmountTests {
+    @Test func quartersReadAsFractions() {
+        #expect(PlateSheet.quarters(1.25) == "1¼")
+        #expect(PlateSheet.quarters(0.75) == "¾")
+        #expect(PlateSheet.quarters(2) == "2")
+        #expect(PlateSheet.quarters(0.5) == "½")
     }
 }

@@ -24,6 +24,7 @@ final class MealsUITests: XCTestCase {
 
         // Rename Snack, and add a fifth meal.
         app.tabBars.buttons["Profile"].tap()
+        app.buttons["settings"].tap()
         app.scrollTo(app.buttons["mealsSetting"]).tap()
         app.buttons["addMeal"].tap()
         app.type("Pre-bed", into: app.textFields["mealName-4"])

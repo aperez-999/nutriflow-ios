@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Settings, behind the gear in Me: the account, how the app looks and behaves on this phone,
-/// reminders, Apple Health, privacy and security, your data, and the legal pages. Me keeps what is about you.
+/// Settings, behind the gear on Profile: the account, how the app looks and works, reminders,
+/// Apple Health, privacy and security, your data, and the legal pages. Profile keeps what is about you.
 struct SettingsView: View {
     enum Sheet: String, Identifiable {
-        case profile, password, deleteAccount, twoStep
+        case profile, password, deleteAccount, twoStep, meals
         var id: String { rawValue }
     }
 
@@ -21,8 +21,6 @@ struct SettingsView: View {
     @AppStorage(AppLock.enabledKey) private var lockOn = false
     @AppStorage(TextSize.storageKey) private var textSize = TextSize.standard
     @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
-    @AppStorage(SessionTime.storageKey) private var trainingTime = ""
-    @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @AppStorage(Haptics.storageKey) private var hapticsOn = true
     @AppStorage(CardStyle.storageKey) private var cardStyle = CardStyle.soft
     @AppStorage(StartTab.storageKey) private var startTab = StartTab.today
@@ -32,7 +30,6 @@ struct SettingsView: View {
 
     @State private var sheet: Sheet?
     @State private var showingNotifications = false
-    @State private var showingPersonal = false
     // Read here too, so the row's detail changes when a reminder is switched.
     @AppStorage(Reminder.checkIn.enabledKey) private var checkInOn = false
     @AppStorage(Reminder.streak.enabledKey) private var streakOn = false
@@ -74,11 +71,6 @@ struct SettingsView: View {
                     RowDivider()
                     SettingsRow(title: user.hasPassword ? "Password" : "Add a password", systemImage: "key",
                                 detail: nil) { sheet = .password }
-                }
-
-                SettingsSection(title: "Personal") {
-                    SettingsRow(title: "You and your coach", systemImage: "person.crop.circle",
-                                detail: nil) { showingPersonal = true }
                 }
 
                 SettingsSection(title: "Appearance") {
@@ -172,9 +164,10 @@ struct SettingsView: View {
                 DeleteAccountSheet(hasPassword: user.hasPassword) { try await session.deleteAccount(password: $0) }
             case .twoStep:
                 TwoStepSheet(user: user)
+            case .meals:
+                MealsSheet(meals: user.meals) { try await session.updateMeals($0); await today.load(); Toaster.shared.show("Meals saved") }
             }
         }
-        .navigationDestination(isPresented: $showingPersonal) { PersonalView() }
         .navigationDestination(isPresented: $showingNotifications) { NotificationsView() }
         .sheet(item: $export) { file in
             ShareSheet(items: [file.url])
@@ -235,16 +228,8 @@ struct SettingsView: View {
             ChoiceBar(label: "Weeks start on", options: WeekStart.allCases, selection: $weekStart)
                 .padding(.vertical, 16)
             RowDivider()
-            // For what Today suggests eating before and after a session.
-            ChoiceBar(label: "Usually train", options: SessionTime.allCases.map(Optional.some),
-                      selection: Binding(get: { SessionTime(rawValue: trainingTime) }, set: { trainingTime = $0?.rawValue ?? "" }),
-                      title: { $0?.rawValue ?? "" })
-                .padding(.vertical, 16)
-                .accessibilityIdentifier("settingsTrainingTime")
-            RowDivider()
-            ChoiceBar(label: "Water a day", options: WaterGoal.options, selection: $waterGoal, title: { "\($0) cups" })
-                .padding(.vertical, 16)
-                .accessibilityIdentifier("waterGoal")
+            SettingsRow(title: "Meals", systemImage: "list.bullet", detail: user.meals.joined(separator: ", ")) { sheet = .meals }
+                .accessibilityIdentifier("mealsSetting")
             RowDivider()
             SettingsToggle(title: "Haptics", detail: nil,
                            isOn: $hapticsOn)

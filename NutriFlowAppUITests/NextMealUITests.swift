@@ -44,7 +44,16 @@ final class NextMealUITests: XCTestCase {
         app.tabBars.buttons["Today"].tap()
         app.scrollTo(app.buttons["logUpNext"])
 
+        // "Log it" opens the plate first: nothing is logged until it's checked.
         app.buttons["logUpNext"].tap()
+        let logPlate = app.buttons["logPlate"]
+        XCTAssertTrue(logPlate.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["plateTotal"].label.contains("620 kcal"))
+        app.buttons["More Chicken rice bowl"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plateTotal"].label.contains("775 kcal"),
+                      app.descendants(matching: .any)["plateTotal"].label)
+        attach(app, "Up next, the plate before logging")
+        logPlate.tap()
         XCTAssertTrue(app.text(containing: "logged").waitForExistence(timeout: 10))
         app.tabBars.buttons["Fuel"].tap()
         XCTAssertTrue(app.staticTexts["Chicken rice bowl"].waitForExistence(timeout: 10), "Logged today")

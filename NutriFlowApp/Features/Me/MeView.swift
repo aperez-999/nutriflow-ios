@@ -1,11 +1,11 @@
 import PhotosUI
 import SwiftUI
 
-/// Profile: what is about you. Your photo, your rhythm, your goals and body, what your coach knows,
-/// and friends. Everything about the app itself is in Settings, behind the gear.
+/// Profile: what is about you. Your photo and rhythm, your body and goals, your coach, your logs,
+/// and friends. The account and how the app works on this phone are in Settings, behind the gear.
 struct MeView: View {
     enum Sheet: String, Identifiable {
-        case targets, training, meals, week
+        case body, about, targets, training, style, week
         var id: String { rawValue }
     }
 
@@ -16,11 +16,12 @@ struct MeView: View {
 
     @State private var sheet: Sheet?
     @State private var showingSettings = false
-    /// Personal: body, about, coaching style, memory.
-    @State private var showingPersonal = false
+    @State private var showingMemory = false
     @State private var showingSavedMeals = false
     @State private var showingPatterns = false
     @AppStorage(Experiment.storageKey) private var experiment = ""
+    @AppStorage(SessionTime.storageKey) private var trainingTime = ""
+    @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @State private var choosingPhoto = false
     @State private var photoItem: PhotosPickerItem?
     @State private var isSavingPhoto = false
@@ -48,6 +49,13 @@ struct MeView: View {
                     RhythmCard(rhythm: Rhythm(meals: today.meals, workouts: today.workouts, checkIns: today.checkIns, today: today.today),
                                today: today.today, weekCard: weekCard)
 
+                    SettingsSection(title: "You") {
+                        SettingsRow(title: "Your body", systemImage: "ruler", detail: Self.bodyDetail(user.body)) { sheet = .body }
+                        RowDivider()
+                        SettingsRow(title: "About you", systemImage: "person.text.rectangle",
+                                    detail: Self.aboutDetail(user.about)) { sheet = .about }
+                    }
+
                     SettingsSection(title: "Goals") {
                         let targets = FuelTargets(goals: user.goals)
                         SettingsRow(title: "Fuel targets", systemImage: "fork.knife",
@@ -56,12 +64,25 @@ struct MeView: View {
                         SettingsRow(title: "Training goal", systemImage: "figure.run",
                                     detail: "\(user.goals.weeklyWorkouts) sessions a week") { sheet = .training }
                         RowDivider()
-                        SettingsRow(title: "Meals", systemImage: "list.bullet", detail: user.meals.joined(separator: ", ")) { sheet = .meals }
-                            .accessibilityIdentifier("mealsSetting")
+                        // For what Today suggests eating before and after a session.
+                        ChoiceBar(label: "Usually train", options: SessionTime.allCases.map(Optional.some),
+                                  selection: Binding(get: { SessionTime(rawValue: trainingTime) }, set: { trainingTime = $0?.rawValue ?? "" }),
+                                  title: { $0?.rawValue ?? "" })
+                            .padding(.vertical, 16)
+                            .accessibilityIdentifier("settingsTrainingTime")
                         RowDivider()
-                        SettingsRow(title: "Saved meals", systemImage: "bookmark",
-                                    detail: user.savedMeals.isEmpty ? nil : "\(user.savedMeals.count) saved") { showingSavedMeals = true }
-                            .accessibilityIdentifier("savedMealsSetting")
+                        ChoiceBar(label: "Water a day", options: WaterGoal.options, selection: $waterGoal, title: { "\($0) cups" })
+                            .padding(.vertical, 16)
+                            .accessibilityIdentifier("waterGoal")
+                    }
+
+                    SettingsSection(title: "Your coach") {
+                        SettingsRow(title: "Coaching style", systemImage: "slider.horizontal.3",
+                                    detail: user.coachStyle.summary) { sheet = .style }
+                            .accessibilityIdentifier("coachStyleSetting")
+                        RowDivider()
+                        SettingsRow(title: "What your coach remembers", systemImage: "bookmark",
+                                    detail: nil) { showingMemory = true }
                     }
 
                     SettingsSection(title: "Your logs") {
@@ -72,12 +93,10 @@ struct MeView: View {
                         SettingsRow(title: "Last week", systemImage: "calendar",
                                     detail: weekReview.lines.first.map { "\($0.value), \(weekReview.period)" } ?? weekReview.period) { sheet = .week }
                             .accessibilityIdentifier("weekReviewSetting")
-                    }
-
-                    SettingsSection(title: "Personal") {
-                        SettingsRow(title: "You and your coach", systemImage: "person.crop.circle",
-                                    detail: nil) { showingPersonal = true }
-                            .accessibilityIdentifier("personalSetting")
+                        RowDivider()
+                        SettingsRow(title: "Saved meals", systemImage: "square.stack",
+                                    detail: user.savedMeals.isEmpty ? nil : "\(user.savedMeals.count) saved") { showingSavedMeals = true }
+                            .accessibilityIdentifier("savedMealsSetting")
                     }
 
                     SettingsSection(title: "Friends") {
@@ -90,25 +109,49 @@ struct MeView: View {
             .themedBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "gearshape") { showingSettings = true }
-                        .tint(.ink)
-                        .accessibilityIdentifier("settings")
+                    Button { showingSettings = true } label: {
+                        Image(systemName: "gearshape")
+                            // A dot while the email isn't confirmed, the one thing in Settings
+                            // that needs you.
+                            .overlay(alignment: .topTrailing) {
+                                if !user.emailVerified {
+                                    Circle().fill(Flow.fuel.solid).frame(width: 7, height: 7).offset(x: 3, y: -2)
+                                }
+                            }
+                    }
+                    .tint(.ink)
+                    .accessibilityLabel(user.emailVerified ? "Settings" : "Settings, email not confirmed")
+                    .accessibilityIdentifier("settings")
                 }
             }
             .navigationDestination(isPresented: $showingSettings) { SettingsView(user: user) }
-            .navigationDestination(isPresented: $showingPersonal) { PersonalView() }
+            .navigationDestination(isPresented: $showingMemory) { CoachMemoryView() }
             .navigationDestination(isPresented: $showingSavedMeals) { SavedMealsView() }
             .navigationDestination(isPresented: $showingPatterns) { PatternsView(user: user) }
             .sheet(item: $sheet) { sheet in
                 switch sheet {
+                case .body:
+                    BodySheet(user: user) { body in
+                        try await session.updateBody(body)
+                        Toaster.shared.show("Body saved")
+                    } onUseTargets: { body, suggestion in
+                        try await session.updateBody(body)
+                        var goals = user.goals
+                        goals.dailyCalories = suggestion.calories
+                        goals.dailyProtein = suggestion.protein
+                        try await today.updateGoals(goals)
+                        Toaster.shared.show("Targets updated")
+                    }
+                case .about:
+                    AboutSheet(about: user.about) { try await session.updateAbout($0); Toaster.shared.show("Saved") }
+                case .style:
+                    CoachStyleSheet(style: user.coachStyle) { try await session.updateCoachStyle($0); Toaster.shared.show("Saved") }
                 case .targets:
                     TargetsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Targets saved") }
                 case .training:
                     GoalsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Goal saved") }
                 case .week:
                     WeekReviewSheet(review: weekReview, shareImage: weekCard)
-                case .meals:
-                    MealsSheet(meals: user.meals) { try await session.updateMeals($0); await today.load(); Toaster.shared.show("Meals saved") }
                 }
             }
             .photosPicker(isPresented: $choosingPhoto, selection: $photoItem, matching: .images)
@@ -163,6 +206,22 @@ struct MeView: View {
     }
 
     // MARK: Details
+
+    /// "178 cm, 76 kg" (or feet and pounds); nothing until both are in.
+    static func bodyDetail(_ body: User.Body) -> String? {
+        guard let height = body.heightCm, let weight = body.weightKg else { return nil }
+        if UnitSystem.current == .us {
+            let inches = Int((height / 2.54).rounded())
+            return "\(inches / 12) ft \(inches % 12) in, \(Int((weight * 2.20462).rounded())) lb"
+        }
+        return "\(Int(height.rounded())) cm, \(Int(weight.rounded())) kg"
+    }
+
+    /// "Build muscle, vegetarian", or nothing when empty.
+    static func aboutDetail(_ about: User.About) -> String? {
+        let summary = ([about.goal] + about.diet.map { $0.lowercased() }).compactMap { $0 }.joined(separator: ", ")
+        return summary.isEmpty ? (about.isEmpty ? nil : "Saved") : summary
+    }
 
     /// "Build muscle · Since Mar 2026": what they train for and how long they've been here.
     private var headerDetail: String {

@@ -62,4 +62,17 @@ extension NewMeal {
                   protein: meal.protein, carbs: meal.carbs, fats: meal.fats,
                   fiber: meal.fiber, sugar: meal.sugar, sodium: meal.sodium, grams: meal.grams, unit: meal.unit, portion: meal.portion)
     }
+
+    /// The same food again, at `scale` times the amount logged last time.
+    init(again meal: Meal, scale: Double, as kind: Meal.Kind, on day: DayKey) {
+        self.init(again: meal, as: kind, on: day)
+        guard scale != 1 else { return }
+        let n = meal.nutrition.scaled(by: scale)
+        (calories, protein, carbs, fats) = (n.calories, n.protein, n.carbs, n.fats)
+        fiber = meal.fiber.map { $0 * scale }
+        sugar = meal.sugar.map { $0 * scale }
+        sodium = meal.sodium.map { $0 * scale }
+        grams = meal.grams.map { ($0 * scale * 10).rounded() / 10 }
+        portion = meal.portion.map { var p = $0; p.quantity = (p.quantity * scale * 100).rounded() / 100; return p }
+    }
 }

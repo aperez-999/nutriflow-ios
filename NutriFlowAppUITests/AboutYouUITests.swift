@@ -16,8 +16,7 @@ final class AboutYouUITests: XCTestCase {
         app.signUp(name: name, email: email)
 
         app.tabBars.buttons["Profile"].tap()
-        app.scrollTo(app.buttons["personalSetting"]).tap()
-        app.buttons["About you"].tap()
+        app.scrollTo(app.buttons["About you"]).tap()
         app.buttons["Build muscle"].tap()
         app.buttons["Vegetarian"].tap()
         app.type("Left knee", into: app.textFields["aboutInjuries"])
@@ -30,8 +29,7 @@ final class AboutYouUITests: XCTestCase {
         app.terminate()
         app.launch()
         app.tabBars.buttons["Profile"].tap()
-        app.scrollTo(app.buttons["personalSetting"]).tap()
-        app.buttons["About you"].tap()
+        app.scrollTo(app.buttons["About you"]).tap()
         XCTAssertTrue(app.buttons["Build muscle"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Build muscle"].isSelected)
         XCTAssertEqual(app.textFields["aboutInjuries"].value as? String, "Left knee")
@@ -39,15 +37,15 @@ final class AboutYouUITests: XCTestCase {
         XCTAssertTrue(app.buttons["saveAbout"].waitForNonExistence(timeout: 5))
 
         // How the coach coaches: picked here, read back after saving.
-        app.buttons["coachStyleSetting"].tap()
+        app.scrollTo(app.buttons["coachStyleSetting"]).tap()
         app.buttons["Straight to the point"].tap()
         app.buttons["Short answers"].tap()
         app.scrollTo(app.buttons["Upper / Lower"]).tap()
         app.buttons["saveCoachStyle"].tap()
         XCTAssertTrue(app.text(containing: "Straight to the point, short answers, Upper / Lower").waitForExistence(timeout: 10))
-        attach(app, "Personal")
+        attach(app, "Profile, you and your coach")
 
-        app.buttons["What your coach remembers"].tap()
+        app.scrollTo(app.buttons["What your coach remembers"]).tap()
         XCTAssertTrue(app.text(containing: "Nothing yet.").waitForExistence(timeout: 10))
     }
 }

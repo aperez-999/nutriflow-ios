@@ -27,7 +27,7 @@ enum SessionTime: String, CaseIterable, Identifiable {
 /// one meal on one day), or one of your foods, for the next meal not logged yet. It fits the
 /// calories and protein left for the meals still to come, leans on what you have most, and
 /// around a session, light before and protein after. Plain arithmetic on the phone, no model.
-struct NextMeal: Equatable {
+struct NextMeal: Equatable, Identifiable {
     /// Foods eaten together, at the amounts they were logged.
     struct Plate: Equatable {
         let foods: [Meal]
@@ -44,11 +44,15 @@ struct NextMeal: Equatable {
             return names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
         }
 
-        /// The name, kept to two foods: "Oats, Banana and 2 more".
-        var shortName: String {
+        /// Shorter names for when the full one doesn't fit on a line, longest first:
+        /// "Oats, Banana and 2 more", "Oats and 3 more", "4 foods". Never cut off midword.
+        var shorterNames: [String] {
             let names = foods.map(\.foodName)
-            guard names.count > 2 else { return name }
-            return "\(names[0]), \(names[1]) and \(names.count - 2) more"
+            guard names.count > 1 else { return [] }
+            var shorter = names.count > 2 ? ["\(names[0]), \(names[1]) and \(names.count - 2) more"] : []
+            shorter.append("\(names[0]) and \(names.count - 1) more")
+            shorter.append("\(names.count) foods")
+            return shorter
         }
     }
 
@@ -59,18 +63,15 @@ struct NextMeal: Equatable {
         case before(SessionTime)
         /// A workout is already logged today.
         case after
-        /// A hard session tomorrow, said the evening before: carbs to fill up on.
-        case hardTomorrow
     }
-
-    /// Where "Training hard tomorrow" is kept: the day it's for.
-    static let hardTomorrowKey = "hardTomorrow"
 
     let kind: Meal.Kind
     let plate: Plate
     /// A few words on why this one, when there's a reason worth saying: "Your usual",
     /// "After training".
     let note: String?
+
+    var id: String { "\(kind.rawValue)|\(plate.name)" }
 
     /// What the coach is asked when "Why this?" is tapped.
     static func whyQuestion(_ meal: NextMeal) -> String {
@@ -81,18 +82,13 @@ struct NextMeal: Equatable {
 
     /// After a workout logged today; before one when the check-in plans a session and it
     /// usually starts within the next six hours; otherwise neither.
-    /// From 3 pm, a hard session tomorrow when nothing about today comes first.
-    static func training(workedOutToday: Bool, plansSession: Bool, time: SessionTime?, hour: Int,
-                         hardTomorrow: Bool = false) -> Training {
+    static func training(workedOutToday: Bool, plansSession: Bool, time: SessionTime?, hour: Int) -> Training {
         if workedOutToday { return .after }
         if plansSession, let time, let hours = time.hours, hour < hours.upperBound, hour >= hours.lowerBound - 6 {
             return .before(time)
         }
-        return hardTomorrow && hour >= 15 ? .hardTomorrow : .none
+        return .none
     }
-
-    /// The share of a plate's calories from carbs.
-    private static func carbShare(_ n: Nutrition) -> Double { n.calories > 0 ? n.carbs * 4 / n.calories : 0 }
 
     /// The first meal not logged yet, in the day's order, and the main meals after it. Breakfast
     /// is over at 11, and the day at 10 at night; a later meal missed stays next until it's in.
@@ -171,10 +167,6 @@ struct NextMeal: Equatable {
                 if n.fats * 9 / n.calories > 0.35 { score += 0.3 }
                 if n.calories > share * 1.1 { score += 0.2 }
             }
-            if training == .hardTomorrow {
-                // The evening before a hard day: carbs, so there's fuel in the morning.
-                score += max(0, 0.45 - carbShare(n)) * 1.5
-            }
             if plate.kind != next { score += 0.35 }
             score -= 0.06 * Double(min(plate.times, 5))
             return (plate, score)
@@ -229,7 +221,6 @@ struct NextMeal: Equatable {
         switch training {
         case .after: return "After training"
         case .before: return n.fats * 9 / n.calories <= 0.35 ? "Light before training" : nil
-        case .hardTomorrow: return carbShare(n) >= 0.4 ? "Carbs for tomorrow" : nil
         case .none: return nil
         }
     }
