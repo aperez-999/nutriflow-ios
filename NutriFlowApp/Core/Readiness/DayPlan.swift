@@ -72,8 +72,8 @@ struct DayPlan: Equatable {
     /// "Moderate. Legs rest."
     let detail: String
 
-    /// One sentence for Today's header.
-    var sentence: String { "\(session). \(detail)" }
+    var isRest: Bool { session == Self.rest }
+    private static let rest = "Rest day"
 
     static func make(checkIn: CheckIn, level: Readiness.Level, lastWorkout: String? = nil) -> DayPlan {
         let sore = Set(checkIn.soreAreas ?? [])
@@ -81,7 +81,7 @@ struct DayPlan: Equatable {
         let resting = sore.isEmpty ? nil : "\(list(sore)) \(sore.count == 1 ? "rests" : "rest")."
 
         if minutes == 0 {
-            return DayPlan(session: "Rest day", detail: resting ?? "A walk or some stretching.")
+            return DayPlan(session: rest, detail: resting ?? "A walk or some stretching.")
         }
         let focus = Self.focus(sore: sore, level: level, lastWorkout: lastWorkout)
         let length = minutes >= 60 ? "60 min" : "\(minutes) min"

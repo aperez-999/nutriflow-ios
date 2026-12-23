@@ -262,3 +262,14 @@ struct SearchDecodingTests {
         #expect(results.message == nil)
     }
 }
+
+struct GreetingTests {
+    @Test func saysTheTimeOfDayAndTheFirstName() {
+        #expect(Greeting.text(hour: 7, name: "alex perez") == "Good morning, Alex")
+        #expect(Greeting.text(hour: 12, name: "Sam") == "Good afternoon, Sam")
+        #expect(Greeting.text(hour: 17, name: "Sam") == "Good evening, Sam")
+        #expect(Greeting.text(hour: 2, name: "Sam") == "Good evening, Sam", "Late at night is still evening")
+        #expect(Greeting.text(hour: 9, name: "") == "Good morning")
+        #expect(Greeting.text(hour: 9, name: "sam@example.com") == "Good morning", "Not an email address")
+    }
+}

@@ -44,7 +44,7 @@ struct NextMealTests {
         let first = try #require(options.first)
         #expect(first.kind == .lunch)
         #expect(first.plate.name == "Chicken rice bowl", "Had most, and half of what's left for lunch and dinner")
-        #expect(first.reason == "Your usual lunch, leaves about 960 kcal for dinner")
+        #expect(first.note == "Your usual")
     }
 
     @Test func theUsualPlateFollowsWhatYouEatAndTakesTurns() throws {
@@ -67,7 +67,8 @@ struct NextMealTests {
         let options = NextMeal.options(meals: meals, today: today, hour: 12,
                                        left: Nutrition(calories: 1600, protein: 130, carbs: 0, fats: 0), training: .none)
         #expect(options.first?.plate == plate)
-        #expect(options.first?.reason == "Your usual lunch, leaves about 960 kcal for dinner")
+        #expect(options.first?.note == "Your usual")
+        #expect(plate.shortName == "White rice, Chicken breast and 1 more")
         #expect(NextMeal.usualPlate(for: .dinner, meals: meals, before: today) == nil, "No dinners logged")
     }
 
@@ -95,10 +96,10 @@ struct NextMealTests {
         let left = Nutrition(calories: 1600, protein: 130, carbs: 0, fats: 0)
         let before = try #require(NextMeal.options(meals: history, today: today, hour: 12, left: left, training: .before(.evening)).first)
         #expect(before.plate.nutrition.fats * 9 / before.plate.nutrition.calories <= 0.35)
-        #expect(before.reason == "Light on fat before your evening session")
+        #expect(before.note == "Light before training")
 
         let after = try #require(NextMeal.options(meals: history, today: today, hour: 12, left: left, training: .after).first)
-        #expect(after.reason == "After training, 48 g of the 130 g protein left")
+        #expect(after.note == "After training")
     }
 
     @Test func trainingFollowsTheLogsAndTheUsualTime() {

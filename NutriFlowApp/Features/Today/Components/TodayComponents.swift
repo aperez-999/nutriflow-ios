@@ -179,3 +179,17 @@ struct StreakBadge: View {
         .accessibilityIdentifier("streak")
     }
 }
+
+/// Today's hello: "Good morning, Alex". Morning until noon, afternoon until five, then evening.
+enum Greeting {
+    static func text(hour: Int, name: String) -> String {
+        let part = switch hour {
+        case 5..<12: "morning"
+        case 12..<17: "afternoon"
+        default: "evening"
+        }
+        let first = name.split(separator: " ").first.map(String.init) ?? ""
+        guard !first.isEmpty, first.count <= 20, !first.contains("@") else { return "Good \(part)" }
+        return "Good \(part), \(first.prefix(1).uppercased() + first.dropFirst())"
+    }
+}

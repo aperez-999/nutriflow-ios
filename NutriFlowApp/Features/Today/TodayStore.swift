@@ -262,6 +262,14 @@ final class TodayStore {
         try await save(checkIn)
     }
 
+    /// The time there is to train, added to today's check-in once how you feel is in. It makes
+    /// today's plan.
+    func setTimeToTrain(_ time: TrainingTime) async throws {
+        guard var checkIn = checkIns.first(where: { $0.dayKey == today }) else { return }
+        checkIn.minutesAvailable = time.rawValue
+        try await save(checkIn)
+    }
+
     /// Water drunk before today's check-in, kept on this phone (a check-in needs sleep and
     /// energy too); it goes into the check-in when there is one.
     private(set) var waterBeforeCheckIn: WaterBeforeCheckIn? { didSet { cache?.save(waterBeforeCheckIn, "waterBeforeCheckIn") } }

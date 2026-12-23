@@ -34,7 +34,8 @@ final class TodayFlowUITests: XCTestCase {
         // The toast first, while it shows.
         XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["todayPlan"].waitForExistence(timeout: 10), "Today leads with the plan")
-        XCTAssertTrue(app.text(containing: "30 min upper body.").exists)
+        XCTAssertTrue(app.text(containing: "30 min upper body").exists)
+        XCTAssertTrue(app.descendants(matching: .any)["greeting"].exists)
         // With the check-in done, the one button moves on to food; the check-in is under +.
         XCTAssertFalse(app.buttons["fullCheckIn"].exists)
 
@@ -82,5 +83,29 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Morning run'")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "7 h").exists, "The check-in is still there")
         XCTAssertTrue(app.text(containing: "/ 6 sessions").exists)
+    }
+
+    /// Two taps: how you feel, then the time, and today's plan is on the page.
+    @MainActor func testQuickCheckInEndsWithThePlan() throws {
+        guard testBackend != nil else {
+            throw XCTSkip("Set TEST_RUNNER_NUTRIFLOW_API_URL to a test backend to run this.")
+        }
+        let (name, email) = uniqueAccount("Quick")
+        let app = XCUIApplication.fresh()
+        app.launch()
+        app.signUp(name: name, email: email)
+
+        let fine = app.buttons["quickCheckIn-OK"]
+        XCTAssertTrue(fine.waitForExistence(timeout: 10))
+        fine.tap()
+        let thirty = app.buttons["quickTime-30"]
+        XCTAssertTrue(thirty.waitForExistence(timeout: 10), "How you feel is in: now the time")
+        attach(app, "Quick check-in, the time")
+        thirty.tap()
+        let plan = app.descendants(matching: .any)["todayPlan"]
+        XCTAssertTrue(plan.waitForExistence(timeout: 10))
+        XCTAssertTrue(plan.label.contains("30 min"), plan.label)
+        XCTAssertFalse(app.buttons["quickTime-30"].exists, "The card is done")
+        attach(app, "Quick check-in, the plan")
     }
 }

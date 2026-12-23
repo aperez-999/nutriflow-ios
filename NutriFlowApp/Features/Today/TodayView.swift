@@ -24,6 +24,8 @@ struct TodayView: View {
     @State private var foodEntry: FoodEntry?
     @State private var errorMessage: String?
     @AppStorage(TodayCalories.storageKey) private var caloriesShown = TodayCalories.eaten
+    /// How you feel was just tapped: the check-in card stays to ask the time.
+    @State private var asksTime = false
 
     /// A question for the coach, asked in a new chat.
     var onAsk: (String) -> Void = { _ in }
@@ -82,10 +84,15 @@ struct TodayView: View {
 
     // MARK: Sections
 
-    /// The day and the streak, and today's plan once the check-in says how long there is.
+    /// A hello, the day and the streak, and today's plan once the check-in says how long there is.
     private func header(_ summary: DaySummary) -> some View {
         let plan = store.dayPlan(summary)
         return VStack(alignment: .leading, spacing: 6) {
+            Text(Greeting.text(hour: Calendar.current.component(.hour, from: .now), name: user.username))
+                .nfFont(.headline)
+                .foregroundStyle(.inkMuted)
+                .lineLimit(1)
+                .accessibilityIdentifier("greeting")
             HStack(alignment: .firstTextBaseline) {
                 Text(Date.now.formatted(.dateTime.weekday(.wide)))
                     .nfFont(.display)
@@ -102,30 +109,66 @@ struct TodayView: View {
                 .nfFont(.label)
                 .foregroundStyle(.inkMuted)
             if let plan {
-                Text(plan.sentence)
-                    .nfFont(.body)
-                    .foregroundStyle(.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
-                    .transition(.opacity)
-                    .accessibilityIdentifier("todayPlan")
+                planCard(plan)
+                    .padding(.top, 12)
+                    .transition(.nfArrive)
             }
         }
         .padding(.top, 8)
-        .animation(.nfBase, value: plan)
+        .animation(.nfExpand, value: plan)
+    }
+
+    /// Today's session from the check-in; a tap changes the check-in.
+    private func planCard(_ plan: DayPlan) -> some View {
+        Button { sheet = .checkIn } label: {
+            HStack(spacing: 12) {
+                FlowIcon(flow: plan.isRest ? .recover : .train)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(plan.session)
+                        .nfFont(.headline)
+                        .foregroundStyle(.ink)
+                    Text(plan.detail)
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .contentTransition(.opacity)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.inkMuted)
+            }
+            .panel(padding: 16)
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Today: \(plan.session). \(plan.detail)")
+        .accessibilityHint("Changes the check-in")
+        .accessibilityIdentifier("todayPlan")
     }
 
     /// One button for the next step, and + for every other way to log.
     private func actions(_ summary: DaySummary) -> some View {
-        // Not checked in yet: one tap on how you feel, and the button goes on to the next meal.
+        // Not checked in yet: how you feel, then the time to train, and the button goes on to
+        // the next meal.
         let asks = summary.nextStep == .checkIn
+        let timeLeft = asksTime && summary.checkIn != nil && summary.checkIn?.minutesAvailable == nil
         let step = asks ? .meal : summary.nextStep
         return VStack(spacing: Space.group) {
-            if asks {
-                QuickCheckIn { energy in
+            if asks || timeLeft {
+                QuickCheckIn(asksTime: timeLeft) { energy in
+                    asksTime = true
                     do {
                         try await store.quickCheckIn(energy)
-                        Toaster.shared.show("Checked in")
+                    } catch {
+                        asksTime = false
+                        errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
+                    }
+                } onTime: { time in
+                    do {
+                        if let time { try await store.setTimeToTrain(time) } else { Toaster.shared.show("Checked in") }
+                        asksTime = false
                     } catch {
                         errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
                     }
@@ -135,7 +178,7 @@ struct TodayView: View {
                 .transition(.opacity)
             }
             HStack(spacing: 12) {
-            Button { run(step) } label: {
+            Button { run(step, summary) } label: {
                 Label(title(step, summary), systemImage: icon(step))
                     .contentTransition(.opacity)
             }
@@ -173,7 +216,7 @@ struct TodayView: View {
             .accessibilityIdentifier("moreActions")
             }
         }
-        .animation(.nfBase, value: asks)
+        .animation(.nfBase, value: asks || timeLeft)
     }
 
     /// A saved meal straight into the diary, as the meal for this time of day.
@@ -337,10 +380,10 @@ struct TodayView: View {
             .frame(minHeight: 44, alignment: .leading)
     }
 
-    private func run(_ step: DaySummary.Step) {
+    private func run(_ step: DaySummary.Step, _ summary: DaySummary) {
         switch step {
         case .checkIn: sheet = .checkIn
-        case .meal: foodEntry = .form(nil)
+        case .meal: foodEntry = .form(nextMeal(summary))
         case .workout: sheet = .workout
         }
     }
@@ -348,9 +391,17 @@ struct TodayView: View {
     private func title(_ step: DaySummary.Step, _ summary: DaySummary) -> String {
         switch step {
         case .checkIn: "Check in"
-        case .meal: "Log \(Meal.Kind.forHour(Calendar.current.component(.hour, from: .now)).rawValue.lowercased())"
+        case .meal: "Log \(nextMeal(summary).rawValue.lowercased())"
         case .workout: "Log workout"
         }
+    }
+
+    /// The first meal not logged yet, as Up next has it: lunch once breakfast is in. Late at
+    /// night, the meal for the hour.
+    private func nextMeal(_ summary: DaySummary) -> Meal.Kind {
+        let hour = Calendar.current.component(.hour, from: .now)
+        return NextMeal.nextKind(loggedToday: Set(summary.meals.map(\.mealType)), hour: hour, kinds: Meal.Kind.allCases)?.next
+            ?? .forHour(hour)
     }
 
     private func icon(_ step: DaySummary.Step) -> String {

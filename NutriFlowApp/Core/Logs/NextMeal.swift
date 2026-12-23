@@ -43,6 +43,13 @@ struct NextMeal: Equatable {
             guard names.count > 1 else { return names.first ?? "" }
             return names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
         }
+
+        /// The name, kept to two foods: "Oats, Banana and 2 more".
+        var shortName: String {
+            let names = foods.map(\.foodName)
+            guard names.count > 2 else { return name }
+            return "\(names[0]), \(names[1]) and \(names.count - 2) more"
+        }
     }
 
     /// Where today's training sits around the next meal.
@@ -61,8 +68,9 @@ struct NextMeal: Equatable {
 
     let kind: Meal.Kind
     let plate: Plate
-    /// One plain sentence on why it fits.
-    let reason: String
+    /// A few words on why this one, when there's a reason worth saying: "Your usual",
+    /// "After training".
+    let note: String?
 
     /// What the coach is asked when "Why this?" is tapped.
     static func whyQuestion(_ meal: NextMeal) -> String {
@@ -175,13 +183,11 @@ struct NextMeal: Equatable {
         // Your usual one first, when it fits what's left.
         var usual: NextMeal?
         if let plate = usualPlate(for: next, meals: meals, before: today), plate.nutrition.calories <= left.calories + 50 {
-            let fit = reason(for: plate, next: next, after: after, left: left, training: training)
-            usual = NextMeal(kind: next, plate: plate,
-                             reason: training == .none ? "Your usual \(next.rawValue.lowercased()), \(fit.prefix(1).lowercased() + fit.dropFirst())" : fit)
+            usual = NextMeal(kind: next, plate: plate, note: note(for: plate, training: training) ?? "Your usual")
         }
         let others = scored.sorted { $0.score < $1.score }
             .filter { option in usual.map { Set($0.plate.foods.map(\.foodName)) != Set(option.plate.foods.map(\.foodName)) } ?? true }
-            .map { NextMeal(kind: next, plate: $0.plate, reason: reason(for: $0.plate, next: next, after: after, left: left, training: training)) }
+            .map { NextMeal(kind: next, plate: $0.plate, note: note(for: $0.plate, training: training)) }
         return Array(([usual].compactMap { $0 } + others).prefix(limit))
     }
 
@@ -217,28 +223,14 @@ struct NextMeal: Equatable {
         .sorted { $0.times != $1.times ? $0.times > $1.times : $0.name < $1.name }
     }
 
-    private static func reason(for plate: Plate, next: Meal.Kind, after: [Meal.Kind], left: Nutrition, training: Training) -> String {
+    /// Training first, when the plate suits it; nothing when there's nothing to say.
+    private static func note(for plate: Plate, training: Training) -> String? {
         let n = plate.nutrition
         switch training {
-        case .after:
-            let protein = Int(n.protein.rounded())
-            let wanted = Int(left.protein.rounded())
-            if wanted > 0 { return "After training, \(protein) g of the \(wanted) g protein left" }
-        case .before(let time):
-            if n.fats * 9 / n.calories <= 0.35 {
-                return "Light on fat before your \(time.rawValue.lowercased()) session"
-            }
-        case .hardTomorrow:
-            if carbShare(n) >= 0.4 {
-                return "Carbs tonight for tomorrow’s hard session"
-            }
-        case .none:
-            break
+        case .after: return "After training"
+        case .before: return n.fats * 9 / n.calories <= 0.35 ? "Light before training" : nil
+        case .hardTomorrow: return carbShare(n) >= 0.4 ? "Carbs for tomorrow" : nil
+        case .none: return nil
         }
-        let remaining = Int((left.calories - n.calories).rounded())
-        if let following = after.first {
-            return "Leaves about \(max(0, remaining).formatted()) kcal for \(following.rawValue.lowercased())"
-        }
-        return remaining >= 100 ? "Leaves about \(remaining.formatted()) kcal for the rest of today" : "Brings today close to your target"
     }
 }

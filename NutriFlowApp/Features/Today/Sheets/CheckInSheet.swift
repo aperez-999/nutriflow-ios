@@ -250,9 +250,13 @@ struct CheckInSheet: View {
         }
         isSaving = true
         errorMessage = nil
+        // The time bar shows 45 min until another is picked: save what it shows, so today's
+        // plan is the one previewed here.
+        var checkIn = draft
+        checkIn.minutesAvailable = checkIn.minutesAvailable ?? TrainingTime.medium.rawValue
         Task {
             do {
-                try await onSave(draft)
+                try await onSave(checkIn)
                 try await saveWeight()
                 dismiss()
             } catch {
