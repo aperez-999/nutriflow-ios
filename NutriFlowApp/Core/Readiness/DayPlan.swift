@@ -26,6 +26,15 @@ enum EnergyChoice: String, CaseIterable, Identifiable {
     /// As said in a sentence: "energy low", "energy OK".
     var spoken: String { self == .ok ? "OK" : rawValue.lowercased() }
 
+    /// How the check-in asks it: Tired, Fine, Great.
+    var feeling: String {
+        switch self {
+        case .low: "Tired"
+        case .ok: "Fine"
+        case .high: "Great"
+        }
+    }
+
     init(rating: Int) {
         self = rating <= 2 ? .low : rating >= 4 ? .high : .ok
     }
@@ -64,48 +73,106 @@ extension CheckIn {
     }
 }
 
-/// What the check-in makes of today: one session (or rest) that fits the time there is and
-/// leaves sore areas alone.
+/// What a day can be set to in place of the plan's pick: a kind of session, or rest.
+enum PlanChoice: Equatable, Hashable {
+    case day(SplitDay)
+    case rest
+
+    /// As kept on this phone: "rest", or the split day's name.
+    var rawValue: String {
+        switch self {
+        case .day(let day): day.rawValue
+        case .rest: "rest"
+        }
+    }
+
+    init?(rawValue: String) {
+        if rawValue == "rest" { self = .rest; return }
+        guard let day = SplitDay(rawValue: rawValue) else { return nil }
+        self = .day(day)
+    }
+}
+
+/// What the check-in makes of today: one session (or rest) that fits the time there is, comes
+/// next in the split you follow and leaves sore areas alone. A choice made on Today wins.
 struct DayPlan: Equatable {
-    /// "40 min upper body", or "Rest day".
+    /// "Pull, 45 min", or "Rest day".
     let session: String
     /// "Moderate. Legs rest."
     let detail: String
+    /// The kind of session; nil on a rest or mobility day.
+    let focus: SplitDay?
+    /// The time there is, 0 on a rest day.
+    let minutes: Int
 
-    var isRest: Bool { session == Self.rest }
-    private static let rest = "Rest day"
+    var isRest: Bool { minutes == 0 }
 
-    static func make(checkIn: CheckIn, level: Readiness.Level, lastWorkout: String? = nil) -> DayPlan {
+    /// In a sentence: "a 45 min pull session", "a rest day".
+    var spoken: String {
+        guard !isRest else { return "a rest day" }
+        return "a \(minutes >= 60 ? "60 min" : "\(minutes) min") \(focus?.planTitle.lowercased() ?? "mobility") session"
+    }
+
+    /// - Parameters:
+    ///   - history: workouts before today, newest first or not.
+    ///   - program: the split you follow; nil reads it from the last two weeks.
+    static func make(checkIn: CheckIn, level: Readiness.Level, history: [Workout] = [],
+                     program: SplitProgram? = nil, choice: PlanChoice? = nil, now: Date = .now) -> DayPlan {
         let sore = Set(checkIn.soreAreas ?? [])
         let minutes = checkIn.minutesAvailable ?? 45
         let resting = sore.isEmpty ? nil : "\(list(sore)) \(sore.count == 1 ? "rests" : "rest")."
 
-        if minutes == 0 {
-            return DayPlan(session: rest, detail: resting ?? "A walk or some stretching.")
+        if minutes == 0 || choice == .rest {
+            return DayPlan(session: "Rest day", detail: resting ?? "A walk or some stretching.", focus: nil, minutes: 0)
         }
-        let focus = Self.focus(sore: sore, level: level, lastWorkout: lastWorkout)
         let length = minutes >= 60 ? "60 min" : "\(minutes) min"
-        let intensity: String = switch level {
-        case _ where focus == "easy walk or mobility": "Easy"
-        case .high: "Hard"
-        case .moderate: "Moderate"
-        case .low: "Easy"
+        let intensity = switch level {
+        case .high: "Hard."
+        case .moderate: "Moderate."
+        case .low: "Easy, lighter than last time."
         }
-        return DayPlan(session: "\(length) \(focus)", detail: [intensity + ".", resting].compactMap { $0 }.joined(separator: " "))
+
+        // Picked on Today: that session, said plainly when it works something sore.
+        if case .day(let day) = choice {
+            let worked = sore.intersection(day.areas)
+            let note = worked.isEmpty ? resting : "\(list(worked)) \(worked.count == 1 ? "is" : "are") sore, so go lighter."
+            return DayPlan(session: "\(day.planTitle), \(length)", detail: [intensity, note].compactMap { $0 }.joined(separator: " "),
+                           focus: day, minutes: minutes)
+        }
+
+        guard let day = next(sore: sore, history: history, program: program, now: now) else {
+            return DayPlan(session: "Mobility, \(min(minutes, 30)) min",
+                           detail: ["Easy. A walk or stretching.", resting].compactMap { $0 }.joined(separator: " "),
+                           focus: nil, minutes: min(minutes, 30))
+        }
+        return DayPlan(session: "\(day.planTitle), \(length)", detail: [intensity, resting].compactMap { $0 }.joined(separator: " "),
+                       focus: day, minutes: minutes)
     }
 
-    /// What to train: whatever isn't sore, turning from what was trained last when nothing is.
-    private static func focus(sore: Set<BodyArea>, level: Readiness.Level, lastWorkout: String?) -> String {
+    /// The session that comes next. In a split: the day after the last one trained, passing
+    /// over any that work something sore. Without one: whatever wasn't trained last and isn't
+    /// sore. Nil when too much is sore for anything but mobility.
+    static func next(sore: Set<BodyArea>, history: [Workout], program: SplitProgram?, now: Date = .now) -> SplitDay? {
         let upperSore = sore.intersection(BodyArea.upper).count
-        if level == .low || sore.count >= 4 || (sore.contains(.legs) && upperSore >= 2) {
-            return "easy walk or mobility"
+        if sore.count >= 4 || (sore.contains(.legs) && upperSore >= 2) { return nil }
+        let past = history.filter { $0.date < Calendar.current.startOfDay(for: now) }.sorted { $0.date > $1.date }
+        let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -14, to: now) ?? now
+        let program = program ?? SplitProgram(days: past.filter { $0.date >= twoWeeksAgo }.compactMap(SplitDay.init))
+
+        if let program {
+            let days = program.days
+            let last = past.lazy.compactMap(SplitDay.init).first(where: days.contains)
+            let start = last.flatMap { days.firstIndex(of: $0) }.map { ($0 + 1) % days.count } ?? 0
+            let order = days[start...] + days[..<start]
+            return order.first { $0.areas.isDisjoint(with: sore) }
         }
-        if sore.contains(.legs) { return "upper body" }
-        if upperSore > 0 { return "lower body" }
-        let last = (lastWorkout ?? "").lowercased()
-        if ["leg", "squat", "lower", "deadlift", "run", "lunge"].contains(where: last.contains) { return "upper body" }
-        if ["upper", "push", "pull", "chest", "back", "arm", "shoulder", "bench"].contains(where: last.contains) { return "lower body" }
-        return "full body"
+        if sore.contains(.legs) { return .upper }
+        if upperSore > 0 { return .lower }
+        switch past.lazy.compactMap(SplitDay.init).first {
+        case .legs?, .lower?: return .upper
+        case .push?, .pull?, .upper?, .chest?, .back?, .shoulders?, .arms?, .chestBack?, .shouldersArms?: return .lower
+        default: return .fullBody
+        }
     }
 
     /// "Legs", "Legs and back", "Legs, back and arms", in the order the check-in lists them.

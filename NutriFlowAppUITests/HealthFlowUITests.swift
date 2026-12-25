@@ -30,7 +30,9 @@ final class HealthFlowUITests: XCTestCase {
             // Health's own sheet ends with Allow, below the list of types.
             app.scrollTo(app.buttons["UIA.Health.Allow.Button"]).tap()
         }
-        XCTAssertTrue(app.text(containing: "Read-only").waitForExistence(timeout: 10))
+        // What came through is shown under the switch, so it's plain that access works.
+        let reading = app.descendants(matching: .any)["healthReading"]
+        XCTAssertTrue(app.text(containing: "Last night: 7 h 30 min asleep.").waitForExistence(timeout: 10), reading.label)
 
         // The run the "watch" recorded is on Today without being typed in.
         app.tabBars.buttons["Today"].tap()

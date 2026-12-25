@@ -4,7 +4,7 @@ import SwiftUI
 /// three flows in a line each, and what's been logged. Details open in place.
 struct TodayView: View {
     enum Sheet: String, Identifiable {
-        case checkIn, workout, week
+        case checkIn, workout, week, plan
         var id: String { rawValue }
     }
 
@@ -29,18 +29,33 @@ struct TodayView: View {
     @AppStorage(TodayCalories.storageKey) private var caloriesShown = TodayCalories.eaten
     /// How you feel was just tapped: the check-in card stays to ask the time.
     @State private var asksTime = false
+    /// A live session started from today's plan, open once the plan's sheet has gone.
+    @State private var live: LiveSession?
+    @State private var next: Sheet?
+    @State private var nextLive: LiveSession?
+
+    struct LiveSession: Identifiable {
+        let id = UUID()
+        let draft: SessionDraft
+    }
 
     /// A question for the coach, asked in a new chat.
     var onAsk: (String) -> Void = { _ in }
 
+    /// The tour of Today waits to be shown, once, after the welcome.
+    @AppStorage private var tourPending: Bool
+    @State private var tourStop: Tour.Stop?
+
     init(user: User, onAsk: @escaping (String) -> Void = { _ in }) {
         self.user = user
         self.onAsk = onAsk
+        _tourPending = AppStorage(wrappedValue: false, Tour.key(user.id))
     }
 
     var body: some View {
         let summary = store.summary(goals: user.goals)
         NavigationStack {
+            ScrollViewReader { scroller in
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.section) {
                     if case .failed(let message) = store.phase {
@@ -54,6 +69,7 @@ struct TodayView: View {
                         lastWeek
                         upNext(summary)
                         flows(summary)
+                            .tourStop(.day)
                         log(summary)
                     }
                 }
@@ -65,6 +81,27 @@ struct TodayView: View {
             }
             .themedBackground()
             .refreshable { await store.load() }
+            .overlayPreferenceValue(TourAnchors.self) { anchors in
+                if tourStop != nil {
+                    TourOverlay(anchors: anchors, stop: $tourStop) {
+                        withAnimation(.nfBase) { tourStop = nil }
+                        tourPending = false
+                    }
+                }
+            }
+            .onChange(of: tourStop) { _, stop in
+                guard let stop else { return }
+                withAnimation(.nfExpand) { scroller.scrollTo(stop, anchor: .center) }
+            }
+            .task(id: tourPending && store.phase != .loading) {
+                guard tourPending, store.phase != .loading, tourStop == nil else { return }
+                // Once the welcome has slid away.
+                try? await Task.sleep(for: .milliseconds(700))
+                guard !Task.isCancelled else { return }
+                withAnimation(.nfBase) { tourStop = Tour.Stop.allCases.first }
+            }
+            }
+            .toolbar(tourStop == nil ? .visible : .hidden, for: .tabBar)
             .toolbar(.hidden, for: .navigationBar)
             // No bar on Today, so the page scrolls under a strip of the canvas, not the clock:
             // an inset of no height at the top of the safe area, its background grown up to
@@ -78,8 +115,15 @@ struct TodayView: View {
             .sheet(item: $editingWorkout) { workout in
                 EditWorkoutSheet(workout: workout, kg: store.latestKg ?? user.body.weightKg) { try await store.update(workout, with: $0); Toaster.shared.show("Workout updated") }
             }
-            .sheet(item: $sheet) { sheet in
+            .sheet(item: $sheet, onDismiss: {
+                // The plan's sheet hands on to the check-in, a live session or the notebook.
+                if let nextLive { live = nextLive; self.nextLive = nil }
+                if let next { sheet = next; self.next = nil }
+            }) { sheet in
                 sheetView(sheet, summary: summary)
+            }
+            .sheet(item: $live) { live in
+                WorkoutSessionSheet(draft: live.draft)
             }
             .foodLogging($foodEntry, user: user) { Toaster.shared.show("Food logged") }
             .sheet(item: $plate) { option in
@@ -127,9 +171,9 @@ struct TodayView: View {
         .animation(.nfExpand, value: plan)
     }
 
-    /// Today's session from the check-in; a tap changes the check-in.
+    /// Today's session from the check-in; a tap opens it, to start or change it.
     private func planCard(_ plan: DayPlan) -> some View {
-        Button { sheet = .checkIn } label: {
+        Button { sheet = .plan } label: {
             HStack(spacing: 12) {
                 FlowIcon(flow: plan.isRest ? .recover : .train)
                 VStack(alignment: .leading, spacing: 2) {
@@ -153,7 +197,7 @@ struct TodayView: View {
         .buttonStyle(PressableStyle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Today: \(plan.session). \(plan.detail)")
-        .accessibilityHint("Changes the check-in")
+        .accessibilityHint("Shows today’s session")
         .accessibilityIdentifier("todayPlan")
     }
 
@@ -184,6 +228,7 @@ struct TodayView: View {
                 } onMore: {
                     sheet = .checkIn
                 }
+                .tourStop(.checkIn)
                 .transition(.opacity)
             }
             HStack(spacing: 12) {
@@ -224,6 +269,7 @@ struct TodayView: View {
             .accessibilityLabel("More ways to log")
             .accessibilityIdentifier("moreActions")
             }
+            .tourStop(.log)
         }
         .animation(.nfBase, value: asks || timeLeft)
     }
@@ -456,23 +502,67 @@ struct TodayView: View {
                 checkIn: summary.checkIn ?? { var fresh = CheckIn.starting(on: store.today); fresh.waterCups = store.waterToday; return fresh }(),
                 isUpdate: summary.checkIn != nil,
                 health: store.health,
-                lastWorkout: store.lastWorkoutBeforeToday,
-                preview: { Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0) },
+                plan: { store.plan(for: $0, level: Readiness(meals: store.meals, workouts: store.workouts, checkIn: $0).level) },
                 onSave: {
                     try await store.save($0)
                     Toaster.shared.show("Checked in")
                 },
                 savedWeightKg: store.todaysWeight?.kg,
-                onSaveWeight: { kg, fromHealth in try await store.saveWeight(kg: kg, fromHealth: fromHealth) }
+                onSaveWeight: { try await store.saveWeight(kg: $0, fromHealth: true) }
             )
         case .workout:
             NotebookSheet()
+        case .plan:
+            if let plan = store.dayPlan(summary) {
+                PlanSheet(plan: plan, options: planOptions,
+                          onChoose: { choose($0, summary: summary) },
+                          onStart: { start(plan, $0) },
+                          onCheckIn: { hand(to: .checkIn) })
+            }
         case .week:
             WeekReviewSheet(review: weekReview, onAsk: { question in
                 self.sheet = nil
                 onAsk(question)
             })
         }
+    }
+
+    // MARK: Today's plan
+
+    /// The split's days first, then the usual kinds of day.
+    private var planOptions: [SplitDay] {
+        let split = user.coachStyle.split.flatMap(SplitProgram.init(rawValue:))?.days ?? []
+        var seen = Set<SplitDay>()
+        return (split + [.push, .pull, .legs, .upper, .lower, .fullBody, .cardio]).filter { seen.insert($0).inserted }
+    }
+
+    /// Sets today to a kind of session or rest; picking what the plan would pick clears the choice.
+    private func choose(_ choice: PlanChoice, summary: DaySummary) {
+        guard let checkIn = summary.checkIn else { return }
+        let picked = store.plan(for: checkIn, level: summary.readiness.level, choice: nil)
+        let same = choice == .rest ? picked.isRest : picked.focus.map { PlanChoice.day($0) } == choice
+        withAnimation(.nfBase) { store.choose(same ? nil : choice) }
+    }
+
+    /// A session for the plan's day, live, with last time's exercises; on a rest day, the notebook.
+    private func start(_ plan: DayPlan, _ exercises: [WorkoutPlanner.Suggestion]) {
+        guard let focus = plan.focus else { return hand(to: .workout) }
+        // A live session not finished yet comes back instead of being replaced.
+        if let unfinished = SessionDraft.load(), unfinished.isLive {
+            nextLive = LiveSession(draft: unfinished)
+        } else {
+            var draft = SessionDraft.live()
+            draft.name = focus.planTitle
+            draft.apply(exercises, history: store.workouts)
+            nextLive = LiveSession(draft: draft)
+        }
+        sheet = nil
+    }
+
+    /// Closes the open sheet and opens another once it's gone.
+    private func hand(to following: Sheet) {
+        next = following
+        sheet = nil
     }
 
     // MARK: Last week

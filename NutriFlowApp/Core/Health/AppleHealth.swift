@@ -61,6 +61,15 @@ final class AppleHealth: HealthReading {
         HKObjectType.workoutType(),
     ]
 
+    /// The Health app, where access is changed once Apple's sheet has been answered.
+    static let appURL = URL(string: "x-apple-health://")!
+
+    /// False once Apple's sheet has been answered on this phone: iOS shows it only once, and
+    /// after that NutriFlow's access is changed in the Health app.
+    func willAsk() async -> Bool {
+        (try? await store.statusForAuthorizationRequest(toShare: [], read: Self.readTypes)) == .shouldRequest
+    }
+
     /// Shows Apple's permission sheet the first time. Health never says which types the user
     /// allowed (HealthKit doesn't say what was refused); anything refused just reads as empty.
     func requestAccess() async throws {

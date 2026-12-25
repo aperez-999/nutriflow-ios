@@ -398,12 +398,43 @@ final class TodayStore {
     /// summary the caller already has, so it isn't worked out twice.
     func dayPlan(_ summary: DaySummary) -> DayPlan? {
         guard let checkIn = summary.checkIn, checkIn.minutesAvailable != nil else { return nil }
-        return DayPlan.make(checkIn: checkIn, level: summary.readiness.level, lastWorkout: lastWorkoutBeforeToday)
+        return plan(for: checkIn, level: summary.readiness.level)
     }
 
-    /// What was trained last, before today, so the plan turns to something else.
-    var lastWorkoutBeforeToday: String? {
-        workouts.filter { DayKey($0.date) < today }.max { $0.date < $1.date }?.workoutName
+    /// The plan a check-in makes, with today's choice if one was made: also the check-in's preview.
+    func plan(for checkIn: CheckIn, level: Readiness.Level) -> DayPlan {
+        plan(for: checkIn, level: level, choice: planChoice)
+    }
+
+    func plan(for checkIn: CheckIn, level: Readiness.Level, choice: PlanChoice?) -> DayPlan {
+        DayPlan.make(checkIn: checkIn, level: level, history: workouts, program: program,
+                     choice: choice, now: clock())
+    }
+
+    /// The split set in Coaching style; nil reads it from the workouts.
+    private var program: SplitProgram? {
+        session.user?.coachStyle.split.flatMap(SplitProgram.init(rawValue:))
+    }
+
+    /// What today was set to on Today in place of the plan's pick, kept on this phone for the day.
+    private(set) var planChoice: PlanChoice? = TodayStore.storedChoice()
+
+    static let planChoiceKey = "plan.choice"
+
+    func choose(_ choice: PlanChoice?) {
+        planChoice = choice
+        if let choice {
+            UserDefaults.standard.set("\(today.rawValue)|\(choice.rawValue)", forKey: Self.planChoiceKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.planChoiceKey)
+        }
+    }
+
+    /// Today's choice; one kept from another day doesn't count.
+    private static func storedChoice(now: Date = .now) -> PlanChoice? {
+        let parts = (UserDefaults.standard.string(forKey: planChoiceKey) ?? "").split(separator: "|", maxSplits: 1)
+        guard parts.count == 2, String(parts[0]) == DayKey(now).rawValue else { return nil }
+        return PlanChoice(rawValue: String(parts[1]))
     }
 
     /// Changed at once, and put back if the server refuses.

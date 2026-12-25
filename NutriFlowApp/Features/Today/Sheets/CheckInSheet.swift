@@ -1,78 +1,66 @@
 import SwiftUI
 
-/// The morning check-in: energy, where it's sore and the time there is, with sleep under them
-/// (filled in by Apple Health when connected). The top shows today's plan the answers make,
-/// live: a session that fits, and what changes on the plate. Water and weight wait under More.
+/// The check-in, all taps: how you feel, the time there is, anything sore, and last night's
+/// sleep (from Apple Health when it's connected). The top shows the plan the answers make, live.
+/// Water is on Today, and a weight Apple Health has for today is kept without asking.
 struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     let isUpdate: Bool
     var health: HealthReading?
-    /// The last workout's name, so a day with nothing sore turns to what wasn't trained.
-    var lastWorkout: String?
-    /// The readiness today would have with this check-in.
-    let preview: (CheckIn) -> Readiness
+    /// The plan a check-in makes, for the preview.
+    let plan: (CheckIn) -> DayPlan
     let onSave: (CheckIn) async throws -> Void
     /// Today's weight, if already logged.
     var savedWeightKg: Double?
-    /// Saves a weight in kilograms; true when it came from Apple Health unchanged.
-    var onSaveWeight: ((Double, Bool) async throws -> Void)?
+    /// Saves a weight in kilograms from Apple Health.
+    var onSaveWeight: ((Double) async throws -> Void)?
 
-    @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
-    @AppStorage(WaterGoal.storageKey) private var waterGoal = WaterGoal.standard
     @State private var draft: CheckIn
-    @State private var weightText = ""
-    @State private var healthWeightText: String?
     @State private var measured: HealthSignals?
     @State private var isSaving = false
     @State private var errorMessage: String?
-    /// Sleep from Health shows as a line; Change brings back the slider.
+    /// Sleep from Health shows as a line; Change brings back the stepper.
     @State private var editsSleep = false
-    @State private var showsMore: Bool
 
     init(checkIn: CheckIn, isUpdate: Bool, health: HealthReading? = nil,
-         lastWorkout: String? = nil,
-         preview: @escaping (CheckIn) -> Readiness, onSave: @escaping (CheckIn) async throws -> Void,
-         savedWeightKg: Double? = nil, onSaveWeight: ((Double, Bool) async throws -> Void)? = nil) {
-        _draft = State(initialValue: checkIn)
+         plan: @escaping (CheckIn) -> DayPlan, onSave: @escaping (CheckIn) async throws -> Void,
+         savedWeightKg: Double? = nil, onSaveWeight: ((Double) async throws -> Void)? = nil) {
+        var start = checkIn
+        // Older check-ins said soreness as a number; asked again, they start from nothing sore.
+        if start.soreAreas == nil {
+            start.soreAreas = []
+            start.soreness = CheckIn.soreness(for: [])
+        }
+        // The time shows 45 min until another is picked, and that is what's saved.
+        start.minutesAvailable = start.minutesAvailable ?? TrainingTime.medium.rawValue
+        _draft = State(initialValue: start)
         self.isUpdate = isUpdate
         self.health = health
-        self.lastWorkout = lastWorkout
+        self.plan = plan
+        self.onSave = onSave
         self.savedWeightKg = savedWeightKg
         self.onSaveWeight = onSaveWeight
-        let units = UnitSystem.current
-        _weightText = State(initialValue: savedWeightKg.map { WeightUnit.typed(fromKilograms: $0, system: units).fieldText } ?? "")
-        // Open when a weight is already in it.
-        _showsMore = State(initialValue: savedWeightKg != nil)
-        // Older check-ins said soreness as a number; asked again, they start from nothing sore.
-        if checkIn.soreAreas == nil {
-            _draft = State(initialValue: { var draft = checkIn; draft.soreAreas = []; draft.soreness = CheckIn.soreness(for: []); return draft }())
-        }
-        self.preview = preview
-        self.onSave = onSave
     }
 
     var body: some View {
         SheetScaffold(title: isUpdate ? "Your check-in" : "Check in", detail: nil) {
             VStack(alignment: .leading, spacing: 28) {
-                PlanPreview(plan: DayPlan.make(checkIn: draft, level: preview(draft).level, lastWorkout: lastWorkout))
+                PlanPreview(plan: plan(draft))
 
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
 
-                ChoiceBar(label: "Energy", options: EnergyChoice.allCases, selection: energy, flow: .recover)
+                ChoiceBar(label: "How do you feel?", options: EnergyChoice.allCases, selection: energy,
+                          title: \.feeling, flow: .recover)
                     .accessibilityIdentifier("checkInEnergy")
-                soreAreas
                 ChoiceBar(label: "Time to train", options: TrainingTime.allCases, selection: time, title: \.title, flow: .recover)
                     .accessibilityIdentifier("checkInTime")
-
+                soreAreas
                 sleep
-
-                more
             }
             .animation(.nfBase, value: draft)
             .animation(.nfBase, value: measured)
-            .animation(.nfBase, value: showsMore)
             .errorFeedback(errorMessage)
             .task { await readHealth() }
         } action: {
@@ -97,10 +85,12 @@ struct CheckInSheet: View {
     private var soreAreas: some View {
         let sore = Set(draft.soreAreas ?? [])
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Sore")
+            Text("Anything sore?")
                 .nfFont(.label)
                 .foregroundStyle(.ink)
             FlowLayout(spacing: 8) {
+                AreaChip(title: "No", isOn: sore.isEmpty) { setSore([]) }
+                    .accessibilityIdentifier("sore-none")
                 ForEach(BodyArea.allCases) { area in
                     AreaChip(title: area.title, isOn: sore.contains(area)) {
                         var next = sore
@@ -109,8 +99,6 @@ struct CheckInSheet: View {
                     }
                     .accessibilityIdentifier("sore-\(area.rawValue)")
                 }
-                AreaChip(title: "None", isOn: sore.isEmpty) { setSore([]) }
-                    .accessibilityIdentifier("sore-none")
             }
         }
         .haptic(.selection, trigger: draft.soreAreas)
@@ -122,20 +110,35 @@ struct CheckInSheet: View {
         draft.soreness = CheckIn.soreness(for: ordered)
     }
 
-    /// Last night's sleep: Health's reading as a line, or a slider.
-    @ViewBuilder
+    /// Last night's sleep: Health's reading as a line, or − and + by half an hour.
     private var sleep: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(spacing: 12) {
                 Text("Sleep last night")
                     .nfFont(.label)
                     .foregroundStyle(.ink)
                 Spacer()
+                if measured?.summary == nil || editsSleep {
+                    StepButton(systemImage: "minus", label: "Less sleep", isEnabled: draft.sleepHours > CheckIn.sleepRange.lowerBound) {
+                        draft.sleepHours = max(draft.sleepHours - 0.5, CheckIn.sleepRange.lowerBound)
+                    }
+                    .accessibilityIdentifier("sleepLess")
+                }
                 Text("\(draft.sleepHours.fieldText) h")
                     .nfFont(.headline)
                     .foregroundStyle(Flow.recover.text)
+                    .monospacedDigit()
+                    .frame(minWidth: 44)
                     .contentTransition(.numericText(value: draft.sleepHours))
+                    .accessibilityIdentifier("sleepHours")
+                if measured?.summary == nil || editsSleep {
+                    StepButton(systemImage: "plus", label: "More sleep", isEnabled: draft.sleepHours < CheckIn.sleepRange.upperBound) {
+                        draft.sleepHours = min(draft.sleepHours + 0.5, CheckIn.sleepRange.upperBound)
+                    }
+                    .accessibilityIdentifier("sleepMore")
+                }
             }
+            .haptic(.selection, trigger: draft.sleepHours)
             if let summary = measured?.summary, !editsSleep {
                 HStack(alignment: .firstTextBaseline) {
                     MeasuredNote(summary: summary)
@@ -145,68 +148,6 @@ struct CheckInSheet: View {
                         .foregroundStyle(.tint)
                 }
                 .transition(.nfArrive)
-            } else {
-                Slider(value: $draft.sleepHours, in: CheckIn.sleepRange, step: 0.5)
-                    .tint(.recover)
-                    .accessibilityLabel("Sleep last night")
-                    .accessibilityValue("\(draft.sleepHours.fieldText) hours")
-                    .haptic(.selection, trigger: draft.sleepHours)
-            }
-        }
-    }
-
-    /// Water and weight: optional, closed until wanted.
-    private var more: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Button { withAnimation(.nfExpand) { showsMore.toggle() } } label: {
-                HStack {
-                    Text("Water and weight")
-                        .nfFont(.label)
-                        .foregroundStyle(.ink)
-                    Text("Optional")
-                        .nfFont(.caption)
-                        .foregroundStyle(.inkMuted)
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.inkMuted)
-                        .rotationEffect(.degrees(showsMore ? 180 : 0))
-                }
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("checkInMore")
-
-            if showsMore {
-                WaterBottle(cups: draft.waterCups, goal: waterGoal, height: 80,
-                            onAdd: { if draft.waterCups < 20 { draft.waterCups += 1 } },
-                            onRemove: { draft.waterCups -= 1 })
-                    .transition(.nfArrive)
-
-                if onSaveWeight != nil {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Weight")
-                                .nfFont(.label)
-                                .foregroundStyle(.ink)
-                            Text(healthWeightText != nil && weightText == healthWeightText ? "From Apple Health" : "For your weekly check-in")
-                                .nfFont(.caption)
-                                .foregroundStyle(.inkMuted)
-                        }
-                        Spacer()
-                        TextField("Weight", text: $weightText, prompt: .placeholder("0"))
-                            .nfFont(.headline)
-                            .multilineTextAlignment(.trailing)
-                            .keyboardType(.decimalPad)
-                            .frame(width: 72)
-                            .accessibilityIdentifier("checkInWeight")
-                        Text(UnitSystem(rawValue: system) == .us ? "lb" : "kg")
-                            .nfFont(.label)
-                            .foregroundStyle(.inkMuted)
-                    }
-                    .transition(.nfArrive)
-                }
             }
         }
     }
@@ -219,45 +160,22 @@ struct CheckInSheet: View {
         guard !signals.isEmpty else { return }
         measured = signals
         draft = signals.applied(to: draft, keepingSleep: isUpdate)
-        if weightText.isEmpty, let kg = signals.weightKg {
-            let text = WeightUnit.typed(fromKilograms: kg, system: UnitSystem(rawValue: system) ?? .metric).fieldText
-            weightText = text
-            healthWeightText = text
-            showsMore = true
-        }
     }
 
-    /// A weight that was typed (or came from Health) and isn't already the saved one.
-    private func saveWeight() async throws {
-        guard let onSaveWeight, let typed = weightText.number, typed > 0 else { return }
-        let units = UnitSystem(rawValue: system) ?? .metric
-        let kg = WeightUnit.kilograms(from: typed, system: units)
-        if let savedWeightKg, abs(savedWeightKg - kg) < 0.05 { return }
-        try await onSaveWeight((kg * 10).rounded() / 10, weightText == healthWeightText)
-    }
-
-    /// A typed weight the server would refuse (25 to 350 kg), caught before anything is saved.
-    private var weightProblem: String? {
-        guard let typed = weightText.number else { return nil }
-        let kg = WeightUnit.kilograms(from: typed, system: UnitSystem(rawValue: system) ?? .metric)
-        return (25...350).contains(kg) ? nil : "That weight doesn’t look right. Check it, or leave it empty."
+    /// Today's weight from Apple Health, when there's none saved for today yet.
+    private func saveHealthWeight() async {
+        guard let onSaveWeight, savedWeightKg == nil, let kg = measured?.weightKg, (25...350).contains(kg) else { return }
+        try? await onSaveWeight(kg)
     }
 
     private func save() {
-        if let weightProblem {
-            errorMessage = weightProblem
-            return
-        }
         isSaving = true
         errorMessage = nil
-        // The time bar shows 45 min until another is picked: save what it shows, so today's
-        // plan is the one previewed here.
-        var checkIn = draft
-        checkIn.minutesAvailable = checkIn.minutesAvailable ?? TrainingTime.medium.rawValue
+        let checkIn = draft
         Task {
             do {
                 try await onSave(checkIn)
-                try await saveWeight()
+                await saveHealthWeight()
                 dismiss()
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage

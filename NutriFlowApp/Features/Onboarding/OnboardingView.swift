@@ -16,21 +16,64 @@ enum Onboarding {
     }
 }
 
-/// The welcome: how NutriFlow works on one page, then the two things worth setting up (what
-/// you're training for, and reminders). Every page can be skipped, and there's no tour after.
+/// The welcome: how NutriFlow works on one page, then what makes the app yours from the first
+/// day: what you're training for, your body, how you train, your daily targets (worked out from
+/// the rest), and reminders. Every page can be skipped. A short tour of Today follows.
 struct OnboardingView: View {
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var today
     let user: User
     let onFinish: () -> Void
 
-    private enum Page: Int, CaseIterable { case how, goal, reminders }
+    private enum Page: Int, CaseIterable { case how, goal, body, training, targets, reminders }
 
     @State private var page = Page.how
     @State private var goal: String?
+    // The body, with a start to move from; saved only when changed.
+    @State private var heightCm: Int
+    @State private var weightKg: Double
+    @State private var birthYear: Int
+    @State private var sex: User.Body.Sex?
+    @State private var bodyChanged = false
+    @State private var weekly: Int
+    @State private var split: String?
+    @AppStorage(SessionTime.storageKey) private var trainingTime = ""
+    @State private var calories: Int
+    @State private var protein: Int
+    /// Set once a target is changed by hand: the body and goal stop moving it.
+    @State private var targetsChanged = false
     @State private var remindersOn = false
     @State private var healthOn = false
     @State private var isFinishing = false
+
+    init(user: User, onFinish: @escaping () -> Void) {
+        self.user = user
+        self.onFinish = onFinish
+        _goal = State(initialValue: user.about.goal)
+        _heightCm = State(initialValue: Int((user.body.heightCm ?? 170).rounded()))
+        _weightKg = State(initialValue: user.body.weightKg ?? 70)
+        _birthYear = State(initialValue: user.body.birthYear ?? 1995)
+        _sex = State(initialValue: user.body.sex)
+        _bodyChanged = State(initialValue: !user.body.isEmpty)
+        _weekly = State(initialValue: user.goals.weeklyWorkouts)
+        _split = State(initialValue: user.coachStyle.split)
+        _calories = State(initialValue: user.goals.dailyCalories)
+        _protein = State(initialValue: user.goals.dailyProtein)
+    }
+
+    private var bodyDraft: User.Body {
+        User.Body(heightCm: Double(heightCm), weightKg: (weightKg * 10).rounded() / 10, birthYear: birthYear, sex: sex, goalKg: user.body.goalKg)
+    }
+
+    /// Targets from the body, the goal and the sessions a week; nil until the body is given.
+    private var suggestion: TargetSuggestion? {
+        guard bodyChanged else { return nil }
+        var goals = user.goals
+        goals.weeklyWorkouts = weekly
+        var about = user.about
+        about.goal = goal
+        return TargetSuggestion(body: bodyDraft, goals: goals, about: about)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -52,6 +95,14 @@ struct OnboardingView: View {
             TabView(selection: $page) {
                 HowPage(name: user.username).tag(Page.how)
                 GoalPage(goal: $goal).tag(Page.goal)
+                PageLayout(title: "About you", detail: "For your daily targets. Kept to your account.") {
+                    BodyFields(heightCm: $heightCm, weightKg: $weightKg, birthYear: $birthYear, sex: $sex)
+                }
+                .tag(Page.body)
+                TrainingPage(weekly: $weekly, split: $split, trainingTime: $trainingTime).tag(Page.training)
+                TargetsPage(calories: $calories, protein: $protein, explanation: suggestion?.explanation,
+                            onChange: { targetsChanged = true })
+                    .tag(Page.targets)
                 RemindersPage(remindersOn: $remindersOn, healthOn: $healthOn).tag(Page.reminders)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -68,6 +119,15 @@ struct OnboardingView: View {
         }
         .themedBackground()
         .haptic(.selection, trigger: page)
+        .onChange(of: [heightCm, birthYear]) { bodyChanged = true }
+        .onChange(of: weightKg) { bodyChanged = true }
+        .onChange(of: sex) { bodyChanged = true }
+        // The targets follow the body, goal and sessions until they're set by hand.
+        .onChange(of: suggestion, initial: true) { _, suggestion in
+            guard let suggestion, !targetsChanged else { return }
+            calories = suggestion.calories
+            protein = suggestion.protein
+        }
     }
 
     private func next() {
@@ -78,17 +138,33 @@ struct OnboardingView: View {
         }
     }
 
-    /// Saves what was picked (a goal) and leaves for Today.
+    /// Saves what was set and leaves for Today, where the tour starts.
     private func finish() {
         isFinishing = true
         Task {
-            if let goal, goal != user.about.goal {
+            if goal != user.about.goal {
                 var about = user.about
                 about.goal = goal
                 try? await session.updateAbout(about)
             }
+            if bodyChanged && bodyDraft != user.body {
+                try? await session.updateBody(bodyDraft)
+            }
+            var goals = user.goals
+            goals.weeklyWorkouts = weekly
+            goals.dailyCalories = calories
+            goals.dailyProtein = protein
+            if goals != user.goals {
+                try? await today.updateGoals(goals)
+            }
+            if split != user.coachStyle.split {
+                var style = user.coachStyle
+                style.split = split
+                try? await session.updateCoachStyle(style)
+            }
             await today.planReminders()
             UserDefaults.standard.set(true, forKey: Onboarding.doneKey(user.id))
+            Tour.start(for: user.id)
             onFinish()
         }
     }
@@ -136,7 +212,7 @@ private struct HowPage: View {
                 row("figure.strengthtraining.traditional", "Write down your workouts",
                     "Like a notebook, or out loud. Last time’s weights come back.")
                 row("sun.max", "Tap how you feel each morning",
-                    "Add the time you have and sore spots, and today’s session fits around them.")
+                    "Today’s session follows from it, and you can change it.")
             }
         }
     }
@@ -247,6 +323,57 @@ private struct RemindersPage: View {
             } catch {
                 note = "Apple Health isn’t available right now. You can connect it later in Settings."
             }
+        }
+    }
+}
+
+/// Sessions a week, the split, and when they usually are.
+private struct TrainingPage: View {
+    @Binding var weekly: Int
+    @Binding var split: String?
+    @Binding var trainingTime: String
+
+    var body: some View {
+        PageLayout(title: "How do you train?", detail: "Today’s plan follows your split, and meals fit around your sessions.") {
+            VStack(alignment: .leading, spacing: 24) {
+                GoalStepper(flow: .train, label: "Sessions a week", unit: "", value: $weekly, range: 0...14, step: 1)
+                    .panel()
+                    .accessibilityIdentifier("welcomeWeekly")
+                ChipGroup(label: "Your split") {
+                    ForEach(CoachStyle.splits, id: \.self) { option in
+                        Chip(title: option, isOn: split == option) { split = split == option ? nil : option }
+                    }
+                }
+                ChoiceBar(label: "Usually train", options: SessionTime.allCases.map(Optional.some),
+                          selection: Binding(get: { SessionTime(rawValue: trainingTime) }, set: { trainingTime = $0?.rawValue ?? "" }),
+                          title: { $0?.rawValue ?? "" })
+            }
+            .haptic(.selection, trigger: split)
+        }
+    }
+}
+
+/// Calories and protein a day: worked out from the pages before, and changed with − and +.
+private struct TargetsPage: View {
+    @Binding var calories: Int
+    @Binding var protein: Int
+    /// How they were worked out; nil when there was no body to work from.
+    let explanation: String?
+    let onChange: () -> Void
+
+    var body: some View {
+        PageLayout(title: "Your daily targets",
+                   detail: explanation ?? "A starting point. Change them here or any time on Fuel.") {
+            VStack(spacing: 0) {
+                GoalStepper(flow: .fuel, label: "Calories", unit: "kcal",
+                            value: Binding(get: { calories }, set: { calories = $0; onChange() }), range: 1200...6000, step: 50)
+                    .accessibilityIdentifier("welcomeCalories")
+                RowDivider()
+                GoalStepper(flow: .fuel, label: "Protein", unit: "g",
+                            value: Binding(get: { protein }, set: { protein = $0; onChange() }), range: 20...400, step: 5)
+                    .accessibilityIdentifier("welcomeProtein")
+            }
+            .panel()
         }
     }
 }

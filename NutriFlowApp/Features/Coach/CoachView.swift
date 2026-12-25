@@ -71,8 +71,8 @@ struct CoachView: View {
         let proteinLeft = Int((Double(user.goals.dailyProtein) - summary.protein).rounded())
         var list: [Starter] = []
         if let plan = today.dayPlan(summary) {
-            list.append(Starter(action: "Walk me through today: \(plan.session.lowercased()). What exactly should I do?",
-                                title: "Walk me through today’s \(plan.session.lowercased())"))
+            list.append(Starter(action: "Walk me through today: \(plan.spoken). What exactly should I do?",
+                                title: "Walk me through today’s session"))
         } else {
             list.append(Starter(action: "Plan my day", title: "What should I do today?"))
         }

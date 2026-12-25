@@ -39,6 +39,8 @@ struct SettingsView: View {
     @State private var isExporting = false
     @State private var errorMessage: String?
     @State private var notice: String?
+    /// What Apple Health gave this morning, shown under its switch.
+    @State private var healthReading: String?
     @State private var isSendingLink = false
     @State private var isSigningOutOthers = false
     @State private var isRefreshing = false
@@ -250,12 +252,21 @@ struct SettingsView: View {
                            tint: Flow.recover.solid)
                 .accessibilityIdentifier("healthToggle")
             if healthOn {
-                Text("Read-only. Change access in the Health app.")
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, 14)
-                    .transition(.nfArrive)
+                VStack(alignment: .leading, spacing: 8) {
+                    // What came through, so it's plain whether access is on.
+                    Text(healthReading ?? "Reading Apple Health…")
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("healthReading")
+                    Link("Change access in the Health app", destination: AppleHealth.appURL)
+                        .nfFont(.label)
+                        .foregroundStyle(.tint)
+                        .frame(minHeight: 32)
+                }
+                .padding(.bottom, 14)
+                .transition(.nfArrive)
+                .task { await readHealth() }
             }
         }
         .animation(.nfBase, value: healthOn)
@@ -265,17 +276,32 @@ struct SettingsView: View {
         errorMessage = nil
         guard on else {
             healthOn = false
+            healthReading = nil
             return
         }
         Task {
             do {
+                let asks = await AppleHealth.shared.willAsk()
                 try await AppleHealth.shared.requestAccess()
                 healthOn = true
                 await today.importFromHealth()
+                await readHealth()
+                // iOS shows Apple's sheet once; answered before, the switch is all that happens.
+                if !asks, healthReading == Self.nothingRead {
+                    healthReading = "Apple Health was set up for NutriFlow before, so iOS won’t ask again. Turn on what NutriFlow may read in the Health app."
+                }
             } catch {
                 errorMessage = "Apple Health isn’t available right now. Try again in a moment."
             }
         }
+    }
+
+    private static let nothingRead = "Nothing from Apple Health yet. If you turned access off, turn it on in the Health app."
+
+    /// Last night's reading, or a plain note that nothing came through.
+    private func readHealth() async {
+        let signals = await AppleHealth.shared.signals(now: .now)
+        healthReading = signals.summary.map { "Last night: \($0)" } ?? Self.nothingRead
     }
 
     private func resendLink() {

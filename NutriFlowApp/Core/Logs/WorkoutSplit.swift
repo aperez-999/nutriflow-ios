@@ -37,6 +37,38 @@ enum SplitDay: String, CaseIterable {
     }
 }
 
+extension SplitDay {
+    /// As the day's plan says it: "Upper body", "Pull".
+    var planTitle: String {
+        switch self {
+        case .upper: "Upper body"
+        case .lower: "Lower body"
+        case .chestBack: "Chest and back"
+        case .shouldersArms: "Shoulders and arms"
+        default: rawValue
+        }
+    }
+
+    /// What a day of this kind works, in the check-in's areas, so a sore one can be left alone.
+    var areas: Set<BodyArea> {
+        switch self {
+        case .push: [.chest, .shoulders, .arms]
+        case .pull: [.back, .arms]
+        case .legs, .lower: [.legs]
+        case .upper: BodyArea.upper
+        case .fullBody: Set(BodyArea.allCases)
+        case .chestBack: [.chest, .back]
+        case .shouldersArms: [.shoulders, .arms]
+        case .chest: [.chest]
+        case .back: [.back]
+        case .shoulders: [.shoulders]
+        case .arms: [.arms]
+        case .core: [.core]
+        case .cardio: []
+        }
+    }
+}
+
 /// The program a run of workouts follows, when it follows one: Push / Pull / Legs, Upper /
 /// Lower, the Arnold split, a body-part split, or full body.
 enum SplitProgram: String {
@@ -56,5 +88,16 @@ enum SplitProgram: String {
         else if seen.intersection([.chest, .back, .shoulders, .arms]).count >= 3 { self = .bodyPart }
         else if count(.fullBody) >= 2 { self = .fullBody }
         else { return nil }
+    }
+
+    /// Its days in order, the way the plan goes round them.
+    var days: [SplitDay] {
+        switch self {
+        case .ppl: [.push, .pull, .legs]
+        case .upperLower: [.upper, .lower]
+        case .arnold: [.chestBack, .shouldersArms, .legs]
+        case .bodyPart: [.chest, .back, .legs, .shoulders, .arms]
+        case .fullBody: [.fullBody]
+        }
     }
 }

@@ -37,7 +37,7 @@ struct LogInView: View {
     }
 
     private var passwordStep: some View {
-        AuthScreen(title: title, description: description) {
+        AuthScreen(title: title, description: description, showsSample: true) {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)

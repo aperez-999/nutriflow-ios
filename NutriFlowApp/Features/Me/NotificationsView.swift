@@ -1,14 +1,31 @@
 import SwiftUI
+import UIKit
+import UserNotifications
 
 /// Settings → Notifications: the three reminders, each with a switch and a time.
 struct NotificationsView: View {
     @Environment(TodayStore.self) private var today
     @State private var errorMessage: String?
+    /// Notifications are off for NutriFlow in iOS Settings, so no reminder can show.
+    @State private var blocked = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.section) {
-                if let errorMessage { ErrorNote(message: errorMessage) }
+                if blocked {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ErrorNote(message: "Notifications are off for NutriFlow, so reminders can’t show.")
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                            Link("Turn them on in Settings", destination: url)
+                                .nfFont(.label)
+                                .foregroundStyle(.tint)
+                                .frame(minHeight: 44)
+                                .accessibilityIdentifier("openNotificationSettings")
+                        }
+                    }
+                } else if let errorMessage {
+                    ErrorNote(message: errorMessage)
+                }
                 Text("Only when there’s something to do.")
                     .nfFont(.body)
                     .foregroundStyle(.inkMuted)
@@ -25,7 +42,17 @@ struct NotificationsView: View {
         }
         .themedBackground()
         .navigationTitle("Notifications")
+        // Checked on opening and on coming back from Settings.
+        .task(id: errorMessage) { await checkPermission() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task { await checkPermission() }
+        }
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func checkPermission() async {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        blocked = status == .denied
     }
 
     private func replan() {

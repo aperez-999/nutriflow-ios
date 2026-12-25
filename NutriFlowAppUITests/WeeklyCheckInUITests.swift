@@ -1,7 +1,7 @@
 import XCTest
 
-/// Fuel's newer parts: logging a weight for the weekly check-in, the same breakfast as
-/// yesterday in one tap, and the check-in sheet's weight row.
+/// Fuel's newer parts: logging a weight for the weekly check-in, and the same breakfast as
+/// yesterday in one tap.
 final class WeeklyCheckInUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -47,18 +47,5 @@ final class WeeklyCheckInUITests: XCTestCase {
         app.scrollTo(app.buttons["sameAs-Breakfast"]).tap()
         XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10), "Logged today too")
         XCTAssertFalse(app.buttons["sameAs-Breakfast"].exists, "Breakfast is no longer empty")
-
-        // The check-in keeps today's weight and can change it.
-        app.tabBars.buttons["Today"].tap()
-        app.buttons["fullCheckIn"].tap()
-        // The weight sits at the foot of the sheet, under the save button until scrolled.
-        XCTAssertTrue(app.textFields["checkInWeight"].waitForExistence(timeout: 5))
-        app.swipeUp()
-        XCTAssertEqual(app.textFields["checkInWeight"].value as? String, "76.4")
-        app.clearAndType("76", into: app.textFields["checkInWeight"])
-        app.buttons["saveCheckIn"].tap()
-        XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
-        app.tabBars.buttons["Fuel"].tap()
-        XCTAssertTrue(app.scrollTo(app.text(containing: "Weight trend 76 kg")).waitForExistence(timeout: 10), "The new weight replaced today’s")
     }
 }

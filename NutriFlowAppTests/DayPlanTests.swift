@@ -13,37 +13,73 @@ struct DayPlanTests {
         return checkIn
     }
 
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func trained(_ name: String, daysAgo: Int) -> Workout {
+        Workout(id: name + "\(daysAgo)", date: now.addingTimeInterval(Double(-daysAgo) * 86_400), type: .strength, workoutName: name,
+                duration: 50, caloriesBurned: 0, intensity: .medium)
+    }
+
     @Test func soreLegsMeansUpperBody() {
-        let plan = DayPlan.make(checkIn: checkIn(sore: [.legs], minutes: 45), level: .moderate)
-        #expect(plan.session == "45 min upper body")
+        let plan = DayPlan.make(checkIn: checkIn(sore: [.legs], minutes: 45), level: .moderate, now: now)
+        #expect(plan.session == "Upper body, 45 min")
         #expect(plan.detail == "Moderate. Legs rests.")
+        #expect(plan.focus == .upper)
     }
 
     @Test func soreUpperBodyMeansLowerBody() {
-        let plan = DayPlan.make(checkIn: checkIn(sore: [.chest, .arms], minutes: 60), level: .high)
-        #expect(plan.session == "60 min lower body")
+        let plan = DayPlan.make(checkIn: checkIn(sore: [.chest, .arms], minutes: 60), level: .high, now: now)
+        #expect(plan.session == "Lower body, 60 min")
         #expect(plan.detail == "Hard. Chest and arms rest.")
     }
 
-    @Test func soreAllOverOrARecoveryDayIsEasy() {
-        #expect(DayPlan.make(checkIn: checkIn(sore: [.legs, .back, .chest], minutes: 30), level: .high).session
-                == "30 min easy walk or mobility")
-        let low = DayPlan.make(checkIn: checkIn(sore: [], minutes: 45), level: .low)
-        #expect(low.session == "45 min easy walk or mobility")
-        #expect(low.detail == "Easy.")
+    @Test func tooMuchSoreIsMobilityAndTiredIsLighter() {
+        let mobility = DayPlan.make(checkIn: checkIn(sore: [.legs, .back, .chest], minutes: 60), level: .high, now: now)
+        #expect(mobility.session == "Mobility, 30 min")
+        #expect(mobility.focus == nil)
+        // Tired still trains, lighter: no more sending every tired day to a walk.
+        let tired = DayPlan.make(checkIn: checkIn(sore: [], minutes: 45), level: .low, now: now)
+        #expect(tired.session == "Full body, 45 min")
+        #expect(tired.detail == "Easy, lighter than last time.")
     }
 
     @Test func noTimeIsARestDay() {
-        let plan = DayPlan.make(checkIn: checkIn(sore: [.back], minutes: 0), level: .high)
+        let plan = DayPlan.make(checkIn: checkIn(sore: [.back], minutes: 0), level: .high, now: now)
         #expect(plan.session == "Rest day")
         #expect(plan.detail == "Back rests.")
+        #expect(plan.isRest && plan.spoken == "a rest day")
     }
 
     @Test func nothingSoreTurnsFromTheLastWorkout() {
         let fresh = checkIn(sore: [], minutes: 45)
-        #expect(DayPlan.make(checkIn: fresh, level: .moderate, lastWorkout: "Leg day").session == "45 min upper body")
-        #expect(DayPlan.make(checkIn: fresh, level: .moderate, lastWorkout: "Push").session == "45 min lower body")
-        #expect(DayPlan.make(checkIn: fresh, level: .moderate).session == "45 min full body")
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate, history: [trained("Leg day", daysAgo: 1)], now: now).session == "Upper body, 45 min")
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate, history: [trained("Chest", daysAgo: 1)], now: now).session == "Lower body, 45 min")
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate, now: now).session == "Full body, 45 min")
+    }
+
+    @Test func aSplitGoesOnToItsNextDay() {
+        let fresh = checkIn(sore: [], minutes: 60)
+        let history = [trained("Push", daysAgo: 3), trained("Pull", daysAgo: 1)]
+        // Push, then pull: legs are next, whether the split is set or read from the workouts.
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate, history: history, program: .ppl, now: now).focus == .legs)
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate, history: history + [trained("Legs", daysAgo: 2)], now: now).focus == .legs)
+        // Sore legs pass over leg day to the next one that leaves them alone.
+        let sore = DayPlan.make(checkIn: checkIn(sore: [.legs], minutes: 60), level: .moderate, history: history, program: .ppl, now: now)
+        #expect(sore.focus == .push)
+        #expect(sore.spoken == "a 60 min push session")
+        // With nothing trained yet, a split starts at its first day.
+        #expect(DayPlan.make(checkIn: fresh, level: .moderate, program: .upperLower, now: now).focus == .upper)
+    }
+
+    @Test func aChoiceMadeOnTodayWins() {
+        let sore = checkIn(sore: [.back], minutes: 45)
+        let pull = DayPlan.make(checkIn: sore, level: .moderate, program: .ppl, choice: .day(.pull), now: now)
+        #expect(pull.session == "Pull, 45 min")
+        #expect(pull.detail == "Moderate. Back is sore, so go lighter.")
+        let rest = DayPlan.make(checkIn: sore, level: .high, choice: .rest, now: now)
+        #expect(rest.isRest)
+        #expect(PlanChoice(rawValue: PlanChoice.day(.fullBody).rawValue) == .day(.fullBody))
+        #expect(PlanChoice(rawValue: "rest") == .rest)
     }
 
     @Test func soreAreasSetTheSorenessTheScoreReads() {

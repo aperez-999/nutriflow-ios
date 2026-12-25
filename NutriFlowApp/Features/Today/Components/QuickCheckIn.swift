@@ -27,7 +27,7 @@ struct QuickCheckIn: View {
                 .transition(stepTransition(from: .trailing))
             } else {
                 step(title: "How do you feel?", choices: EnergyChoice.allCases,
-                     id: { "quickCheckIn-\($0.rawValue)" }, label: label) { await onPick($0) } footer: {
+                     id: { "quickCheckIn-\($0.rawValue)" }, label: \.feeling) { await onPick($0) } footer: {
                     link("Add sleep, soreness or time", id: "fullCheckIn", action: onMore)
                 }
                 .transition(stepTransition(from: .leading))
@@ -92,13 +92,5 @@ struct QuickCheckIn: View {
     /// they fade.
     private func stepTransition(from edge: Edge) -> AnyTransition {
         reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity)
-    }
-
-    private func label(_ choice: EnergyChoice) -> String {
-        switch choice {
-        case .low: "Tired"
-        case .ok: "Fine"
-        case .high: "Great"
-        }
     }
 }

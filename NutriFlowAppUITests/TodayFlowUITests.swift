@@ -28,14 +28,27 @@ final class TodayFlowUITests: XCTestCase {
         XCTAssertTrue(session.waitForExistence(timeout: 5))
         app.buttons["sore-legs"].tap()
         app.buttons["30 min"].tap()
-        XCTAssertTrue(app.staticTexts["30 min upper body"].waitForExistence(timeout: 5), "Sore legs: the session is upper body")
+        XCTAssertTrue(app.staticTexts["Upper body, 30 min"].waitForExistence(timeout: 5), "Sore legs: the session is upper body")
         XCTAssertTrue(app.text(containing: "Legs rests.").exists)
         app.buttons["saveCheckIn"].tap()
         // The toast first, while it shows.
         XCTAssertTrue(app.text(containing: "Checked in").waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["todayPlan"].waitForExistence(timeout: 10), "Today leads with the plan")
-        XCTAssertTrue(app.text(containing: "30 min upper body").exists)
+        XCTAssertTrue(app.text(containing: "Upper body, 30 min").exists)
         XCTAssertTrue(app.descendants(matching: .any)["greeting"].exists)
+
+        // The plan opens: training pull today instead, then back to what it picked.
+        app.descendants(matching: .any)["todayPlan"].tap()
+        XCTAssertTrue(app.buttons["startPlan"].waitForExistence(timeout: 5))
+        app.buttons["plan-Pull"].tap()
+        XCTAssertTrue(app.staticTexts["Pull, 30 min"].waitForExistence(timeout: 5))
+        attach(app, "Today's plan, changed")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.text(containing: "Pull, 30 min").waitForExistence(timeout: 5), "Today shows the session picked")
+        app.descendants(matching: .any)["todayPlan"].tap()
+        app.buttons["plan-Upper"].tap()
+        XCTAssertTrue(app.staticTexts["Upper body, 30 min"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
         // With the check-in done, the one button moves on to food; the check-in is under +.
         XCTAssertFalse(app.buttons["fullCheckIn"].exists)
 

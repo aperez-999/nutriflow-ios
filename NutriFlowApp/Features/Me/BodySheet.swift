@@ -8,9 +8,9 @@ struct BodySheet: View {
     /// Saves the body and takes the suggested calories and protein as the new targets.
     let onUseTargets: (User.Body, TargetSuggestion) async throws -> Void
 
-    @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
     @State private var heightCm: Int
-    @State private var weightKg: Int
+    /// To a tenth, so a pound up or down isn't lost to rounding.
+    @State private var weightKg: Double
     @State private var birthYear: Int
     @State private var sex: User.Body.Sex?
     @State private var isSaving = false
@@ -22,15 +22,13 @@ struct BodySheet: View {
         self.onSave = onSave
         self.onUseTargets = onUseTargets
         _heightCm = State(initialValue: Int((user.body.heightCm ?? 170).rounded()))
-        _weightKg = State(initialValue: Int((user.body.weightKg ?? 70).rounded()))
+        _weightKg = State(initialValue: user.body.weightKg ?? 70)
         _birthYear = State(initialValue: user.body.birthYear ?? 1995)
         _sex = State(initialValue: user.body.sex)
     }
 
-    private var isUS: Bool { UnitSystem(rawValue: system) == .us }
-
     private var draft: User.Body {
-        User.Body(heightCm: Double(heightCm), weightKg: Double(weightKg), birthYear: birthYear, sex: sex, goalKg: user.body.goalKg)
+        User.Body(heightCm: Double(heightCm), weightKg: (weightKg * 10).rounded() / 10, birthYear: birthYear, sex: sex, goalKg: user.body.goalKg)
     }
 
     private var suggestion: TargetSuggestion? {
@@ -47,29 +45,7 @@ struct BodySheet: View {
                     SuggestedTargets(suggestion: suggestion, current: user.goals) { use(suggestion) }
                 }
 
-                VStack(spacing: 0) {
-                    if isUS {
-                        GoalStepper(flow: .fuel, label: "Height, feet", unit: "ft", value: feet, range: 3...7, step: 1)
-                        GoalStepper(flow: .fuel, label: "Height, inches", unit: "in", value: inches, range: 0...11, step: 1)
-                        RowDivider()
-                        GoalStepper(flow: .fuel, label: "Weight", unit: "lb", value: pounds, range: 66...660, step: 1)
-                    } else {
-                        GoalStepper(flow: .fuel, label: "Height", unit: "cm", value: $heightCm, range: 100...250, step: 1)
-                        RowDivider()
-                        GoalStepper(flow: .fuel, label: "Weight", unit: "kg", value: $weightKg, range: 30...300, step: 1)
-                    }
-                    RowDivider()
-                    GoalStepper(flow: .fuel, label: "Birth year", unit: "", value: $birthYear, range: 1920...2015, step: 1)
-                }
-                .panel()
-
-                ChoiceBar(label: "Sex, for the formula", options: [User.Body.Sex?.none, .female, .male], selection: $sex) {
-                    switch $0 {
-                    case .female?: "Female"
-                    case .male?: "Male"
-                    case nil: "Rather not say"
-                    }
-                }
+                BodyFields(heightCm: $heightCm, weightKg: $weightKg, birthYear: $birthYear, sex: $sex)
             }
             .errorFeedback(errorMessage)
         } action: {
@@ -80,21 +56,6 @@ struct BodySheet: View {
             .disabled(isSaving)
             .accessibilityIdentifier("saveBody")
         }
-    }
-
-    // US units, kept as centimetres and kilograms underneath.
-    private var feet: Binding<Int> {
-        Binding { Int(Double(heightCm) / 2.54) / 12 } set: { heightCm = Int((Double($0 * 12 + inchesValue) * 2.54).rounded()) }
-    }
-
-    private var inchesValue: Int { Int((Double(heightCm) / 2.54).rounded()) % 12 }
-
-    private var inches: Binding<Int> {
-        Binding { inchesValue } set: { heightCm = Int((Double(feet.wrappedValue * 12 + $0) * 2.54).rounded()) }
-    }
-
-    private var pounds: Binding<Int> {
-        Binding { Int((Double(weightKg) * 2.20462).rounded()) } set: { weightKg = Int((Double($0) / 2.20462).rounded()) }
     }
 
     private func save() {
@@ -154,5 +115,64 @@ private struct SuggestedTargets: View {
         .padding(Space.inset)
         .background(Flow.fuel.subtle, in: .rect(cornerRadius: Radius.panel, style: .continuous))
         .animation(.nfBase, value: suggestion)
+    }
+}
+
+/// Height, weight and birth year as − and + rows (feet, inches and pounds in US units), and sex
+/// for the formula. Kept as centimetres and kilograms underneath.
+struct BodyFields: View {
+    @Binding var heightCm: Int
+    @Binding var weightKg: Double
+    @Binding var birthYear: Int
+    @Binding var sex: User.Body.Sex?
+
+    @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
+
+    private var isUS: Bool { UnitSystem(rawValue: system) == .us }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(spacing: 0) {
+                if isUS {
+                    GoalStepper(flow: .fuel, label: "Height, feet", unit: "ft", value: feet, range: 3...7, step: 1)
+                    GoalStepper(flow: .fuel, label: "Height, inches", unit: "in", value: inches, range: 0...11, step: 1)
+                    RowDivider()
+                    GoalStepper(flow: .fuel, label: "Weight", unit: "lb", value: pounds, range: 66...660, step: 1)
+                } else {
+                    GoalStepper(flow: .fuel, label: "Height", unit: "cm", value: $heightCm, range: 100...250, step: 1)
+                    RowDivider()
+                    GoalStepper(flow: .fuel, label: "Weight", unit: "kg", value: kilograms, range: 30...300, step: 1)
+                }
+                RowDivider()
+                GoalStepper(flow: .fuel, label: "Birth year", unit: "", value: $birthYear, range: 1920...2015, step: 1)
+            }
+            .panel()
+
+            ChoiceBar(label: "Sex, for the formula", options: [User.Body.Sex?.none, .female, .male], selection: $sex) {
+                switch $0 {
+                case .female?: "Female"
+                case .male?: "Male"
+                case nil: "Rather not say"
+                }
+            }
+        }
+    }
+
+    private var feet: Binding<Int> {
+        Binding { Int(Double(heightCm) / 2.54) / 12 } set: { heightCm = Int((Double($0 * 12 + inchesValue) * 2.54).rounded()) }
+    }
+
+    private var inchesValue: Int { Int((Double(heightCm) / 2.54).rounded()) % 12 }
+
+    private var inches: Binding<Int> {
+        Binding { inchesValue } set: { heightCm = Int((Double(feet.wrappedValue * 12 + $0) * 2.54).rounded()) }
+    }
+
+    private var kilograms: Binding<Int> {
+        Binding { Int(weightKg.rounded()) } set: { weightKg = Double($0) }
+    }
+
+    private var pounds: Binding<Int> {
+        Binding { Int((weightKg * 2.20462).rounded()) } set: { weightKg = Double($0) / 2.20462 }
     }
 }
