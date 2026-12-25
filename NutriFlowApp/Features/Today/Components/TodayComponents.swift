@@ -1,73 +1,87 @@
 import SwiftUI
 
-/// One flow on Today: where it stands in one line, with a thin bar toward the goal. A tap
-/// opens the numbers behind it, and anything to change, such as the weekly goal.
-struct FlowRow<Extra: View>: View {
+/// One line of the day: the flow's icon and name with a fact under it, and on the right its
+/// number with a chevron, or a control like water's − and +. Tapping the line goes where that
+/// flow is kept.
+/// Anything under it (a bar, the week's days) sits in line with the name.
+struct FlowRow<Trailing: View, Below: View>: View {
     let flow: Flow
-    /// Where it stands, as "1,240 / 2,000 kcal".
-    let value: String
-    /// Toward the goal, 0 to 1; no bar without one.
-    var fraction: Double?
-    /// The facts behind the line, shown when open.
-    let status: String
-    @ViewBuilder var extra: Extra
-
-    @State private var isOpen = false
+    /// The fact under the name: "28 of 150 g protein".
+    let detail: String
+    /// "380 / 2,000 kcal", part of the tap; nil when a control takes its place.
+    var value: String?
+    let action: () -> Void
+    @ViewBuilder var trailing: Trailing
+    @ViewBuilder var below: Below
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button {
-                withAnimation(.nfExpand) { isOpen.toggle() }
-            } label: {
-                VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Button(action: action) {
                     HStack(spacing: 12) {
                         FlowIcon(flow: flow)
-                        Text(flow.name)
-                            .nfFont(.headline)
-                            .foregroundStyle(.ink)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(flow.name)
+                                .nfFont(.headline)
+                                .foregroundStyle(.ink)
+                            Text(detail)
+                                .nfFont(.caption)
+                                .foregroundStyle(.inkMuted)
+                                .lineLimit(value == nil ? 2 : 1)
+                                .minimumScaleFactor(0.85)
+                                .contentTransition(.opacity)
+                        }
                         Spacer(minLength: 8)
-                        Text(value)
-                            .nfFont(.label)
-                            .foregroundStyle(.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .contentTransition(.numericText())
-                        Image(systemName: "chevron.down")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.inkMuted)
-                            .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        if let value {
+                            Text(value)
+                                .nfFont(.label)
+                                .foregroundStyle(.ink)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .contentTransition(.numericText())
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.inkMuted)
+                        }
                     }
-                    if let fraction {
-                        FillBar(fraction: fraction, color: flow.solid, track: Color.ink.opacity(0.06), height: 4)
-                            .padding(.leading, 40)
-                    }
+                    .contentShape(.rect)
                 }
-                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("plan-\(flow.name)")
+                trailing
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(isOpen ? "Shows less" : "Shows more")
-            .accessibilityIdentifier("plan-\(flow.name)")
-
-            if isOpen {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(status)
-                        .nfFont(.body)
-                        .foregroundStyle(.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    extra
-                }
+            below
                 .padding(.leading, 40)
-                .transition(.nfArrive)
-            }
         }
-        .padding(.vertical, 16)
+        .padding(.vertical, 14)
     }
 }
 
-extension FlowRow where Extra == EmptyView {
-    init(flow: Flow, value: String, fraction: Double? = nil, status: String) {
-        self.init(flow: flow, value: value, fraction: fraction, status: status) { EmptyView() }
+/// This week as a letter a day, filled on days with a workout and ringed today.
+struct WeekDots: View {
+    let days: [DayKey]
+    let initials: [String]
+    let trained: Set<DayKey>
+    let today: DayKey
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(days.enumerated()), id: \.offset) { index, day in
+                let done = trained.contains(day)
+                Text(initials[index])
+                    .nfFont(.caption)
+                    .foregroundStyle(done ? Color.white : day > today ? Color.inkMuted.opacity(0.6) : Color.inkMuted)
+                    .frame(width: 24, height: 24)
+                    .background(done ? Flow.train.solid : Color.clear, in: .circle)
+                    .overlay(Circle().strokeBorder(day == today && !done ? Flow.train.solid : Color.clear, lineWidth: 1.5))
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Trained on \(days.filter(trained.contains).count) of \(days.count) days this week")
+        .accessibilityIdentifier("weekDots")
     }
 }
 

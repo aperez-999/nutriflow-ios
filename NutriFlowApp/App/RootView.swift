@@ -81,7 +81,13 @@ private struct SignedInView: View {
         .environment(library)
         .environment(coach)
         .environment(\.openDestination, OpenDestinationAction { destination in
-            withAnimation(.nfBase) { tab = destination == .fuel ? .fuel : .today }
+            withAnimation(.nfBase) {
+                tab = switch destination {
+                case .today: .today
+                case .fuel: .fuel
+                case .train: .library
+                }
+            }
         })
         .haptic(.selection, trigger: tab)
         .fullScreenCover(isPresented: $welcoming) {
@@ -152,7 +158,7 @@ private struct SignedInView: View {
 }
 
 /// Where another tab can send you (Library's "See in Fuel").
-enum AppDestination { case today, fuel }
+enum AppDestination { case today, fuel, train }
 
 struct OpenDestinationAction {
     let action: (AppDestination) -> Void

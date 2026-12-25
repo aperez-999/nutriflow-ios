@@ -23,7 +23,8 @@ final class PortionsUITests: XCTestCase {
         XCTAssertTrue(banana.waitForExistence(timeout: 15))
         banana.tap()
         XCTAssertTrue(app.text(containing: "= 126 g").waitForExistence(timeout: 5), "1 banana is 126 g")
-        XCTAssertTrue(app.text(containing: "Fits your day").exists)
+        XCTAssertTrue(app.descendants(matching: .any)["leavesToday"].exists)
+        attach(app, "Log a meal, the amount")
 
         // In ounces, the same banana.
         app.buttons["portionUnit"].tap()

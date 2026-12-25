@@ -114,7 +114,7 @@ struct PortionUnit: Hashable, Identifiable {
 }
 
 /// How much of a food was eaten: a quantity of a unit.
-struct Portion: Equatable {
+struct Portion: Hashable {
     var unit: PortionUnit
     var quantity: Double
 

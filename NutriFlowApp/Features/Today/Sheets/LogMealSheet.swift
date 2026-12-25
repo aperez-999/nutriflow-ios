@@ -180,9 +180,10 @@ struct LogMealSheet: View {
         } action: {
             // While a search is typed there is nothing to log yet, and a button over the
             // keyboard would only cover the results.
-            if source == nil && isSearching {
+            // Nothing picked yet: no button, the page is for finding the food.
+            if source == nil && (isSearching || logged.isEmpty) {
                 EmptyView()
-            } else if source == nil && !logged.isEmpty {
+            } else if source == nil {
                 Button("Done") { dismiss() }
                     .buttonStyle(InkButtonStyle())
                     .accessibilityIdentifier("doneLogging")
@@ -225,11 +226,7 @@ struct LogMealSheet: View {
     }
 
     private var finding: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            if !isSearching {
-                ways.transition(.opacity.combined(with: .move(edge: .top)))
-            }
-
+        VStack(alignment: .leading, spacing: 20) {
             if isSearching {
                 // Not in the results? Type the numbers in, under the name already typed. Above the
                 // field, so the results under it never hide it.
@@ -249,17 +246,36 @@ struct LogMealSheet: View {
             }
 
             SearchPicker(
-                label: "Food",
+                label: "Search foods",
+                showsLabel: false,
                 prompt: "Search foods",
                 text: $query,
                 search: search,
                 name: \.displayName,
+                accessory: {
+                    if purpose == .log {
+                        Button(action: onScan) {
+                            Image(systemName: "barcode.viewfinder")
+                                .font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(.ink)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(PressableStyle())
+                        .accessibilityLabel("Scan a barcode")
+                        .accessibilityIdentifier("scanBarcode")
+                    }
+                },
                 top: { yourMatches }
             ) { food in
                 FoodResultRow(food: food)
             } onPick: { food in
                 portion = food.portions.defaultPortion()
                 choose(.food(food), name: food.displayName, nutrition: food.portions.nutrition(for: portion))
+            }
+
+            if !isSearching {
+                ways.transition(.opacity)
             }
 
             if !isSearching && (!usualFoods.isEmpty || !recentFoods.isEmpty || purpose == .log) {
@@ -319,13 +335,10 @@ struct LogMealSheet: View {
         }
     }
 
-    /// Scan, a photo, describe or quick add: four ways in, as one strip.
+    /// The other ways in, under the search: a photo, say it (or describe), or type the numbers.
+    /// The scanner sits in the search field.
     private var ways: some View {
-        HStack(spacing: 0) {
-            if purpose == .log {
-                WayTile(title: "Scan", systemImage: "barcode.viewfinder", action: onScan)
-                    .accessibilityIdentifier("scanBarcode")
-            }
+        HStack(spacing: 8) {
             WayTile(title: "Photo", systemImage: "camera") { estimating = .photo }
                 .accessibilityIdentifier("mealPhoto")
             // Logging: one sentence, every food in it logged on its own. Adding one food to a
@@ -342,8 +355,6 @@ struct LogMealSheet: View {
             }
             .accessibilityIdentifier("quickAdd")
         }
-        .background(.themeSurface, in: .rect(cornerRadius: Radius.control, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).strokeBorder(.border))
     }
 
     // MARK: The chosen food
@@ -414,12 +425,24 @@ struct LogMealSheet: View {
                     }
                 }
             } else {
-                VStack(alignment: .trailing, spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     MacroStrip(nutrition: typedNutrition)
-                    Button("Edit numbers") { editingNumbers = true }
-                        .nfFont(.label)
-                        .foregroundStyle(.tint)
-                        .accessibilityIdentifier("editNumbers")
+                    HStack(alignment: .firstTextBaseline) {
+                        // What today has left after this, for today only.
+                        if DayKey(day) == DayKey(.now), purpose == .log, left.calories > 0 {
+                            let after = Int((left.calories - typedNutrition.calories).rounded())
+                            Text(after >= 0 ? "Leaves \(after.formatted()) kcal today" : "\((-after).formatted()) kcal over today")
+                                .nfFont(.caption)
+                                .foregroundStyle(after >= 0 ? Color.inkMuted : Flow.fuel.text)
+                                .contentTransition(.numericText(value: Double(after)))
+                                .accessibilityIdentifier("leavesToday")
+                        }
+                        Spacer(minLength: 8)
+                        Button("Edit numbers") { editingNumbers = true }
+                            .nfFont(.label)
+                            .foregroundStyle(.tint)
+                            .accessibilityIdentifier("editNumbers")
+                    }
                 }
             }
 
@@ -474,7 +497,7 @@ struct LogMealSheet: View {
     private func detail(for source: Source) -> String? {
         switch source {
         case .food(let food): food.brandOwner?.titleCasedIfShouting ?? "USDA"
-        case .usual: "One of your usual foods"
+        case .usual: "Yours"
         case .described: "Estimate"
         case .typed: nil
         case .saved(let meal): meal.cookedGrams == nil ? "Saved meal, \(meal.items.count) \(meal.items.count == 1 ? "food" : "foods")"
@@ -594,7 +617,7 @@ struct LogMealSheet: View {
     }
 }
 
-/// A way in: scan, a photo, describe or type. An icon over a word, so four fit one strip.
+/// A way in: a photo, say it, describe or type. An icon beside a word, three to a row.
 private struct WayTile: View {
     let title: String
     let systemImage: String
@@ -602,18 +625,17 @@ private struct WayTile: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
+            HStack(spacing: 6) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(.ink)
-                    .frame(height: 24)
+                    .font(.system(size: 14, weight: .medium))
                 Text(title)
-                    .nfFont(.caption)
-                    .foregroundStyle(.ink)
+                    .nfFont(.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity, minHeight: 64)
+            .foregroundStyle(.ink)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(.themeSurface, in: .rect(cornerRadius: Radius.control, style: .continuous))
             .contentShape(.rect)
         }
         .buttonStyle(PressableStyle())
@@ -759,7 +781,7 @@ private struct UsualFoodsList: View {
                 if meal != foods.first { RowDivider() }
                 let starred = FavoriteFoods.contains(meal.foodName, in: favorites)
                 QuickRow(title: meal.foodName, starred: starred,
-                         detail: "\(meal.amountText), \(Int(meal.calories.rounded())) kcal, \(meal.protein.fieldText) g protein",
+                         detail: "\(meal.amountText), \(Int(meal.calories.rounded())) kcal, \(Int(meal.protein.rounded())) g protein",
                          actionLabel: "\(actionLabel) \(meal.foodName) again",
                          onPick: { onPick(meal) }, onAction: { onLogAgain(meal) })
                     .contextMenu {
@@ -876,7 +898,7 @@ private struct FoodResultRow: View {
                 Text("\(Int(nutrition.calories.rounded())) kcal")
                     .nfFont(.label)
                     .foregroundStyle(.ink)
-                Text("\(nutrition.protein.fieldText) g protein, \(portion.description)")
+                Text("\(Int(nutrition.protein.rounded())) g protein, \(portion.description)")
                     .nfFont(.caption)
                     .foregroundStyle(Flow.fuel.text)
             }

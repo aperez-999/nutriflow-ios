@@ -39,11 +39,14 @@ final class TodayFlowUITests: XCTestCase {
         // With the check-in done, the one button moves on to food; the check-in is under +.
         XCTAssertFalse(app.buttons["fullCheckIn"].exists)
 
-        // One line per flow; a tap opens the facts behind it.
-        app.scrollTo(app.buttons["plan-Recover"]).tap()
+        // One line per flow, its facts in view; Recover opens the check-in.
+        app.scrollTo(app.buttons["plan-Recover"])
         XCTAssertTrue(app.text(containing: "Slept 7 h, energy OK, sore legs").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Edit check-in"].exists)
-        app.swipeDown()
+        app.buttons["plan-Recover"].tap()
+        XCTAssertTrue(app.buttons["saveCheckIn"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["saveCheckIn"].waitForNonExistence(timeout: 5))
+        app.scrollToTop()
 
         // Log a meal by hand.
         app.todayAction("Log meal")
@@ -56,9 +59,12 @@ final class TodayFlowUITests: XCTestCase {
         // Today sums it up: what's left, and the meal ticked.
         XCTAssertTrue(app.text(containing: "450 of").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'todayMeal-' AND value == 'Done'")).firstMatch.exists)
-        app.scrollTo(app.buttons["plan-Fuel"]).tap()
+        // Fuel's line has the protein, and opens the diary.
+        app.scrollTo(app.buttons["plan-Fuel"])
         XCTAssertTrue(app.text(containing: "22 of 150 g protein").waitForExistence(timeout: 5))
         app.buttons["plan-Fuel"].tap()
+        XCTAssertTrue(app.buttons["Add to breakfast"].waitForExistence(timeout: 5), "On Fuel")
+        app.tabBars.buttons["Today"].tap()
 
         // Log a run the way it's written: a name and a line.
         app.todayAction("Log workout")
@@ -69,12 +75,13 @@ final class TodayFlowUITests: XCTestCase {
         let workout = app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Morning run, 30 min'")).firstMatch
         XCTAssertTrue(workout.waitForExistence(timeout: 10))
 
-        // Raise the training goal by one session, from the open Train line.
-        app.scrollTo(app.buttons["plan-Train"]).tap()
-        app.scrollTo(app.buttons["Change weekly goal"]).tap()
-        app.buttons["More training"].tap()
-        app.buttons["saveGoals"].tap()
-        XCTAssertTrue(app.text(containing: "/ 6 sessions").waitForExistence(timeout: 10))
+        // The week's days: today is filled in, and the line opens Train.
+        app.scrollTo(app.buttons["plan-Train"])
+        XCTAssertTrue(app.text(containing: "1 this week").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["weekDots"].label.contains("Trained on 1 of 7 days"))
+        app.buttons["plan-Train"].tap()
+        XCTAssertTrue(app.buttons["plans"].waitForExistence(timeout: 5) || app.text(containing: "What did you train").exists, "On Train")
+        app.tabBars.buttons["Today"].tap()
 
         // Everything was saved to the account: it is all still there after a relaunch.
         app.launchArguments = []
@@ -82,7 +89,7 @@ final class TodayFlowUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Morning run'")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "7 h").exists, "The check-in is still there")
-        XCTAssertTrue(app.text(containing: "/ 6 sessions").exists)
+        XCTAssertTrue(app.text(containing: "1 this week").exists)
     }
 
     /// Two taps: how you feel, then the time, and today's plan is on the page.

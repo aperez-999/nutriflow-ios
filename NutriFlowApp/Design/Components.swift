@@ -114,9 +114,12 @@ struct FormField<Field: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .nfFont(.label)
-                .foregroundStyle(.ink)
+            // An empty label shows no title; the field still says what it is to VoiceOver.
+            if !label.isEmpty {
+                Text(label)
+                    .nfFont(.label)
+                    .foregroundStyle(.ink)
+            }
             field
                 .nfFont(.body)
                 .foregroundStyle(.ink)

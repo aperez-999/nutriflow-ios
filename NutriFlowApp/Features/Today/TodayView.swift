@@ -4,13 +4,14 @@ import SwiftUI
 /// three flows in a line each, and what's been logged. Details open in place.
 struct TodayView: View {
     enum Sheet: String, Identifiable {
-        case checkIn, workout, goals, week
+        case checkIn, workout, week
         var id: String { rawValue }
     }
 
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openDestination) private var openDestination
     let user: User
 
     /// When sessions usually are, for what to eat before and after; asked once on Today.
@@ -21,6 +22,7 @@ struct TodayView: View {
     @AppStorage(WeekReview.hiddenKey) private var hiddenWeek = ""
     @State private var editingWorkout: Workout?
     @State private var foodEntry: FoodEntry?
+    @AppStorage(Suggestions.storageKey) private var suggestionsOn = true
     /// An Up next plate, open to check and log.
     @State private var plate: NextMeal?
     @State private var errorMessage: String?
@@ -107,7 +109,8 @@ struct TodayView: View {
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
-                if summary.streak > 0 {
+                // From two days: a one-day streak says nothing yet.
+                if summary.streak >= 2 {
                     StreakBadge(streak: summary.streak)
                 }
             }
@@ -239,7 +242,8 @@ struct TodayView: View {
         }
     }
 
-    /// Fuel, training and recovery, a line each.
+    /// Fuel, training and recovery, a line each. Fuel opens the diary, Train the Train tab
+    /// with the week's days under it, and Recover the check-in, with water's − and + on its line.
     private func flows(_ summary: DaySummary) -> some View {
         let goals = user.goals
         let targets = FuelTargets(goals: goals)
@@ -247,29 +251,61 @@ struct TodayView: View {
         let fuelValue = caloriesShown == .left
             ? "\(max(targets.calories - eaten, 0).formatted()) kcal left"
             : "\(eaten.formatted()) / \(targets.calories.formatted()) kcal"
-        let weekLeft = max(goals.weeklyWorkouts - summary.weeklyWorkouts, 0)
+        let start = WeekStart(rawValue: weekStart) ?? .monday
+        let first = start.start(of: store.today)
+        let days = (0..<7).map { first.adding(days: $0) }
+        let trained = Set(store.workouts.map { DayKey($0.date) }).intersection(days)
+        let cups = store.waterToday
 
         return SettingsSection(title: "Your day") {
-            FlowRow(flow: .fuel, value: fuelValue,
-                    fraction: targets.calories > 0 ? summary.calories / Double(targets.calories) : 0,
-                    status: eaten == 0 ? "Nothing eaten yet." : "\(Int(summary.protein.rounded())) of \(targets.protein) g protein.")
+            FlowRow(flow: .fuel, detail: "\(Int(summary.protein.rounded())) of \(targets.protein) g protein",
+                    value: fuelValue, action: { openDestination(.fuel) }) {
+                EmptyView()
+            } below: {
+                FillBar(fraction: targets.calories > 0 ? summary.calories / Double(targets.calories) : 0,
+                        color: Flow.fuel.solid, track: Color.ink.opacity(0.06), height: 4)
+            }
             RowDivider()
-            FlowRow(flow: .train, value: "\(summary.weeklyWorkouts) / \(goals.weeklyWorkouts) sessions",
-                    fraction: goals.weeklyWorkouts > 0 ? Double(summary.weeklyWorkouts) / Double(goals.weeklyWorkouts) : 0,
-                    status: weekLeft == 0 ? "Week goal hit." : "\(weekLeft) to go this week.") {
-                textButton("Change weekly goal") { sheet = .goals }
+            FlowRow(flow: .train,
+                    detail: trained.count >= goals.weeklyWorkouts ? "Goal of \(goals.weeklyWorkouts) reached"
+                        : "Goal is \(goals.weeklyWorkouts) a week",
+                    value: "\(trained.count) this week", action: { openDestination(.train) }) {
+                EmptyView()
+            } below: {
+                WeekDots(days: days, initials: start.initials, trained: trained, today: store.today)
             }
             RowDivider()
             FlowRow(flow: .recover,
-                    value: summary.checkIn.map { "\($0.sleepHours.fieldText) h, \($0.waterCups)/\(waterGoal) cups" }
-                        ?? (store.waterToday > 0 ? "\(store.waterToday)/\(waterGoal) cups" : "Not checked in"),
-                    fraction: Double(store.waterToday) / Double(max(waterGoal, 1)),
-                    status: summary.checkIn.map(recoverFacts) ?? "Check in to add how you feel.") {
-                WaterBottle(cups: store.waterToday, goal: waterGoal,
-                            onAdd: { store.setWater(cups: store.waterToday + 1) },
-                            onRemove: { store.setWater(cups: store.waterToday - 1) })
-                    .padding(.vertical, 4)
-                textButton(summary.checkIn == nil ? "Check in" : "Edit check-in") { sheet = .checkIn }
+                    detail: summary.checkIn.map(recoverFacts) ?? "Not checked in",
+                    action: { sheet = .checkIn }) {
+                HStack(spacing: 8) {
+                    StepButton(systemImage: "minus", label: "Remove a cup", isEnabled: cups > 0) {
+                        store.setWater(cups: cups - 1)
+                    }
+                    .accessibilityIdentifier("waterRemove")
+                    VStack(spacing: 0) {
+                        Text("\(cups)/\(waterGoal)")
+                            .nfFont(.label)
+                            .foregroundStyle(.ink)
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: Double(cups)))
+                        Text("cups")
+                            .nfFont(.caption)
+                            .foregroundStyle(.inkMuted)
+                    }
+                    .frame(minWidth: 36)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("waterCups")
+                    StepButton(systemImage: "plus", label: "Add a cup", isEnabled: cups < 30) {
+                        store.setWater(cups: cups + 1)
+                    }
+                    .accessibilityIdentifier("waterAdd")
+                }
+                .haptic(.selection, trigger: cups)
+            } below: {
+                FillBar(fraction: Double(cups) / Double(max(waterGoal, 1)),
+                        color: Flow.recover.solid, track: Color.ink.opacity(0.06), height: 4)
+                    .animation(.nfFill, value: cups)
             }
         }
     }
@@ -279,7 +315,7 @@ struct TodayView: View {
         let time = SessionTime(rawValue: trainingTime)
         let options = store.nextMeals(goals: user.goals, trainingTime: time)
         let asks = time == nil && (summary.checkIn?.minutesAvailable ?? 0) > 0
-        if !options.isEmpty || asks {
+        if suggestionsOn && (!options.isEmpty || asks) {
             NextMealSection(options: options, asksTrainingTime: asks,
                             trainingTime: Binding(get: { time }, set: { trainingTime = $0?.rawValue ?? "" }),
                             onAsk: { onAsk(NextMeal.whyQuestion($0)) },
@@ -364,15 +400,6 @@ struct TodayView: View {
         .accessibilityValue(done ? "Done" : "Not yet")
     }
 
-    /// A text action inside an open row, in the theme’s color.
-    private func textButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .nfFont(.label)
-            .foregroundStyle(.tint)
-            .padding(.top, 4)
-            .frame(minHeight: 44, alignment: .leading)
-    }
-
     private func run(_ step: DaySummary.Step, _ summary: DaySummary) {
         switch step {
         case .checkIn: sheet = .checkIn
@@ -445,8 +472,6 @@ struct TodayView: View {
                 self.sheet = nil
                 onAsk(question)
             })
-        case .goals:
-            GoalsSheet(goals: user.goals, onSave: { try await store.updateGoals($0); Toaster.shared.show("Goal saved") })
         }
     }
 

@@ -17,6 +17,7 @@ struct FuelView: View {
     /// Select mode: the ids of the ticked foods, or nil when not selecting.
     @State private var selection: Set<String>?
     @AppStorage(FuelNutrient.storageKey) private var nutrients = FuelNutrient.standardValue
+    @AppStorage(Suggestions.storageKey) private var suggestionsOn = true
     @State private var errorMessage: String?
 
     var body: some View {
@@ -45,7 +46,7 @@ struct FuelView: View {
                                          burned: store.energy?.isReady == true ? store.energy?.expenditure : nil,
                                          trained: store.workouts.contains { DayKey($0.date) == day && $0.caloriesBurned > 0 },
                                          nutrients: FuelNutrient.list(nutrients),
-                                         next: day == today
+                                         next: day == today && suggestionsOn
                                             ? FuelAdvice.parts(eaten: fuel.eaten, targets: targets,
                                                                hour: Calendar.current.component(.hour, from: .now))
                                             : nil) {
@@ -331,9 +332,9 @@ private struct DayStrip: View {
 
 // MARK: - Meals
 
-/// One meal of the day, as a food diary has it: + to add, its name, calories and the nutrients
-/// picked on Fuel, and its foods under a header that opens and closes. Foods can be dragged in
-/// from another meal.
+/// One meal of the day, as a food diary has it: its name with the nutrients picked on Fuel
+/// under it, its calories, + to add, and its foods below. Foods can be dragged in from
+/// another meal.
 private struct MealGroup: View {
     let kind: Meal.Kind
     let meals: [Meal]
@@ -355,10 +356,8 @@ private struct MealGroup: View {
     let onDrop: ([String]) -> Void
     let onDelete: (Meal) -> Void
 
-    @State private var isOpen: Bool?
     @State private var isTargeted = false
 
-    private var open: Bool { isOpen ?? !meals.isEmpty }
     private var otherKinds: [Meal.Kind] { Meal.Kind.allCases.filter { $0 != kind } }
 
     private var total: Nutrition {
@@ -372,36 +371,21 @@ private struct MealGroup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Button { withAnimation(.nfExpand) { isOpen = !open } } label: {
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(kind.rawValue)
-                                .nfFont(.headline)
-                                .foregroundStyle(meals.isEmpty ? .inkMuted : .ink)
-                            if !meals.isEmpty {
-                                Text(meals.count == 1 ? "1 food" : "\(meals.count) foods")
-                                    .nfFont(.caption)
-                                    .foregroundStyle(.inkMuted)
-                            }
-                        }
-                        Spacer(minLength: 4)
-                        if !meals.isEmpty {
-                            Text("\(Int(total.calories.rounded()).formatted()) kcal")
-                                .nfFont(.headline)
-                                .foregroundStyle(.ink)
-                                .contentTransition(.numericText(value: total.calories))
-                            Image(systemName: "chevron.down")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.inkMuted)
-                                .rotationEffect(.degrees(open ? 0 : -90))
-                        }
-                    }
-                    .contentShape(.rect)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(kind.rawValue)
+                        .nfFont(.headline)
+                        .foregroundStyle(meals.isEmpty ? .inkMuted : .ink)
+                        .accessibilityAddTraits(.isHeader)
+                    if !meals.isEmpty { totals }
                 }
-                .buttonStyle(.plain)
-                .disabled(meals.isEmpty)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityHint(meals.isEmpty ? "" : open ? "Hides the foods" : "Shows the foods")
+                Spacer(minLength: 4)
+                if !meals.isEmpty {
+                    Text("\(Int(total.calories.rounded()).formatted()) kcal")
+                        .nfFont(.headline)
+                        .foregroundStyle(.ink)
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: total.calories))
+                }
                 if !meals.isEmpty && selection == nil {
                     Menu {
                         Button("Save as a meal", systemImage: "bookmark", action: onSaveAsMeal)
@@ -435,23 +419,17 @@ private struct MealGroup: View {
                     .accessibilityLabel("Add to \(kind.rawValue.lowercased())")
                 }
             }
-            if !meals.isEmpty {
-                totals.padding(.top, 4)
-            }
             if let sameAsDayBefore, selection == nil {
                 sameButton(sameAsDayBefore).padding(.top, 10)
             }
-            if open && !meals.isEmpty {
+            if !meals.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(meals) { meal in
-                        if meal != meals.first { RowDivider() }
+                        RowDivider()
                         row(meal)
                     }
                 }
-                // The foods sit under their meal.
-                .padding(.leading, 14)
                 .padding(.top, 8)
-                .transition(.nfArrive)
             }
         }
         .padding(.horizontal, Space.inset)
@@ -467,20 +445,14 @@ private struct MealGroup: View {
         } isTargeted: { isTargeted = $0 }
     }
 
-    /// The meal's totals for the nutrients picked on Fuel, each named in full with its color.
+    /// The meal's totals for the nutrients picked on Fuel, as one line: "45 g protein, 60 g carbs".
     private var totals: some View {
-        HStack(spacing: 14) {
-            ForEach(nutrients) { nutrient in
-                HStack(spacing: 5) {
-                    Circle().fill(nutrient.color).frame(width: 6, height: 6)
-                    Text("\(Int(nutrient.eaten(total).rounded()))\u{00A0}\(nutrient.unit) \(nutrient.title.lowercased())")
-                        .nfFont(.caption)
-                        .foregroundStyle(.inkMuted)
-                        .lineLimit(1)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Text(nutrients.map { "\(Int($0.eaten(total).rounded()))\u{00A0}\($0.unit) \($0.title.lowercased())" }
+            .joined(separator: ", "))
+            .nfFont(.caption)
+            .foregroundStyle(.inkMuted)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(nutrients.map { "\($0.title) \(Int($0.eaten(total).rounded())) \($0.unit == "g" ? "grams" : "milligrams")" }.joined(separator: ", "))
         .accessibilityIdentifier("mealTotals-\(kind.rawValue)")
@@ -505,9 +477,7 @@ private struct MealGroup: View {
             .accessibilityIdentifier("select-\(meal.foodName)")
         } else {
             Button { onEdit(meal) } label: {
-                FoodLine(meal: meal) {
-                    Circle().fill(Flow.fuel.solid.opacity(0.6)).frame(width: 6, height: 6)
-                }
+                FoodLine(meal: meal) { EmptyView() }
             }
             .buttonStyle(.plain)
             .accessibilityHint("Edit")
@@ -566,8 +536,10 @@ private struct FoodLine<Leading: View>: View {
         // Read here so the amount follows a change of units.
         let _ = system
         HStack(spacing: 12) {
-            leading
-                .frame(width: 24)
+            // Only in Select mode: the tick.
+            if Leading.self != EmptyView.self {
+                leading.frame(width: 24)
+            }
             // The food, and under it how much: "130 g", "1 bottle · 340 ml".
             VStack(alignment: .leading, spacing: 2) {
                 Text(meal.foodName)
@@ -619,7 +591,7 @@ private struct DiarySummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.group) {
             HStack(alignment: .firstTextBaseline) {
-                Text(isToday ? "Today’s energy" : "Energy")
+                Text("Calories")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
                 Spacer()

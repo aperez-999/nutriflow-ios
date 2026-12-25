@@ -22,6 +22,7 @@ struct SettingsView: View {
     @AppStorage(TextSize.storageKey) private var textSize = TextSize.standard
     @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
     @AppStorage(Haptics.storageKey) private var hapticsOn = true
+    @AppStorage(Suggestions.storageKey) private var suggestionsOn = true
     @AppStorage(CardStyle.storageKey) private var cardStyle = CardStyle.soft
     @AppStorage(StartTab.storageKey) private var startTab = StartTab.today
     @AppStorage(TodayCalories.storageKey) private var todayCalories = TodayCalories.eaten
@@ -230,6 +231,10 @@ struct SettingsView: View {
             RowDivider()
             SettingsRow(title: "Meals", systemImage: "list.bullet", detail: user.meals.joined(separator: ", ")) { sheet = .meals }
                 .accessibilityIdentifier("mealsSetting")
+            RowDivider()
+            SettingsToggle(title: "Food suggestions", detail: "Up next on Today, and amounts that fit what’s left",
+                           isOn: $suggestionsOn)
+                .accessibilityIdentifier("suggestionsToggle")
             RowDivider()
             SettingsToggle(title: "Haptics", detail: nil,
                            isOn: $hapticsOn)

@@ -2,12 +2,16 @@ import SwiftUI
 
 /// A text field that searches as you type (after a short pause) and lists matches under it.
 /// Picking one fills the field with its name; typing something else keeps what you typed.
-struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View, Top: View>: View {
+struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View, Top: View, Accessory: View>: View {
+    /// What the field is, said to VoiceOver; shown above it only when `showsLabel`.
     let label: String
+    var showsLabel = true
     let prompt: String
     @Binding var text: String
     let search: (String) async throws -> SearchResults<Item>
     let name: (Item) -> String
+    /// At the end of the field, such as a scan button.
+    @ViewBuilder var accessory: () -> Accessory
     /// Shown between the field and the results, such as matches of your own.
     @ViewBuilder var top: () -> Top
     @ViewBuilder let row: (Item) -> Row
@@ -24,7 +28,7 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View, Top: 
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            FormField(label: label, isFocused: isFocused) {
+            FormField(label: showsLabel ? label : "", isFocused: isFocused) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.inkMuted)
@@ -35,6 +39,8 @@ struct SearchPicker<Item: Identifiable & Equatable & Decodable, Row: View, Top: 
                         .accessibilityIdentifier("search")
                     if isSearching {
                         ProgressView().controlSize(.small)
+                    } else {
+                        accessory()
                     }
                 }
             }

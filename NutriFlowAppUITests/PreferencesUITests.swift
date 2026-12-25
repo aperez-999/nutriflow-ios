@@ -23,8 +23,6 @@ final class PreferencesUITests: XCTestCase {
         app.quickAdd("Greek yogurt bowl", calories: "380", protein: "28")
         XCTAssertTrue(app.text(containing: "380 of").waitForExistence(timeout: 10), "Logged, on Today's summary")
         attach(app, "Today")
-        app.buttons["plan-Fuel"].tap()
-        attach(app, "Today, Fuel open")
         app.swipeUp()
         attach(app, "Today, scrolled")
         app.tabBars.buttons["Fuel"].tap()

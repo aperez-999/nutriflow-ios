@@ -244,10 +244,7 @@ struct FoodFitTests {
                           to: summary(eaten: 1000, protein: 60), targets: FuelTargets(goals: goals))
 
         #expect(fit.headline == "Fits today")
-        #expect(fit.notes == [
-            "30 g protein. Gets you to 60% of today’s.",
-            "Leaves 600 kcal for the rest of today.",
-        ])
+        #expect(fit.notes == ["Leaves 600 kcal for the rest of today."])
         #expect(fit.calorieFractions.before == 0.5)
         #expect(fit.calorieFractions.after == 0.7)
     }
@@ -257,15 +254,8 @@ struct FoodFitTests {
                           to: summary(eaten: 1800, protein: 100), targets: FuelTargets(goals: goals))
 
         #expect(fit.headline == "Goes past today’s calories")
-        #expect(fit.notes[0] == "Gets you to 70% of today’s protein.")
-        #expect(fit.notes[1] == "400 kcal past your 2,000 kcal goal.")
+        #expect(fit.notes == ["400 kcal past your 2,000 kcal goal."])
         #expect(fit.calorieFractions.after == 1, "The bar stops at the goal")
-    }
-
-    @Test func proteinAfterASessionIsWellTimed() {
-        let fit = FoodFit(adding: Nutrition(calories: 200, protein: 25, carbs: 10, fats: 3),
-                          to: summary(eaten: 0, protein: 0, trained: true), targets: FuelTargets(goals: goals))
-        #expect(fit.notes.last == "Good after today’s session.")
     }
 }
 

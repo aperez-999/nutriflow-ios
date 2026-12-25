@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// "Does this fit today?": the day's calories and protein before and after this food,
-/// with what it means in a sentence or two.
+/// "After this": the day's calories and protein before and after this food, and what's left.
 struct FoodFitCard: View {
     let fit: FoodFit
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Does this fit today?")
+                Text("After this")
                     .nfFont(.label)
                     .foregroundStyle(.inkMuted)
                 Text(fit.headline)

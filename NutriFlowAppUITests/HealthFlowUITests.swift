@@ -50,7 +50,7 @@ final class HealthFlowUITests: XCTestCase {
 
         // Saved, and the recover line has the sleep.
         XCTAssertTrue(app.buttons["saveCheckIn"].waitForNonExistence(timeout: 10))
-        app.scrollTo(app.buttons["plan-Recover"]).tap()
+        app.scrollTo(app.buttons["plan-Recover"])
         XCTAssertTrue(app.text(containing: "Slept 7.5 h").waitForExistence(timeout: 5))
     }
 }

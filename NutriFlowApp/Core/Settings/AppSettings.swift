@@ -167,3 +167,9 @@ enum WaterGoal {
     static let standard = 8
     static let options = [6, 8, 10, 12]
 }
+
+/// Whether the app suggests what to eat: Up next on Today, the next meal's amounts on Fuel, and
+/// an amount that fits today when logging. Kept on this phone; on unless switched off.
+enum Suggestions {
+    static let storageKey = "suggestions"
+}

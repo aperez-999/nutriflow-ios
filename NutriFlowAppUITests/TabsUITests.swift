@@ -17,7 +17,7 @@ final class TabsUITests: XCTestCase {
         app.signUp(name: name, email: email)
 
         app.tabBars.buttons["Fuel"].tap()
-        XCTAssertTrue(app.staticTexts["Today’s energy"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Calories"].waitForExistence(timeout: 10))
 
         // A high-protein split of 2,000 kcal is 200 g protein, and the targets stay as set.
         app.buttons["Edit targets"].tap()

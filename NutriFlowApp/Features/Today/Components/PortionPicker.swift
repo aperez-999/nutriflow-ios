@@ -2,7 +2,8 @@ import SwiftUI
 
 /// How much was eaten: a number (typed, or stepped with − and +) of a unit picked from the
 /// food's own: its serving, household measures like "cup, cooked", or grams and ounces.
-/// With what's left of today, it also suggests an amount that fits.
+/// Under it, the common amounts one tap away, and with what's left of today (and suggestions
+/// on), the amount that fits.
 struct PortionPicker: View {
     let portions: FoodPortions
     @Binding var portion: Portion
@@ -10,15 +11,21 @@ struct PortionPicker: View {
     var left: Nutrition?
 
     @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
+    @AppStorage(Suggestions.storageKey) private var suggestionsOn = true
     @State private var text = ""
     @FocusState private var isTyping: Bool
 
     private var units: [PortionUnit] { portions.units(for: UnitSystem(rawValue: system) ?? .metric) }
 
     private var suggestion: Portion? {
-        guard let left else { return nil }
-        return PortionSuggestion.suggest(portions, in: portion.unit, left: left,
-                                         hour: Calendar.current.component(.hour, from: .now))
+        guard let left, suggestionsOn,
+              let fit = PortionSuggestion.suggest(portions, in: portion.unit, left: left,
+                                                  hour: Calendar.current.component(.hour, from: .now)) else { return nil }
+        // Only an amount someone would eat: between half and two and a half of a usual portion.
+        let usual = portions.nutrition(for: portions.defaultPortion(for: UnitSystem(rawValue: system) ?? .metric)).calories
+        let calories = portions.nutrition(for: fit).calories
+        guard usual > 0, calories >= usual * 0.5, calories <= usual * 2.5 else { return nil }
+        return fit
     }
 
     var body: some View {
@@ -51,10 +58,7 @@ struct PortionPicker: View {
                 StepButton(systemImage: "plus", label: "More", isEnabled: portion.quantity < portion.unit.range.upperBound) { step(1) }
             }
 
-            if let suggestion, suggestion != portion {
-                SuggestionRow(text: suggestionText(suggestion)) { portion = suggestion }
-                    .transition(.nfArrive)
-            }
+            quickAmounts
         }
         .animation(.nfFast, value: portion)
         .haptic(.selection, trigger: portion) { _, _ in !isTyping }
@@ -126,9 +130,38 @@ struct PortionPicker: View {
         .disabled(units.count < 2)
     }
 
-    private func suggestionText(_ suggestion: Portion) -> String {
-        let nutrition = portions.nutrition(for: suggestion)
-        return "Fits your day: \(suggestion.description), \(Int(nutrition.calories.rounded())) kcal and \(nutrition.protein.fieldText) g protein."
+    /// One of the food's serving and measures, and a round weight or volume: "1 cup, cooked",
+    /// "100 g". Two at most, and never the same amount twice.
+    private var common: [Portion] {
+        var picks = units.filter { $0.kind == .serving || $0.kind == .measure }.prefix(2).map { Portion(unit: $0, quantity: 1) }
+        let us = UnitSystem(rawValue: system) == .us
+        let round: Portion? = if units.contains(.gram) || units.contains(.ounce) {
+            us ? Portion(unit: .ounce, quantity: 4) : Portion(unit: .gram, quantity: 100)
+        } else if units.contains(.millilitre) || units.contains(.fluidOunce) {
+            us ? Portion(unit: .fluidOunce, quantity: 8) : Portion(unit: .millilitre, quantity: 250)
+        } else { nil }
+        if let round { picks.append(round) }
+        return picks
+    }
+
+    /// The amounts one tap away; the one in use is marked.
+    @ViewBuilder private var quickAmounts: some View {
+        let suggested = suggestion.flatMap { s in common.contains(s) ? nil : s }
+        if common.count + (suggested == nil ? 0 : 1) > 1 {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    if let suggested {
+                        AmountChip(caption: "Fits today", amount: suggested.description, isOn: suggested == portion) { portion = suggested }
+                            .accessibilityIdentifier("useSuggestion")
+                    }
+                    ForEach(common, id: \.self) { pick in
+                        AmountChip(caption: nil, amount: pick.description, isOn: pick == portion) { portion = pick }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+        }
     }
 
     private func step(_ direction: Double) {
@@ -139,28 +172,31 @@ struct PortionPicker: View {
     }
 }
 
-/// "Fits your day: …" with a button that uses it.
-private struct SuggestionRow: View {
-    let text: String
-    let onUse: () -> Void
+/// An amount to tap: "1 cup, cooked", or with a word before it, "Fits today 150 g".
+private struct AmountChip: View {
+    let caption: String?
+    let amount: String
+    let isOn: Bool
+    let action: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: "lightbulb")
-                .font(.footnote)
-                .foregroundStyle(.inkMuted)
-            Text(text)
-                .nfFont(.caption)
-                .foregroundStyle(.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
-            Button("Use", action: onUse)
-                .nfFont(.label)
-                .foregroundStyle(Flow.fuel.text)
-                .accessibilityIdentifier("useSuggestion")
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let caption {
+                    Text(caption).foregroundStyle(Flow.fuel.text)
+                }
+                Text(amount).foregroundStyle(.ink)
+            }
+            .nfFont(.label)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 36)
+            .background(isOn ? Color.surfaceMuted : Color.clear, in: .rect(cornerRadius: Radius.control))
+            .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(isOn ? Color.borderStrong : Color.border))
+            .contentShape(.rect)
         }
-        .padding(10)
-        .background(Flow.fuel.subtle, in: .rect(cornerRadius: Radius.control))
-        .accessibilityElement(children: .combine)
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel([caption, amount].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

@@ -16,16 +16,17 @@ final class DailyDetailsUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
 
-        // Water from the bottle on Recover, before checking in: each tap is a cup.
+        // Water on Recover's line, before checking in: each + is a cup.
         let recover = app.buttons["plan-Recover"]
         XCTAssertTrue(app.scrollTo(recover).waitForExistence(timeout: 10))
-        recover.tap()
-        let bottle = app.buttons["waterBottle"]
-        XCTAssertTrue(app.scrollTo(bottle).waitForExistence(timeout: 5))
-        bottle.tap()
-        bottle.tap()
-        XCTAssertTrue(app.text(containing: "2 of 8 cups").waitForExistence(timeout: 5))
-        attach(app, "Water bottle")
+        let add = app.buttons["waterAdd"]
+        add.tap()
+        add.tap()
+        add.tap()
+        app.buttons["waterRemove"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["waterCups"].label.contains("2/8"),
+                      app.descendants(matching: .any)["waterCups"].label)
+        attach(app, "Water on Today")
 
         // The check-in starts with those cups and keeps them.
         app.scrollToTop()
@@ -34,7 +35,7 @@ final class DailyDetailsUITests: XCTestCase {
         app.buttons["saveCheckIn"].tap()
         XCTAssertTrue(app.buttons["saveCheckIn"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.scrollTo(recover).waitForExistence(timeout: 10))
-        XCTAssertTrue(app.text(containing: "2/8 cups").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["waterCups"].label.contains("2/8"))
 
         // Two workouts named like a split; Train reads them.
         for day in ["Upper", "Lower"] {
