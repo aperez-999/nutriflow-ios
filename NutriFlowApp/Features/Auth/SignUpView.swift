@@ -39,7 +39,9 @@ struct SignUpView: View {
     }
 
     var body: some View {
-        AuthScreen(title: "Create your account", description: "Takes a minute. Then a few quick questions to set up your targets.", showsSample: true) {
+        AuthScreen(title: "Create your account", description: "Takes a minute. Then a few quick questions to set up your targets.") {
+            SignUpSteps()
+        } content: {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)

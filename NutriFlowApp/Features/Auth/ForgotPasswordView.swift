@@ -15,17 +15,22 @@ struct ForgotPasswordView: View {
     @FocusState private var emailFocused: Bool
 
     var body: some View {
-        AuthScreen(title: "Reset your password", description: "We’ll email you a link to choose a new one.") {
+        AuthScreen(title: confirmation == nil ? "Reset your password" : "Check your email",
+                   description: confirmation == nil ? "We’ll email you a link to choose a new one." : "The link is on its way to \(email).",
+                   centered: true) {
+            AuthSymbol(systemName: confirmation == nil ? "key" : "envelope.open", bounce: confirmation != nil)
+        } content: {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
                 }
 
                 if let confirmation {
-                    Label(confirmation, systemImage: "envelope")
-                        .nfFont(.body)
-                        .foregroundStyle(.ink)
-                        .panel()
+                    Text(confirmation)
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
                         .transition(.nfArrive)
                     // Mail's own link; without Mail installed the button does nothing.
                     Button("Open Mail") { openURL(URL(string: "message://")!) }

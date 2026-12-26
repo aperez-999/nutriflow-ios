@@ -21,6 +21,8 @@ struct LibraryView: View {
         let draft: SessionDraft
     }
     @State private var notebook: Page?
+    @State private var path = NavigationPath()
+    @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday.rawValue
 
     /// A notebook page to open: blank, listening, or a saved workout.
     struct Page: Identifiable {
@@ -32,7 +34,7 @@ struct LibraryView: View {
     let onAsk: (String) -> Void
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.section) {
                     Text("Train")
@@ -50,7 +52,8 @@ struct LibraryView: View {
                                     onWrite: { notebook = Page() },
                                     onSay: { notebook = Page(listens: true) },
                                     onLive: { logging = Logging(draft: $0) })
-                        hero
+                            .tourStop(.trainLog)
+                        trainingToday
                         let past = today.workouts.filter { DayKey($0.date) <= DayKey(.now) }
                         if !past.isEmpty {
                             ThisWeek(workouts: past)
@@ -65,6 +68,7 @@ struct LibraryView: View {
             }
             .themedBackground()
             .refreshable { await store.load() }
+            .tour(.train, userID: session.session?.user.id ?? "", ready: today.phase == .loaded && session.session != nil)
             .sheet(item: $notebook) { page in
                 if let workout = page.editing {
                     NotebookSheet(editing: workout)
@@ -150,18 +154,29 @@ struct LibraryView: View {
         }
     }
 
-    /// The next session still to log from the newest training plan; without any plan, what
-    /// the Library is for and a way to start one.
-    @ViewBuilder
-    private var hero: some View {
-        if let plan = store.plans(of: .training).first(where: { $0.completedCount < $0.items.count }),
-           let next = plan.items.first(where: { !$0.isCompleted }) {
-            NavigationLink(value: plan.id) {
-                UpNextCard(plan: plan, session: next)
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("upNext")
+    /// Today's session, said for today: from the newest plan, the check-in or the split.
+    @ViewBuilder private var trainingToday: some View {
+        if let user = session.session?.user, today.phase == .loaded {
+            let plan = store.plans(of: .training).first { $0.completedCount < $0.items.count }
+            let state = today.trainingToday(plan: plan, goals: user.goals, weekStart: WeekStart(rawValue: weekStart) ?? .monday)
+            TrainingTodayCard(today: state, onStart: { begin(state) }, onOpenPlan: { path.append($0) })
+                .tourStop(.trainToday)
         }
+    }
+
+    /// A live session for today's: last time's sets for a split day, the plan's exercises
+    /// otherwise. One left open comes back instead.
+    private func begin(_ state: TrainingToday) {
+        if let unfinished, unfinished.isLive { return logging = Logging(draft: unfinished) }
+        guard case .session(let title, _, let exercises) = state.state else { return }
+        var draft = SessionDraft.live()
+        draft.name = title
+        var suggestions = WorkoutPlanner.plan(named: title, history: today.workouts, library: store.exercises?.exercises ?? [])
+        if suggestions.isEmpty {
+            suggestions = exercises.map { WorkoutPlanner.Suggestion(exercise: Workout.Exercise(name: $0, sets: [])) }
+        }
+        draft.apply(suggestions, history: today.workouts)
+        logging = Logging(draft: draft)
     }
 
     /// The muscles worked by the last seven days' workouts, matched to the exercise library.
@@ -193,53 +208,6 @@ struct LibraryView: View {
                 }
             }
         }
-    }
-}
-
-/// The next session of the current plan, as the first thing on the page.
-private struct UpNextCard: View {
-    let plan: SavedPlan
-    let session: PlanItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Up next")
-                    .nfFont(.caption)
-                    .foregroundStyle(Flow.train.text)
-                Spacer()
-                Text("\(plan.completedCount + 1) of \(plan.items.count)")
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text(session.title)
-                    .nfFont(.title)
-                    .foregroundStyle(.ink)
-                    .multilineTextAlignment(.leading)
-                Text("\(session.minutes) min, \(session.intensity.rawValue), \(plan.title)")
-                    .nfFont(.label)
-                    .foregroundStyle(.inkMuted)
-                    .lineLimit(2)
-            }
-            // The plan as dots: done, next, still to come.
-            HStack(spacing: 6) {
-                ForEach(Array(plan.items.enumerated()), id: \.offset) { index, item in
-                    Capsule()
-                        .fill(item.isCompleted ? Flow.train.solid : index == plan.completedCount ? Flow.train.solid.opacity(0.45) : Color.ink.opacity(0.08))
-                        .frame(height: 6)
-                }
-            }
-            .accessibilityHidden(true)
-        }
-        .padding(Space.inset)
-        .background {
-            RoundedRectangle(cornerRadius: Radius.panel)
-                .fill(.themeSurface)
-        }
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens the plan")
     }
 }
 

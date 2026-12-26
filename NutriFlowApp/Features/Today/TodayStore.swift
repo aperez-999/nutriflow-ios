@@ -411,6 +411,13 @@ final class TodayStore {
                      choice: choice, now: clock())
     }
 
+    /// What Train leads with today, from the newest training plan, today's check-in or the split.
+    func trainingToday(plan: SavedPlan?, goals: User.Goals, weekStart: WeekStart) -> TrainingToday {
+        let summary = summary(goals: goals)
+        return TrainingToday.make(workouts: workouts.filter { $0.date <= clock() }, plan: plan, dayPlan: dayPlan(summary),
+                                  program: program, weeklyGoal: goals.weeklyWorkouts, weekStart: weekStart, now: clock())
+    }
+
     /// The split set in Coaching style; nil reads it from the workouts.
     private var program: SplitProgram? {
         session.user?.coachStyle.split.flatMap(SplitProgram.init(rawValue:))

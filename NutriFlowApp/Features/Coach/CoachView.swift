@@ -126,6 +126,7 @@ struct CoachView: View {
                         }
                     } else {
                         Starters(starters: starters, onPick: send)
+                            .tourStop(.coachStarters)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -151,7 +152,8 @@ struct CoachView: View {
             .onChange(of: store.activeID) {
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
-            .pinnedBottomBar { composer }
+            .pinnedBottomBar { composer.tourStop(.coachAsk) }
+            .tour(.coach, userID: user.id, ready: store.phase != .loading && (store.active?.messages.isEmpty ?? true))
             .onChange(of: store.pendingAsk, initial: true) { _, ask in
                 guard let ask else { return }
                 store.pendingAsk = nil

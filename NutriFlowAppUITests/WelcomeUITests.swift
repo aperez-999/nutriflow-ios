@@ -1,7 +1,8 @@
 import XCTest
 
-/// A new account's first minute: how it works, a goal, the body, how they train, the targets
-/// those make, and reminders; then a short tour of Today. Profile and Settings show what was set.
+/// A new account's first minute: a goal, the body, how they train, the targets those make, and
+/// reminders; then a short tour of each tab the first time it opens. Profile and Settings show
+/// what was set.
 final class WelcomeUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -21,15 +22,11 @@ final class WelcomeUITests: XCTestCase {
         app.type("blue kayak river", into: app.secureTextFields["password"])
         app.buttons["Create account"].tap()
 
-        // How it works, on one page.
-        XCTAssertTrue(app.staticTexts["Here’s how NutriFlow works."].waitForExistence(timeout: 15))
+        // A goal, saved to About you: picking one goes on by itself.
+        XCTAssertTrue(app.staticTexts["What are you training for?"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Hi \(name)."].exists)
         app.dismissSavePassword()
-        app.buttons["welcomeNext"].tap()
-
-        // A goal, saved to About you.
-        XCTAssertTrue(app.staticTexts["What are you training for?"].waitForExistence(timeout: 3))
         app.buttons["Build muscle"].tap()
-        app.buttons["welcomeNext"].tap()
 
         // The body, for the targets.
         XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 3))
@@ -74,6 +71,25 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["fullCheckIn"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["fullCheckIn"].isHittable)
 
+        // Each tab's own tour, the first time it opens.
+        app.tabBars.buttons["Fuel"].tap()
+        XCTAssertTrue(app.text(containing: "Tap a day").waitForExistence(timeout: 10))
+        attach(app, "Tour, Fuel")
+        for _ in 0..<3 { app.buttons["tourNext"].tap() }
+        XCTAssertTrue(tour.waitForNonExistence(timeout: 3))
+        app.tabBars.buttons["Train"].tap()
+        XCTAssertTrue(app.text(containing: "Write or say a workout").waitForExistence(timeout: 10))
+        app.buttons["tourNext"].tap()
+        XCTAssertTrue(app.text(containing: "Today’s session").waitForExistence(timeout: 3))
+        attach(app, "Tour, Train")
+        app.buttons["tourNext"].tap()
+        XCTAssertTrue(tour.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["trainingToday"].exists, "Today’s session on Train")
+        app.tabBars.buttons["Coach"].tap()
+        XCTAssertTrue(app.text(containing: "A few ways to start").waitForExistence(timeout: 10))
+        app.buttons["tourSkip"].tap()
+        XCTAssertTrue(tour.waitForNonExistence(timeout: 3))
+
         // What the welcome set up.
         app.tabBars.buttons["Profile"].tap()
         XCTAssertTrue(app.text(containing: "Build muscle").waitForExistence(timeout: 10))
@@ -88,7 +104,9 @@ final class WelcomeUITests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Here’s how NutriFlow works."].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["What are you training for?"].waitForExistence(timeout: 2))
         XCTAssertFalse(tour.exists, "Nor the tour")
+        app.tabBars.buttons["Fuel"].tap()
+        XCTAssertFalse(tour.waitForExistence(timeout: 2), "Nor Fuel’s")
     }
 }

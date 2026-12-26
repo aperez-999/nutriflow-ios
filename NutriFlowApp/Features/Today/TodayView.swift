@@ -42,20 +42,14 @@ struct TodayView: View {
     /// A question for the coach, asked in a new chat.
     var onAsk: (String) -> Void = { _ in }
 
-    /// The tour of Today waits to be shown, once, after the welcome.
-    @AppStorage private var tourPending: Bool
-    @State private var tourStop: Tour.Stop?
-
     init(user: User, onAsk: @escaping (String) -> Void = { _ in }) {
         self.user = user
         self.onAsk = onAsk
-        _tourPending = AppStorage(wrappedValue: false, Tour.key(user.id))
     }
 
     var body: some View {
         let summary = store.summary(goals: user.goals)
         NavigationStack {
-            ScrollViewReader { scroller in
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.section) {
                     if case .failed(let message) = store.phase {
@@ -81,27 +75,7 @@ struct TodayView: View {
             }
             .themedBackground()
             .refreshable { await store.load() }
-            .overlayPreferenceValue(TourAnchors.self) { anchors in
-                if tourStop != nil {
-                    TourOverlay(anchors: anchors, stop: $tourStop) {
-                        withAnimation(.nfBase) { tourStop = nil }
-                        tourPending = false
-                    }
-                }
-            }
-            .onChange(of: tourStop) { _, stop in
-                guard let stop else { return }
-                withAnimation(.nfExpand) { scroller.scrollTo(stop, anchor: .center) }
-            }
-            .task(id: tourPending && store.phase != .loading) {
-                guard tourPending, store.phase != .loading, tourStop == nil else { return }
-                // Once the welcome has slid away.
-                try? await Task.sleep(for: .milliseconds(700))
-                guard !Task.isCancelled else { return }
-                withAnimation(.nfBase) { tourStop = Tour.Stop.allCases.first }
-            }
-            }
-            .toolbar(tourStop == nil ? .visible : .hidden, for: .tabBar)
+            .tour(.today, userID: user.id, ready: store.phase != .loading)
             .toolbar(.hidden, for: .navigationBar)
             // No bar on Today, so the page scrolls under a strip of the canvas, not the clock:
             // an inset of no height at the top of the safe area, its background grown up to

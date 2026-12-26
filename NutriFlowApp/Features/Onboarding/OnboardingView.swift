@@ -16,18 +16,18 @@ enum Onboarding {
     }
 }
 
-/// The welcome: how NutriFlow works on one page, then what makes the app yours from the first
-/// day: what you're training for, your body, how you train, your daily targets (worked out from
-/// the rest), and reminders. Every page can be skipped. A short tour of Today follows.
+/// The welcome: what makes the app yours from the first day, a question a page: what you're
+/// training for, your body, how you train, your daily targets (worked out from the rest), and
+/// reminders. Every page can be skipped. Each tab's short tour follows the first time it opens.
 struct OnboardingView: View {
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var today
     let user: User
     let onFinish: () -> Void
 
-    private enum Page: Int, CaseIterable { case how, goal, body, training, targets, reminders }
+    private enum Page: Int, CaseIterable { case goal, body, training, targets, reminders }
 
-    @State private var page = Page.how
+    @State private var page = Page.goal
     @State private var goal: String?
     // The body, with a start to move from; saved only when changed.
     @State private var heightCm: Int
@@ -93,9 +93,8 @@ struct OnboardingView: View {
             .padding(.top, 12)
 
             TabView(selection: $page) {
-                HowPage(name: user.username).tag(Page.how)
-                GoalPage(goal: $goal).tag(Page.goal)
-                PageLayout(title: "About you", detail: "For your daily targets. Kept to your account.") {
+                GoalPage(name: user.username, goal: $goal, onPick: pickedGoal).tag(Page.goal)
+                PageLayout(title: "About you", detail: "For your daily targets.") {
                     BodyFields(heightCm: $heightCm, weightKg: $weightKg, birthYear: $birthYear, sex: $sex)
                 }
                 .tag(Page.body)
@@ -127,6 +126,14 @@ struct OnboardingView: View {
             guard let suggestion, !targetsChanged else { return }
             calories = suggestion.calories
             protein = suggestion.protein
+        }
+    }
+
+    /// A goal picked goes on to the next page by itself, a beat later so the pick shows.
+    private func pickedGoal() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            if page == .goal, goal != nil { withAnimation(.nfBase) { page = .body } }
         }
     }
 
@@ -173,25 +180,42 @@ struct OnboardingView: View {
 // MARK: - Pages
 
 private struct PageLayout<Content: View>: View {
+    var eyebrow: String?
     let title: String
-    let detail: String
-    @ViewBuilder let content: Content
+    let detail: String?
+    let content: Content
+
+    init(eyebrow: String? = nil, title: String, detail: String?, @ViewBuilder content: () -> Content) {
+        self.eyebrow = eyebrow
+        self.title = title
+        self.detail = detail
+        self.content = content()
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 10) {
+                    if let eyebrow {
+                        Text(eyebrow)
+                            .nfFont(.headline)
+                            .foregroundStyle(.inkMuted)
+                    }
                     Text(title)
                         .nfFont(.display)
                         .foregroundStyle(.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Text(detail)
-                        .nfFont(.body)
-                        .foregroundStyle(.inkMuted)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let detail {
+                        Text(detail)
+                            .nfFont(.body)
+                            .foregroundStyle(.inkMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .arrive(0)
                 content
+                    .arrive(1)
             }
             .padding(.horizontal, 24)
             .padding(.top, 40)
@@ -200,50 +224,19 @@ private struct PageLayout<Content: View>: View {
     }
 }
 
-/// The whole app on one page: what you do, and what you get back.
-private struct HowPage: View {
-    let name: String
-
-    var body: some View {
-        PageLayout(title: "Hi \(name).", detail: "Here’s how NutriFlow works.") {
-            VStack(alignment: .leading, spacing: 24) {
-                row("plus", "Log what you eat",
-                    "Search, scan a barcode, or say it in a sentence.")
-                row("figure.strengthtraining.traditional", "Write down your workouts",
-                    "Like a notebook, or out loud. Last time’s weights come back.")
-                row("sun.max", "Tap how you feel each morning",
-                    "Today’s session follows from it, and you can change it.")
-            }
-        }
-    }
-
-    private func row(_ icon: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 16) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.ink)
-                .frame(width: 40, height: 40)
-                .background(.themeSurface, in: .circle)
-                .overlay(Circle().strokeBorder(.border))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).nfFont(.headline).foregroundStyle(.ink)
-                Text(detail).nfFont(.body).foregroundStyle(.inkMuted).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 private struct GoalPage: View {
+    let name: String
     @Binding var goal: String?
+    let onPick: () -> Void
 
     var body: some View {
-        PageLayout(title: "What are you training for?",
-                   detail: "Your coach and your plans fit around it. You can change it any time in Profile.") {
+        PageLayout(eyebrow: "Hi \(name).", title: "What are you training for?", detail: nil) {
             VStack(spacing: 10) {
                 ForEach(User.About.goals, id: \.self) { option in
-                    Button { goal = goal == option ? nil : option } label: {
+                    Button {
+                        goal = goal == option ? nil : option
+                        if goal != nil { onPick() }
+                    } label: {
                         HStack {
                             Text(option).nfFont(.headline)
                             Spacer()
@@ -269,8 +262,8 @@ private struct RemindersPage: View {
     @State private var note: String?
 
     var body: some View {
-        PageLayout(title: "Reminders, if you want them.",
-                   detail: "Each morning until you check in, in the evening only if nothing is logged, and a recap on Sundays.") {
+        PageLayout(title: "Last thing",
+                   detail: "A nudge to check in, and one in the evening if nothing is logged.") {
             VStack(alignment: .leading, spacing: 12) {
                 Button(action: turnOnReminders) {
                     Label(remindersOn ? "Reminders are on" : "Turn on reminders", systemImage: remindersOn ? "checkmark" : "bell")
@@ -285,7 +278,7 @@ private struct RemindersPage: View {
                     }
                     .buttonStyle(OutlineButtonStyle())
                     .disabled(healthOn)
-                    Text("Sleep and heart rate fill in your check-in, and watch workouts log themselves.")
+                    Text("Sleep fills in your check-in, and watch workouts log themselves.")
                         .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
@@ -293,10 +286,6 @@ private struct RemindersPage: View {
                 if let note {
                     Text(note).nfFont(.caption).foregroundStyle(.inkMuted)
                 }
-                Text("All of this can be changed later in Settings.")
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-                    .padding(.top, 8)
             }
         }
     }
@@ -334,7 +323,7 @@ private struct TrainingPage: View {
     @Binding var trainingTime: String
 
     var body: some View {
-        PageLayout(title: "How do you train?", detail: "Today’s plan follows your split, and meals fit around your sessions.") {
+        PageLayout(title: "How do you train?", detail: "So each day’s session fits.") {
             VStack(alignment: .leading, spacing: 24) {
                 GoalStepper(flow: .train, label: "Sessions a week", unit: "", value: $weekly, range: 0...14, step: 1)
                     .panel()
@@ -363,7 +352,8 @@ private struct TargetsPage: View {
 
     var body: some View {
         PageLayout(title: "Your daily targets",
-                   detail: explanation ?? "A starting point. Change them here or any time on Fuel.") {
+                   detail: explanation == nil ? "A starting point. Change them any time on Fuel." : "From your answers. Change them any time on Fuel.") {
+            VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 0) {
                 GoalStepper(flow: .fuel, label: "Calories", unit: "kcal",
                             value: Binding(get: { calories }, set: { calories = $0; onChange() }), range: 1200...6000, step: 50)
@@ -374,6 +364,13 @@ private struct TargetsPage: View {
                     .accessibilityIdentifier("welcomeProtein")
             }
             .panel()
+            if let explanation {
+                Text(explanation)
+                    .nfFont(.caption)
+                    .foregroundStyle(.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            }
         }
     }
 }

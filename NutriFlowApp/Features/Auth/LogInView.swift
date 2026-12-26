@@ -37,7 +37,9 @@ struct LogInView: View {
     }
 
     private var passwordStep: some View {
-        AuthScreen(title: title, description: description, showsSample: true) {
+        AuthScreen(title: title, description: description, centered: true) {
+            ReturningBadge(name: store.remembered?.name)
+        } content: {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)
@@ -152,7 +154,9 @@ private struct LogInCodeView: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        AuthScreen(title: "Check your email.", description: "We sent a 6-digit code to \(challenge.email).") {
+        AuthScreen(title: "Check your email.", description: "We sent a 6-digit code to \(challenge.email).", centered: true) {
+            AuthSymbol(systemName: "envelope.badge", bounce: notice != nil)
+        } content: {
             VStack(alignment: .leading, spacing: 18) {
                 if let errorMessage {
                     ErrorNote(message: errorMessage)

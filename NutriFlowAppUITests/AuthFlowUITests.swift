@@ -34,7 +34,13 @@ final class AuthFlowUITests: XCTestCase {
         let app = XCUIApplication.fresh()
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Log it in a sentence."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your day, logged in a sentence."].waitForExistence(timeout: 5))
+        // The demo goes through eating, training and recovering; a tap jumps ahead.
+        let caption = app.staticTexts["demoCaption"]
+        XCTAssertEqual(caption.label, "Say what you ate.")
+        app.buttons["Recover"].tap()
+        XCTAssertTrue(app.staticTexts["Pull, 45 min"].waitForExistence(timeout: 5))
+        attach(app, "Welcome, demo")
         XCTAssertTrue(app.buttons["Create account"].exists)
         XCTAssertTrue(app.buttons["Log in"].exists)
 

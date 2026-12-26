@@ -32,6 +32,7 @@ struct FuelView: View {
                     DayStrip(selected: day, today: today, loggedDays: store.loggedDays) { picked in
                         withAnimation(.nfBase) { selectedDay = picked }
                     }
+                    .tourStop(.fuelDays)
 
                     if case .failed(let message) = store.phase {
                         ErrorNote(message: message)
@@ -52,7 +53,9 @@ struct FuelView: View {
                                             : nil) {
                                 editingTargets = true
                             }
+                            .tourStop(.fuelTotals)
                             meals(fuel, today: today)
+                                .tourStop(.fuelMeals)
                         }
                         .id(day)
                         .transition(.nfArrive)
@@ -71,6 +74,7 @@ struct FuelView: View {
             }
             .themedBackground()
             .refreshable { await store.load() }
+            .tour(.fuel, userID: user.id, ready: store.phase == .loaded)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Scan a barcode", systemImage: "barcode.viewfinder") { foodEntry = .scanner }
