@@ -136,7 +136,7 @@ struct ScanView: View {
             }
         }
         .background(.black)
-        .haptic(.impact(weight: .medium), trigger: stage) { _, new in
+        .sensoryFeedback(.impact(weight: .medium), trigger: stage) { _, new in
             if case .lookingUp = new { return true }
             return false
         }

@@ -120,7 +120,7 @@ struct FuelView: View {
                 SavedMealSheet(meal: nil, name: draft.name, items: draft.items)
             }
         }
-        .haptic(.selection, trigger: selectedDay)
+        .sensoryFeedback(.selection, trigger: selectedDay)
     }
 
     // MARK: Sections
@@ -655,7 +655,7 @@ private struct DiarySummary: View {
             .accessibilityIdentifier("fuelOverview")
         }
         .panel()
-        .haptic(.selection, trigger: page)
+        .sensoryFeedback(.selection, trigger: page)
     }
 
     /// Which page is showing; tap a dot to go to it.

@@ -15,7 +15,7 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: store.user == nil)
-        .haptic(.success, trigger: store.user?.id) { _, new in new != nil }
+        .sensoryFeedback(.success, trigger: store.user?.id) { _, new in new != nil }
     }
 }
 
@@ -89,7 +89,7 @@ private struct SignedInView: View {
                 }
             }
         })
-        .haptic(.selection, trigger: tab)
+        .sensoryFeedback(.selection, trigger: tab)
         .fullScreenCover(isPresented: $welcoming) {
             OnboardingView(user: user) { welcoming = false }
                 .environment(today)
@@ -116,7 +116,7 @@ private struct SignedInView: View {
             for await _ in Connectivity.restored() { await today.sendPending() }
         }
         // Whenever anything is logged (here or on the website), the reminders are re-planned:
-        // today's streak reminder goes once there is something to keep it.
+        // tonight's goes once something is logged.
         .task(id: reminderInputs) { await today.planReminders() }
         .onChange(of: notifications.opens, initial: true) { _, opens in
             guard let opens else { return }

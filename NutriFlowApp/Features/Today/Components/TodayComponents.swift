@@ -160,37 +160,27 @@ struct FlowIcon: View {
     }
 }
 
-/// Days in a row, with a flame that grows with the streak: an outline to start, filled from
-/// three days, on a tint from a week, solid from two weeks.
-struct StreakBadge: View {
-    let streak: Int
-
-    enum Tier: Int, Comparable {
-        case spark, flame, week, blaze
-        init(_ streak: Int) {
-            self = switch streak {
-            case ..<3: .spark
-            case 3..<7: .flame
-            case 7..<14: .week
-            default: .blaze
-            }
-        }
-        static func < (a: Tier, b: Tier) -> Bool { a.rawValue < b.rawValue }
-    }
+/// How many of the last seven days had anything logged, with a mark for each.
+struct DaysLoggedBadge: View {
+    let days: Int
 
     var body: some View {
-        let tier = Tier(streak)
-        HStack(spacing: 4) {
-            Image(systemName: tier == .spark ? "flame" : "flame.fill")
-                .font(.system(size: tier >= .week ? 15 : 13, weight: .semibold))
-                .foregroundStyle(tier >= .week ? Flow.train.solid : Color.inkMuted)
-            Text("\(streak)-day streak")
+        VStack(alignment: .trailing, spacing: 6) {
+            Text("\(days) of 7 days")
                 .nfFont(.caption)
                 .foregroundStyle(.ink)
-                .contentTransition(.numericText(value: Double(streak)))
+                .contentTransition(.numericText(value: Double(days)))
+            HStack(spacing: 4) {
+                ForEach(0..<7, id: \.self) { index in
+                    Circle()
+                        .fill(index < days ? Color.ink : Color.border)
+                        .frame(width: 6, height: 6)
+                }
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("streak")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Logged \(days) of the last 7 days")
+        .accessibilityIdentifier("daysLogged")
     }
 }
 

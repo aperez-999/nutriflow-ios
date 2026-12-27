@@ -116,6 +116,6 @@ struct PlanSheet: View {
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
         .accessibilityIdentifier(id)
-        .haptic(.selection, trigger: isOn)
+        .sensoryFeedback(.selection, trigger: isOn)
     }
 }

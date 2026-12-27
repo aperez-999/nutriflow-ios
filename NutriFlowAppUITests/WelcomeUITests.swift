@@ -95,7 +95,7 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "Build muscle").waitForExistence(timeout: 10))
         XCTAssertTrue(app.text(containing: "Upper / Lower").exists, "The split is in Coaching style")
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.text(containing: "Check-in, Streak, Sundays").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.text(containing: "Check-in, Evening, Sundays").waitForExistence(timeout: 5))
         app.buttons["notifications"].tap()
         XCTAssertEqual(app.switches["reminder-streak"].value as? String, "1")
 

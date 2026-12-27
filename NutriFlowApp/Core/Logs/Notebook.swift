@@ -23,6 +23,8 @@ enum Notebook {
         var title: String?
         /// A line that only gives the time ("60 min", "took 1 h 10").
         var minutes: Double?
+        /// A line that only gives the calories ("250 kcal"), used in place of an estimate.
+        var calories: Double?
         var lines: [Line] = []
 
         var exercises: [Workout.Exercise] { lines.compactMap(\.exercise) }
@@ -65,6 +67,10 @@ enum Notebook {
                 page.minutes = minutes
                 continue
             }
+            if page.calories == nil, let calories = caloriesOnly(row) {
+                page.calories = calories
+                continue
+            }
             let read = exercise(row, us: us, known: known)
             // A first line with a number but no sets still names the session: "Day 3 push".
             if index == 0, read == nil {
@@ -88,7 +94,16 @@ enum Notebook {
 
     // MARK: Writing
 
-    /// A saved workout as notebook text, so it can be opened, repeated or edited as a page.
+    /// A saved workout as the page to edit it on. Its time is written out unless the sets
+    /// already add up to it, so a workout without sets still has a line to change.
+    static func text(editing workout: Workout, us: Bool) -> String {
+        let text = text(name: workout.workoutName, exercises: workout.exercises ?? [], us: us)
+        let minutes = workout.duration.rounded()
+        guard minutes > 0, read(text, us: us).duration != minutes else { return text }
+        return [text, "\(Int(minutes)) min"].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    /// Exercises as notebook text, to repeat a session or show one.
     static func text(name: String?, exercises: [Workout.Exercise], us: Bool) -> String {
         var rows = [String]()
         if let name, !name.isEmpty { rows.append(name) }
@@ -300,6 +315,14 @@ enum Notebook {
             }
         }
         return found && total > 0 ? total : nil
+    }
+
+    /// A line that only says what it burned: "250 kcal", "burned 1,200 calories".
+    static func caloriesOnly(_ row: String) -> Double? {
+        let tokens = tokenize(row.replacingOccurrences(of: ",", with: "")).filter { !["burned", "burnt", "about", "around"].contains($0) }
+        guard tokens.count == 2, let calories = Double(tokens[0]), (1...5000).contains(calories),
+              ["kcal", "kcals", "cal", "cals", "calorie", "calories"].contains(tokens[1]) else { return nil }
+        return calories
     }
 
     /// A line that only says how long it took: "60 min", "took 1 h 10", "1h".

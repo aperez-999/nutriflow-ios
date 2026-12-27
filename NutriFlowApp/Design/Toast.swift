@@ -56,7 +56,7 @@ private struct ToastOverlay: View {
         .frame(maxWidth: .infinity)
         .padding(.top, 6)
         .animation(.nfExpand, value: toaster.current)
-        .haptic(.success, trigger: toaster.current?.id) { _, new in new != nil }
+        .sensoryFeedback(.success, trigger: toaster.current?.id) { _, new in new != nil }
         .allowsHitTesting(false)
     }
 }

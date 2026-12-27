@@ -13,14 +13,13 @@ struct WeekRecap: Equatable {
     }
 
     let days: [Day]
-    let streak: Int
 
     var workouts: Int { days.filter(\.trained).count }
 
     /// Days with a meal or a workout.
     var logged: Int { days.filter { $0.calories > 0 || $0.trained }.count }
 
-    init(meals: [Meal], workouts: [Workout], checkIns: [CheckIn], goals: User.Goals,
+    init(meals: [Meal], workouts: [Workout], goals: User.Goals,
          now: Date = .now, calendar: Calendar = .current) {
         let today = DayKey(now, calendar: calendar)
         days = (0..<7).reversed().map { back in
@@ -29,6 +28,5 @@ struct WeekRecap: Equatable {
             return Day(day: day, calories: eaten, target: goals.dailyCalories,
                        trained: workouts.contains { DayKey($0.date, calendar: calendar) == day })
         }
-        streak = Rhythm(meals: meals, workouts: workouts, checkIns: checkIns, today: today, calendar: calendar).current
     }
 }

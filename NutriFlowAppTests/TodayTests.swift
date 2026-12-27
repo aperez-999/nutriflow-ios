@@ -88,27 +88,6 @@ struct DaySummaryTests {
         #expect(summary.readiness.factors.bodyScore == nil)
     }
 
-    @Test func theStreakForgivesOneMissedDay() {
-        let today = DayKey(rawValue: "2026-10-27")!
-        func streak(_ days: [String]) -> Int {
-            Rhythm(meals: days.map { meal("\($0)T16:00:00.000Z") }, workouts: [], checkIns: [], today: today, calendar: newYork).current
-        }
-        #expect(streak(["2026-10-27", "2026-10-26", "2026-10-25"]) == 3)
-        #expect(streak(["2026-10-27", "2026-10-25", "2026-10-24"]) == 3, "One gap is a grace day")
-        #expect(streak(["2026-10-27", "2026-10-24"]) == 1, "Two missed days end it")
-        #expect(streak(["2026-10-26", "2026-10-25"]) == 2, "Today doesn't break it before it's over")
-        #expect(streak([]) == 0)
-    }
-
-    @Test func theStreakCountsCheckIns() {
-        let today = DayKey(rawValue: "2026-10-27")!
-        let streak = Rhythm(
-            meals: [meal("2026-10-26T16:00:00.000Z")], workouts: [],
-            checkIns: [CheckIn.starting(on: today)], today: today, calendar: newYork
-        ).current
-        #expect(streak == 2)
-    }
-
     @Test func anEmptyHistoryReadsLow() {
         let summary = DaySummary(meals: [], workouts: [], checkIns: [], goals: goals, now: now, calendar: newYork)
         #expect(summary.readiness.level == .low)

@@ -191,7 +191,7 @@ extension View {
     func errorFeedback(_ message: String?) -> some View {
         self
             .animation(.nfBase, value: message)
-            .haptic(.error, trigger: message) { _, new in new != nil }
+            .sensoryFeedback(.error, trigger: message) { _, new in new != nil }
     }
 }
 

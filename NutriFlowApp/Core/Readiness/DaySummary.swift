@@ -9,8 +9,8 @@ struct DaySummary: Equatable {
     let protein: Double
     /// Sessions in the last 7 days (rolling, not calendar week).
     let weeklyWorkouts: Int
-    /// Days in a row with anything logged. One missed day is forgiven; two in a row end it.
-    let streak: Int
+    /// Of the last seven days, how many had anything logged.
+    let daysLogged: Int
     /// Today's meals and workouts, newest first.
     let meals: [Meal]
     let workouts: [Workout]
@@ -33,7 +33,8 @@ struct DaySummary: Equatable {
         self.calories = calories
         self.protein = todaysMeals.reduce(0) { $0 + $1.protein }
         self.weeklyWorkouts = workouts.filter { $0.date >= weekAgo }.count
-        self.streak = Rhythm(meals: meals, workouts: workouts, checkIns: checkIns, today: today, calendar: calendar).current
+        self.daysLogged = Rhythm(meals: meals, workouts: workouts, checkIns: checkIns, today: today, calendar: calendar)
+            .daysOfLastSeven(today: today, calendar: calendar)
         self.meals = todaysMeals
         self.workouts = workouts.filter { DayKey($0.date, calendar: calendar) == today }.sorted { $0.date > $1.date }
     }

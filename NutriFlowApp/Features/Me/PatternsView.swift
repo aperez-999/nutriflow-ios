@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// What your logs show, each with the days it's from, and two weeks to try one change.
+/// Looking back: last week against the one before, what your logs show, each with the days it's
+/// from, and two weeks to try one change.
 struct PatternsView: View {
     @Environment(TodayStore.self) private var today
     let user: User
+    let weekReview: WeekReview
 
     @AppStorage(Experiment.storageKey) private var stored = ""
 
@@ -21,6 +23,16 @@ struct PatternsView: View {
                 if let experiment {
                     trying(experiment, days: days)
                 }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Last week, \(weekReview.period)")
+                        .nfFont(.label)
+                        .foregroundStyle(.inkMuted)
+                        .padding(.leading, 4)
+                        .accessibilityAddTraits(.isHeader)
+                    WeekReviewDetail(review: weekReview)
+                }
+                .accessibilityIdentifier("lastWeek")
 
                 SettingsSection(title: "What your logs show") {
                     if patterns.isEmpty {
@@ -43,7 +55,7 @@ struct PatternsView: View {
             .animation(.nfBase, value: stored)
         }
         .themedBackground()
-        .navigationTitle("Patterns")
+        .navigationTitle("Week and patterns")
     }
 
     private func row(_ pattern: Pattern) -> some View {

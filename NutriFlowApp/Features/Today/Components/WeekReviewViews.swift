@@ -60,98 +60,103 @@ struct WeekReviewCard: View {
     }
 }
 
-/// The whole week: each number against the week before, the lifts that went up, and one
-/// thing to look at, which the coach can take from there.
+/// Last week in a sheet, from Today.
 struct WeekReviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     let review: WeekReview
-    /// Sends the question to the coach; nil hides it.
-    var onAsk: ((String) -> Void)?
-    var shareImage: Image?
+    /// Sends the question to the coach.
+    let onAsk: (String) -> Void
 
     var body: some View {
         SheetScaffold(title: "Last week", detail: review.period) {
-            VStack(alignment: .leading, spacing: 28) {
-                if review.lines.isEmpty {
-                    Text("Nothing was logged that week.")
-                        .nfFont(.body)
-                        .foregroundStyle(.inkMuted)
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(review.lines.enumerated()), id: \.element.id) { index, line in
-                            if index > 0 { Divider().overlay(Color.border) }
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack(alignment: .firstTextBaseline) {
-                                    Text(line.label)
-                                        .nfFont(.label)
-                                        .foregroundStyle(.inkMuted)
-                                    Spacer(minLength: 12)
-                                    Text(line.value)
-                                        .nfFont(.body)
-                                        .foregroundStyle(.ink)
-                                        .multilineTextAlignment(.trailing)
-                                }
-                                if let change = line.change {
-                                    Text(change)
-                                        .nfFont(.caption)
-                                        .foregroundStyle(.inkMuted)
-                                        .frame(maxWidth: .infinity, alignment: .trailing)
-                                }
-                            }
-                            .padding(.vertical, 12)
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                }
-
-                if !review.lifts.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("New bests")
-                            .nfFont(.label)
-                            .foregroundStyle(.ink)
-                        ForEach(review.lifts, id: \.self) { lift in
-                            Text(lift)
-                                .nfFont(.body)
-                                .foregroundStyle(.ink)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("weekLifts")
-                }
-
-                if let next = review.next {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("This week")
-                            .nfFont(.label)
-                            .foregroundStyle(.ink)
-                        Text(next.text)
-                            .nfFont(.body)
-                            .foregroundStyle(.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let question = next.question, let onAsk {
-                            Button("Ask your coach") {
-                                dismiss()
-                                onAsk(question)
-                            }
-                            .nfFont(.label)
-                            .foregroundStyle(Flow.train.text)
-                            .frame(minHeight: 44)
-                            .accessibilityIdentifier("askAboutWeek")
-                        }
-                    }
-                    .panel()
-                    .accessibilityIdentifier("weekNext")
-                }
+            WeekReviewDetail(review: review) { question in
+                dismiss()
+                onAsk(question)
             }
         } action: {
-            if let shareImage {
-                ShareLink(item: shareImage, preview: SharePreview("My week on NutriFlow", image: shareImage)) {
-                    Text("Share the week")
-                }
-                .buttonStyle(OutlineButtonStyle())
+            Button("Done") { dismiss() }
+                .buttonStyle(InkButtonStyle())
+        }
+    }
+}
+
+/// The whole week: each number against the week before, the lifts that went up, and one
+/// thing to look at, which the coach can take from there.
+struct WeekReviewDetail: View {
+    let review: WeekReview
+    /// Sends the question to the coach; nil hides it.
+    var onAsk: ((String) -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            if review.lines.isEmpty {
+                Text("Nothing was logged that week.")
+                    .nfFont(.body)
+                    .foregroundStyle(.inkMuted)
             } else {
-                Button("Done") { dismiss() }
-                    .buttonStyle(InkButtonStyle())
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(review.lines.enumerated()), id: \.element.id) { index, line in
+                        if index > 0 { Divider().overlay(Color.border) }
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(line.label)
+                                    .nfFont(.label)
+                                    .foregroundStyle(.inkMuted)
+                                Spacer(minLength: 12)
+                                Text(line.value)
+                                    .nfFont(.body)
+                                    .foregroundStyle(.ink)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            if let change = line.change {
+                                Text(change)
+                                    .nfFont(.caption)
+                                    .foregroundStyle(.inkMuted)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                            }
+                        }
+                        .padding(.vertical, 12)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+
+            if !review.lifts.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("New bests")
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                    ForEach(review.lifts, id: \.self) { lift in
+                        Text(lift)
+                            .nfFont(.body)
+                            .foregroundStyle(.ink)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("weekLifts")
+            }
+
+            if let next = review.next {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("This week")
+                        .nfFont(.label)
+                        .foregroundStyle(.ink)
+                    Text(next.text)
+                        .nfFont(.body)
+                        .foregroundStyle(.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let question = next.question, let onAsk {
+                        Button("Ask your coach") {
+                            onAsk(question)
+                        }
+                        .nfFont(.label)
+                        .foregroundStyle(Flow.train.text)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("askAboutWeek")
+                    }
+                }
+                .panel()
+                .accessibilityIdentifier("weekNext")
             }
         }
     }

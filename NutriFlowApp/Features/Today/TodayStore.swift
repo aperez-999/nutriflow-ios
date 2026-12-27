@@ -193,8 +193,8 @@ final class TodayStore {
 
     // MARK: Reminders
 
-    /// Re-plans the reminders from today's logs and the settings on this phone: a streak
-    /// reminder that knows the streak, and none for what is already done today.
+    /// Re-plans the reminders from today's logs and the settings on this phone, with none for
+    /// what is already done today.
     func planReminders() async {
         let now = clock()
         let rhythm = Rhythm(meals: meals, workouts: workouts, checkIns: checkIns, today: DayKey(now))
@@ -606,14 +606,14 @@ struct Outbox: Codable, Equatable {
 
     mutating func update(_ id: String, to workout: Workout) {
         guard let index = items.firstIndex(where: { $0.id == id }), case .workout(_, var waiting) = items[index] else { return }
+        waiting.date = workout.date
         waiting.workoutName = workout.workoutName ?? ""
         waiting.type = workout.type
         waiting.duration = workout.duration
         waiting.caloriesBurned = workout.caloriesBurned
         waiting.intensity = workout.intensity ?? .medium
-        waiting.activity = workout.activity
-        waiting.speedKmh = workout.speedKmh
-        waiting.inclinePercent = workout.inclinePercent
+        waiting.exercises = workout.exercises
+        waiting.calorieSource = workout.calorieSource
         items[index] = .workout(id: id, waiting)
     }
 }

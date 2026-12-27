@@ -208,7 +208,7 @@ final class SessionStore {
     /// The session and this phone's cached copy of the account's data.
     private func clearAccountData() {
         if let id = session?.user.id { DiskCache.forAccount(id).clear() }
-        // Reminders speak about this account's streak, so they go with it.
+        // Reminders are about this account's logs, so they go with it.
         Task { await Reminders.clear() }
         vault.delete()
         session = nil

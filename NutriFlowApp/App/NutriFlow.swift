@@ -27,17 +27,17 @@ struct NutriFlow: App {
             // And the app lock starts off.
             UserDefaults.standard.removeObject(forKey: AppLock.enabledKey)
             // And the preferences, and the Fuel summary's choices, are the defaults.
-            for key in [Appearance.storageKey, AppTheme.storageKey, TextSize.storageKey, WeekStart.storageKey, Haptics.storageKey,
+            for key in [Appearance.storageKey, AppTheme.storageKey, TextSize.storageKey, WeekStart.storageKey,
                         TodayCalories.storageKey, CardStyle.storageKey, SessionTime.storageKey, FavoriteFoods.storageKey, Experiment.storageKey, "foodHistoryTab", StartTab.storageKey,
-                        Motion.animationsKey, Motion.introKey, FuelNutrient.storageKey, "fuel.summaryPage", Suggestions.storageKey, WaterGoal.storageKey] {
+                        Intro.seenKey, FuelNutrient.storageKey, "fuel.summaryPage", Suggestions.storageKey, WaterGoal.storageKey] {
                 UserDefaults.standard.removeObject(forKey: key)
             }
         }
         // UI tests start straight in the app, or hold the intro to look at it.
-        _showsIntro = State(initialValue: !CommandLine.arguments.contains("-skipIntro") && Self.introOn)
+        _showsIntro = State(initialValue: !CommandLine.arguments.contains("-skipIntro") && !Self.introSeen)
         _holdsIntro = State(initialValue: CommandLine.arguments.contains("-holdIntro"))
         #else
-        _showsIntro = State(initialValue: Self.introOn)
+        _showsIntro = State(initialValue: !Self.introSeen)
         #endif
         _store = State(initialValue: SessionStore())
         // The notification center holds its delegate weakly; the state keeps it alive.
@@ -46,9 +46,11 @@ struct NutriFlow: App {
         UNUserNotificationCenter.current().delegate = router
     }
 
-    /// The launch intro, unless it is off in Settings.
-    private static var introOn: Bool {
-        UserDefaults.standard.object(forKey: Motion.introKey) as? Bool ?? true
+    private static var introSeen: Bool { UserDefaults.standard.bool(forKey: Intro.seenKey) }
+
+    private func endIntro() {
+        UserDefaults.standard.set(true, forKey: Intro.seenKey)
+        withAnimation(.easeOut(duration: 0.35)) { showsIntro = false }
     }
 
     var body: some Scene {
@@ -66,7 +68,7 @@ struct NutriFlow: App {
                         .zIndex(0.5)
                 }
                 if showsIntro {
-                    LaunchIntro(holds: holdsIntro) { withAnimation(.easeOut(duration: 0.35)) { showsIntro = false } }
+                    LaunchIntro(holds: holdsIntro, onFinish: endIntro)
                         .transition(.opacity)
                         .zIndex(1)
                 }
@@ -75,7 +77,6 @@ struct NutriFlow: App {
             .toastHost()
             .themeAccent()
             .appTextSize()
-            .appAnimations()
             .environment(lock)
             .onChange(of: scenePhase) { _, phase in
                 switch phase {

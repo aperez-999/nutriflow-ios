@@ -51,7 +51,7 @@ struct WaterBottle: View {
                 }
             }
             .accessibilityIdentifier("waterBottle")
-            .haptic(.selection, trigger: cups)
+            .sensoryFeedback(.selection, trigger: cups)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(cups) of \(goal) cups")

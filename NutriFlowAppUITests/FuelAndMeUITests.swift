@@ -43,6 +43,12 @@ final class FuelAndMeUITests: XCTestCase {
         app.buttons["Edit targets"].tap()
         app.buttons["Custom"].tap()
         app.clearAndType("175", into: app.textFields["Protein"])
+        XCTAssertFalse(app.staticTexts["lowCalories"].exists)
+        // Under 1,200 kcal a day it can still be saved, with a note.
+        app.clearAndType("40", into: app.textFields["Carbs"])
+        app.clearAndType("20", into: app.textFields["Fat"])
+        XCTAssertTrue(app.staticTexts["lowCalories"].waitForExistence(timeout: 5))
+        attach(app, "Low targets")
         app.buttons["saveTargets"].tap()
         XCTAssertTrue(app.text(containing: "/ 175 g").waitForExistence(timeout: 10))
     }

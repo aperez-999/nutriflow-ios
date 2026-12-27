@@ -52,14 +52,15 @@ struct AppDemo: View {
                 .animation(.nfBase, value: scene)
                 .accessibilityIdentifier("demoCaption")
             ZStack(alignment: .topLeading) {
-                switch scene {
-                case .eat: EatScene(animated: !reduceMotion).transition(sceneTransition)
-                case .train: TrainScene(animated: !reduceMotion).transition(sceneTransition)
-                case .recover: RecoverScene(animated: !reduceMotion).transition(sceneTransition)
-                }
+                // Every scene finished and unseen, so the card is always as tall as the tallest
+                // and the labels under it never move from under a finger.
+                ForEach(Scene.allCases) { view(for: $0, animated: false) }
+                    .hidden()
+                view(for: scene, animated: !reduceMotion)
+                    .id(scene)
+                    .transition(sceneTransition)
             }
-            .id(scene)
-            .frame(maxWidth: .infinity, minHeight: 206, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
             .padding(20)
             .background(.themeSurface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous).strokeBorder(.border))
@@ -94,6 +95,14 @@ struct AppDemo: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("What NutriFlow does: \(scene.caption)")
         .task(id: restart) { await cycle() }
+    }
+
+    @ViewBuilder private func view(for scene: Scene, animated: Bool) -> some View {
+        switch scene {
+        case .eat: EatScene(animated: animated)
+        case .train: TrainScene(animated: animated)
+        case .recover: RecoverScene(animated: animated)
+        }
     }
 
     private var sceneTransition: AnyTransition {

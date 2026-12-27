@@ -349,7 +349,7 @@ struct LineRow: View {
             }
         }
         .padding(.vertical, 8)
-        .haptic(.selection, trigger: scale)
+        .sensoryFeedback(.selection, trigger: scale)
     }
 
     /// The amount eaten, said in the chosen unit.

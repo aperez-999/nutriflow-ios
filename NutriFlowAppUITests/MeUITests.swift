@@ -18,10 +18,9 @@ final class MeUITests: XCTestCase {
         app.quickAdd("Overnight oats", calories: "450", protein: "22")
         XCTAssertTrue(app.text(containing: "450 of").waitForExistence(timeout: 10), "Logged, on Today's summary")
 
-        // The day just logged starts the streak.
+        // The day just logged counts toward the week.
         app.tabBars.buttons["Profile"].tap()
-        XCTAssertTrue(app.text(containing: "1 days in a row").waitForExistence(timeout: 5)
-                      || app.staticTexts["day in a row"].exists)
+        XCTAssertTrue(app.staticTexts["1 of 7"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["shareWeek"].waitForExistence(timeout: 10), "The week card is ready to share")
 
         // The body sheet suggests targets from its defaults (170 cm, 70 kg, born 1995, 5 sessions a week).
@@ -53,8 +52,8 @@ final class MeUITests: XCTestCase {
         app.launch()
         app.signUp(name: name, email: email)
         app.tabBars.buttons["Profile"].tap()
-        app.scrollTo(app.buttons["weekReviewSetting"]).tap()
-        XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
+        app.scrollTo(app.buttons["patternsSetting"]).tap()
+        XCTAssertTrue(app.text(containing: "Last week").waitForExistence(timeout: 5))
         XCTAssertTrue(app.text(containing: "Nothing was logged that week.").exists)
         attach(app, "Last week")
     }

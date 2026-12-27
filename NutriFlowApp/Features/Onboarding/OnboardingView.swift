@@ -117,7 +117,7 @@ struct OnboardingView: View {
             .accessibilityIdentifier("welcomeNext")
         }
         .themedBackground()
-        .haptic(.selection, trigger: page)
+        .sensoryFeedback(.selection, trigger: page)
         .onChange(of: [heightCm, birthYear]) { bodyChanged = true }
         .onChange(of: weightKg) { bodyChanged = true }
         .onChange(of: sex) { bodyChanged = true }
@@ -251,7 +251,7 @@ private struct GoalPage: View {
                     .accessibilityAddTraits(goal == option ? .isSelected : [])
                 }
             }
-            .haptic(.selection, trigger: goal)
+            .sensoryFeedback(.selection, trigger: goal)
         }
     }
 }
@@ -337,7 +337,7 @@ private struct TrainingPage: View {
                           selection: Binding(get: { SessionTime(rawValue: trainingTime) }, set: { trainingTime = $0?.rawValue ?? "" }),
                           title: { $0?.rawValue ?? "" })
             }
-            .haptic(.selection, trigger: split)
+            .sensoryFeedback(.selection, trigger: split)
         }
     }
 }

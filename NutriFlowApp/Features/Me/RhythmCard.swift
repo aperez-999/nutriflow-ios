@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Your rhythm: the streak, the best one, this month, and the last five weeks as dots. One
-/// missed day doesn't end a streak; a week card to share sits underneath. Nothing logged yet,
+/// Your rhythm: the days logged of the last seven, this month, and the last five weeks as dots.
+/// A week card to share sits underneath. Nothing logged yet,
 /// one line instead.
 struct RhythmCard: View {
     let rhythm: Rhythm
@@ -22,20 +22,21 @@ struct RhythmCard: View {
         }
     }
 
+    private var lastSeven: Int { rhythm.daysOfLastSeven(today: today) }
+
     private var filled: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("\(rhythm.current)")
+                    Text("\(lastSeven) of 7")
                         .nfFont(.figure)
                         .foregroundStyle(.ink)
-                        .contentTransition(.numericText(value: Double(rhythm.current)))
-                    Text(rhythm.current == 1 ? "day in a row" : "days in a row")
+                        .contentTransition(.numericText(value: Double(lastSeven)))
+                    Text("days logged")
                         .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                 }
                 Spacer()
-                stat("\(rhythm.best)", "best")
                 stat("\(rhythm.daysThisMonth(today: today))", "this month")
             }
 
@@ -70,7 +71,7 @@ struct RhythmCard: View {
         }
         .panel()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(rhythm.current) days in a row, best \(rhythm.best), \(rhythm.daysThisMonth(today: today)) days this month")
+        .accessibilityLabel("Logged \(lastSeven) of the last 7 days, \(rhythm.daysThisMonth(today: today)) days this month")
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
@@ -135,14 +136,9 @@ struct WeekCard: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(recap.workouts) \(recap.workouts == 1 ? "workout" : "workouts"), \(recap.logged) of 7 days logged")
-                    .nfFont(.headline)
-                    .foregroundStyle(.ink)
-                Text("\(recap.streak)-day streak")
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-            }
+            Text("\(recap.workouts) \(recap.workouts == 1 ? "workout" : "workouts"), \(recap.logged) of 7 days logged")
+                .nfFont(.headline)
+                .foregroundStyle(.ink)
         }
         .padding(28)
         .frame(width: 360)

@@ -90,15 +90,6 @@ struct MuscleTests {
     }
 }
 
-struct StreakBadgeTests {
-    @Test func theFlameGrowsWithTheStreak() {
-        #expect(StreakBadge.Tier(1) == .spark)
-        #expect(StreakBadge.Tier(3) == .flame)
-        #expect(StreakBadge.Tier(7) == .week)
-        #expect(StreakBadge.Tier(30) == .blaze)
-    }
-}
-
 struct DiaryAmountTests {
     private func meal(grams: Double?, unit: String? = nil, portion: Portion? = nil) -> Meal {
         Meal(id: "m", date: .now, mealType: .lunch, foodName: "Food", calories: 100, protein: 0, carbs: 0, fats: 0,

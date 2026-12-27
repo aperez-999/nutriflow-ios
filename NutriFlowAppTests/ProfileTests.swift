@@ -8,19 +8,28 @@ struct RhythmTests {
     func day(_ raw: String) -> DayKey { DayKey(rawValue: raw)! }
     func loggedMeal(_ raw: String) -> Meal { meal("\(raw)T16:00:00.000Z") }
 
-    @Test func oneMissedDayIsForgivenAndTheBestIsKept() {
-        // A six-day run with one gap (21 Oct), a two-day gap, then three days ending today.
-        let days = ["2026-10-16", "2026-10-17", "2026-10-18", "2026-10-19", "2026-10-20", "2026-10-22",
-                    "2026-10-25", "2026-10-26", "2026-10-27"]
-        let rhythm = Rhythm(meals: days.map(loggedMeal), workouts: [], checkIns: [], today: day("2026-10-27"), calendar: newYork)
-        #expect(rhythm.current == 3)
-        #expect(rhythm.best == 6)
-        #expect(rhythm.daysThisMonth(today: day("2026-10-27")) == 9)
+    func rhythm(_ days: [String]) -> Rhythm {
+        Rhythm(meals: days.map(loggedMeal), workouts: [], checkIns: [], today: day("2026-10-27"), calendar: newYork)
     }
 
-    @Test func todayDoesNotBreakTheStreakUntilItIsOver() {
-        let rhythm = Rhythm(meals: [], workouts: [], checkIns: [.starting(on: day("2026-10-26"))], today: day("2026-10-27"), calendar: newYork)
-        #expect(rhythm.current == 1)
+    @Test func countsTheDaysLoggedOfTheLastSeven() {
+        let today = day("2026-10-27")
+        // 20 Oct is eight days back with today in, so it doesn't count.
+        let some = rhythm(["2026-10-20", "2026-10-22", "2026-10-25", "2026-10-26", "2026-10-27"])
+        #expect(some.daysOfLastSeven(today: today, calendar: newYork) == 4)
+        #expect(some.daysThisMonth(today: today) == 5)
+        #expect(rhythm([]).daysOfLastSeven(today: today, calendar: newYork) == 0)
+    }
+
+    @Test func aDayNotOverYetIsNotMissed() {
+        let week = (20...26).map { "2026-10-\($0)" }
+        #expect(rhythm(week).daysOfLastSeven(today: day("2026-10-27"), calendar: newYork) == 7)
+    }
+
+    @Test func checkInsAndWorkoutsCount() {
+        let rhythm = Rhythm(meals: [], workouts: [workout("2026-10-25T15:00:00.000Z")], checkIns: [.starting(on: day("2026-10-26"))],
+                            today: day("2026-10-27"), calendar: newYork)
+        #expect(rhythm.daysOfLastSeven(today: day("2026-10-27"), calendar: newYork) == 2)
     }
 
     @Test func weeksStartOnMondayAndEndThisWeek() {
@@ -90,7 +99,7 @@ struct WeekRecapTests {
         let now = date("2026-10-27T18:00:00.000Z")
         let recap = WeekRecap(meals: [meal("2026-10-27T16:00:00.000Z", calories: 900), meal("2026-10-25T16:00:00.000Z", calories: 1500)],
                               workouts: [workout("2026-10-26T15:00:00.000Z")],
-                              checkIns: [], goals: User.Goals(dailyCalories: 2000, dailyProtein: 150, weeklyWorkouts: 4),
+                              goals: User.Goals(dailyCalories: 2000, dailyProtein: 150, weeklyWorkouts: 4),
                               now: now, calendar: newYork)
         #expect(recap.days.map(\.day.rawValue) == ["2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25", "2026-10-26", "2026-10-27"])
         #expect(recap.days.last?.calories == 900)
@@ -98,7 +107,6 @@ struct WeekRecapTests {
         #expect(recap.days.map(\.trained) == [false, false, false, false, false, true, false])
         #expect(recap.workouts == 1)
         #expect(recap.logged == 3)
-        #expect(recap.streak == 3)
     }
 }
 

@@ -120,9 +120,6 @@ struct WorkoutEstimate: Decodable, Equatable {
         let caloriesBurned: Double
     }
     let workout: Read
-    let kg: Double
-
-    var caloriesPerMinute: Double { workout.met * kg / 60 }
 }
 
 /// An AI estimate of a described meal, item by item, for the user to check before logging.

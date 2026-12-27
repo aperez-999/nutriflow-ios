@@ -10,7 +10,6 @@ struct LibraryView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(TodayStore.self) private var today
     @Environment(SessionStore.self) private var session
-    @State private var editingWorkout: Workout?
     @State private var logging: Logging?
     /// A live session left open, kept on the phone.
     @State private var unfinished = SessionDraft.load()
@@ -59,7 +58,7 @@ struct LibraryView: View {
                             ThisWeek(workouts: past)
                         }
                         weekMuscles
-                        TrainingHistory(workouts: past, onEdit: edit, onDelete: deleteWorkout)
+                        TrainingHistory(workouts: past, onEdit: { notebook = Page(editing: $0) }, onDelete: deleteWorkout)
                         more
                     }
                 }
@@ -79,9 +78,6 @@ struct LibraryView: View {
             .sheet(item: $logging, onDismiss: { unfinished = SessionDraft.load() }) { logging in
                 WorkoutSessionSheet(draft: logging.draft)
             }
-            .sheet(item: $editingWorkout) { workout in
-                EditWorkoutSheet(workout: workout, kg: today.latestKg ?? session.session?.user.body.weightKg) { try await today.update(workout, with: $0); Toaster.shared.show("Workout updated") }
-            }
             .navigationDestination(for: String.self) { id in
                 PlanDetailView(planID: id)
             }
@@ -89,15 +85,6 @@ struct LibraryView: View {
             .navigationDestination(for: LibraryExercise.self) { exercise in
                 ExerciseDetailView(exercise: exercise)
             }
-        }
-    }
-
-    /// A session written set by set opens as its notebook page; a quick log opens its short form.
-    private func edit(_ workout: Workout) {
-        if (workout.exercises ?? []).isEmpty {
-            editingWorkout = workout
-        } else {
-            notebook = Page(editing: workout)
         }
     }
 

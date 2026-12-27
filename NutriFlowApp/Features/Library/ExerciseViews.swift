@@ -39,7 +39,7 @@ struct ExerciseList: View {
                 }
             }
             .scrollClipDisabled()
-            .haptic(.selection, trigger: group)
+            .sensoryFeedback(.selection, trigger: group)
 
             if matches.isEmpty {
                 Text(library == nil ? "Loading exercises." : "No exercises match.")

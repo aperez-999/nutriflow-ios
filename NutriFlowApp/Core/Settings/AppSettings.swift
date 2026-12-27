@@ -66,30 +66,6 @@ enum WeekStart: String, CaseIterable, Identifiable {
     }
 }
 
-/// Taps and buzzes on saves, choices and errors. On unless switched off. Kept on this phone.
-enum Haptics {
-    static let storageKey = "haptics"
-}
-
-extension View {
-    /// `sensoryFeedback`, unless haptics are off in Settings.
-    func haptic<T: Equatable>(_ feedback: SensoryFeedback, trigger: T,
-                              condition: @escaping (T, T) -> Bool = { _, _ in true }) -> some View {
-        modifier(HapticFeedback(feedback: feedback, trigger: trigger, condition: condition))
-    }
-}
-
-private struct HapticFeedback<T: Equatable>: ViewModifier {
-    @AppStorage(Haptics.storageKey) private var isOn = true
-    let feedback: SensoryFeedback
-    let trigger: T
-    let condition: (T, T) -> Bool
-
-    func body(content: Content) -> some View {
-        content.sensoryFeedback(feedback, trigger: trigger) { old, new in isOn && condition(old, new) }
-    }
-}
-
 extension View {
     /// The text size chosen in Settings, for every `nfFont` below.
     func appTextSize() -> some View { modifier(AppTextSize()) }
@@ -135,30 +111,9 @@ enum StartTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-/// Animations in the app (rings drawing, numbers counting, cards sliding in), and the short
-/// intro when the app opens. Both on unless switched off; the iPhone's Reduce Motion still
-/// counts either way. Kept on this phone.
-enum Motion {
-    static let animationsKey = "animations"
-    static let introKey = "launchIntro"
-}
-
-extension View {
-    /// Turns off the app's animations when they are off in Settings.
-    func appAnimations() -> some View { modifier(AppAnimations()) }
-}
-
-private struct AppAnimations: ViewModifier {
-    @AppStorage(Motion.animationsKey) private var isOn = true
-
-    func body(content: Content) -> some View {
-        content.transaction { transaction in
-            if !isOn {
-                transaction.animation = nil
-                transaction.disablesAnimations = true
-            }
-        }
-    }
+/// The short intro, played once: the first time the app is opened on this phone.
+enum Intro {
+    static let seenKey = "introSeen"
 }
 
 /// How many cups of water a day the bottle fills toward. Kept on this phone.

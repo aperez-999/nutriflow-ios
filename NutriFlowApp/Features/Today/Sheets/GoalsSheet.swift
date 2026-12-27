@@ -107,7 +107,7 @@ struct GoalStepper: View {
         }
         .padding(.vertical, 6)
         .animation(.nfFast, value: isTyping)
-        .haptic(.selection, trigger: value) { _, _ in !isTyping }
+        .sensoryFeedback(.selection, trigger: value) { _, _ in !isTyping }
         .accessibilityElement(children: .contain)
         .onAppear { text = String(value) }
         .onChange(of: value) { if !isTyping { text = String(value) } }

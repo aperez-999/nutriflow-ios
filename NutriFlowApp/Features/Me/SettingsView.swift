@@ -10,7 +10,6 @@ struct SettingsView: View {
 
     @Environment(SessionStore.self) private var session
     @Environment(TodayStore.self) private var today
-    @Environment(LibraryStore.self) private var library
     @Environment(AppLock.self) private var lock
     let user: User
 
@@ -21,19 +20,16 @@ struct SettingsView: View {
     @AppStorage(AppLock.enabledKey) private var lockOn = false
     @AppStorage(TextSize.storageKey) private var textSize = TextSize.standard
     @AppStorage(WeekStart.storageKey) private var weekStart = WeekStart.monday
-    @AppStorage(Haptics.storageKey) private var hapticsOn = true
     @AppStorage(Suggestions.storageKey) private var suggestionsOn = true
     @AppStorage(CardStyle.storageKey) private var cardStyle = CardStyle.soft
     @AppStorage(StartTab.storageKey) private var startTab = StartTab.today
     @AppStorage(TodayCalories.storageKey) private var todayCalories = TodayCalories.eaten
-    @AppStorage(Motion.animationsKey) private var animationsOn = true
-    @AppStorage(Motion.introKey) private var introOn = true
 
     @State private var sheet: Sheet?
     @State private var showingNotifications = false
     // Read here too, so the row's detail changes when a reminder is switched.
     @AppStorage(Reminder.checkIn.enabledKey) private var checkInOn = false
-    @AppStorage(Reminder.streak.enabledKey) private var streakOn = false
+    @AppStorage(Reminder.evening.enabledKey) private var eveningOn = false
     @AppStorage(Reminder.weekly.enabledKey) private var weeklyOn = false
     @State private var export: ExportFile?
     @State private var isExporting = false
@@ -43,7 +39,6 @@ struct SettingsView: View {
     @State private var healthReading: String?
     @State private var isSendingLink = false
     @State private var isSigningOutOthers = false
-    @State private var isRefreshing = false
 
     var body: some View {
         ScrollView {
@@ -121,11 +116,6 @@ struct SettingsView: View {
                     SettingsRow(title: "Download your data", systemImage: "square.and.arrow.down",
                                 detail: nil, isWorking: isExporting) { download() }
                     RowDivider()
-                    SettingsRow(title: "Reload from the server", systemImage: "arrow.clockwise",
-                                detail: nil,
-                                isWorking: isRefreshing) { reloadEverything() }
-                        .accessibilityIdentifier("reloadData")
-                    RowDivider()
                     SettingsRow(title: "Delete account", systemImage: "trash", detail: nil, isDestructive: true) {
                         sheet = .deleteAccount
                     }
@@ -178,9 +168,9 @@ struct SettingsView: View {
         }
     }
 
-    /// "Check-in, streak" or "Off".
+    /// "Check-in, Evening" or "Off".
     private var notificationsDetail: String {
-        let on = [checkInOn ? "Check-in" : nil, streakOn ? "Streak" : nil, weeklyOn ? "Sundays" : nil].compactMap { $0 }
+        let on = [checkInOn ? "Check-in" : nil, eveningOn ? "Evening" : nil, weeklyOn ? "Sundays" : nil].compactMap { $0 }
         return on.isEmpty ? "Off" : on.joined(separator: ", ")
     }
 
@@ -201,14 +191,6 @@ struct SettingsView: View {
             RowDivider()
             ChoiceBar(label: "Cards", options: CardStyle.allCases, selection: $cardStyle)
                 .padding(.vertical, 16)
-            RowDivider()
-            SettingsToggle(title: "Animations", detail: nil,
-                           isOn: $animationsOn)
-                .accessibilityIdentifier("animationsToggle")
-            RowDivider()
-            SettingsToggle(title: "Intro when the app opens", detail: nil,
-                           isOn: $introOn)
-                .accessibilityIdentifier("introToggle")
         }
     }
 
@@ -237,10 +219,6 @@ struct SettingsView: View {
             SettingsToggle(title: "Food suggestions", detail: "Up next on Today, and amounts that fit what’s left",
                            isOn: $suggestionsOn)
                 .accessibilityIdentifier("suggestionsToggle")
-            RowDivider()
-            SettingsToggle(title: "Haptics", detail: nil,
-                           isOn: $hapticsOn)
-                .accessibilityIdentifier("hapticsToggle")
         }
     }
 
@@ -333,23 +311,6 @@ struct SettingsView: View {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage
             }
             isSigningOutOthers = false
-        }
-    }
-
-    /// Drops this phone's copy of the account's logs and plans, and loads them again.
-    private func reloadEverything() {
-        guard !isRefreshing else { return }
-        isRefreshing = true
-        errorMessage = nil
-        notice = nil
-        DiskCache.forAccount(user.id).clear()
-        Task {
-            async let logs: Void = today.load()
-            async let plans: Void = library.load()
-            async let account: Void = session.refreshUser()
-            _ = await (logs, plans, account)
-            notice = "Up to date."
-            isRefreshing = false
         }
     }
 

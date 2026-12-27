@@ -28,7 +28,7 @@ struct FuelOverviewView: View {
         .themedBackground()
         .navigationTitle(day == store.today ? "Today" : day.startDate().formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
         .navigationBarTitleDisplayMode(.inline)
-        .haptic(.selection, trigger: picked)
+        .sensoryFeedback(.selection, trigger: picked)
     }
 
     /// Three nutrients for the summary: tap one to swap it in for the oldest pick.

@@ -762,7 +762,7 @@ private struct HistoryTabs<Tab: RawRepresentable & Hashable>: View where Tab.Raw
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 4)
-        .haptic(.selection, trigger: selection)
+        .sensoryFeedback(.selection, trigger: selection)
         .accessibilityElement(children: .contain)
     }
 }

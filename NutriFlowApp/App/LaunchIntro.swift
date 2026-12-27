@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The short brand moment on a cold launch: the logo's three bars fill in turn, the name
-/// rises in, and "Fuel. Train. Recover." lands word by word in each flow's color. Then it
-/// fades into the app, which has been loading underneath. A tap skips it; with Reduce Motion
+/// The short brand moment the first time the app is opened: the logo's three bars fill in turn,
+/// the name rises in, and "Fuel. Train. Recover." lands word by word in each flow's color. Then
+/// it fades into the app, which has been loading underneath. A tap skips it; with Reduce Motion
 /// it is a brief, still logo.
 struct LaunchIntro: View {
     /// Stays on the finished logo until tapped (UI tests use it to see the intro).
@@ -59,7 +59,7 @@ struct LaunchIntro: View {
         .accessibilityLabel("NutriFlow")
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("launchIntro")
-        .haptic(.impact(weight: .light, intensity: 0.6), trigger: barsFilled[2]) { _, filled in filled }
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: barsFilled[2]) { _, filled in filled }
         .task { await play() }
     }
 

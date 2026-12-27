@@ -252,7 +252,7 @@ struct ThemePicker: View {
                     .foregroundStyle(.inkMuted)
             }
         }
-        .haptic(.selection, trigger: selection)
+        .sensoryFeedback(.selection, trigger: selection)
         .animation(.nfBase, value: selection)
     }
 }

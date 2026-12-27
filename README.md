@@ -23,14 +23,14 @@ website, so anything you log on one shows up on the other.
   After about two weeks the weekly check-in estimates what you burn and suggests a calorie
   target.
 - Workouts recorded on an Apple Watch are imported automatically, without duplicates.
-- Reminders run on the phone: the morning check-in, an evening reminder on days your streak is
-  at risk, and a summary of your week on Sundays.
+- Reminders run on the phone: the morning check-in, an evening reminder on days with nothing
+  logged, and a summary of your week on Sundays.
 
 ## Tabs
 
 | | |
 | --- | --- |
-| **Today** | The verdict and readiness ring (tap for why), the check-in, quick actions, today's plan for fuel, training and recovery, the streak and today's log |
+| **Today** | The verdict and readiness ring (tap for why), the check-in, quick actions, today's plan for fuel, training and recovery, how many of the last 7 days you logged and today's log |
 | **Fuel** | A food diary by meal, with a summary you swipe between rings and goal − food = remaining, three nutrients of your choice, and an overview with fiber, sugar, sodium and the week. Weight and its timeline at the foot |
 | **Coach** | Chat that can see your goals, today's targets and verdict, what you've eaten and what you've told it. It remembers things you mention, like allergies, and builds plans for the Library |
 | **Library** | Saved training and meal plans you can log from directly, and an exercise library with front and back muscle maps |

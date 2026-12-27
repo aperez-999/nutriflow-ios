@@ -1,6 +1,6 @@
 import XCTest
 
-/// Settings → Preferences: text size, appearance, the day weeks start on and haptics, each
+/// Settings → Preferences: text size, appearance, and the day weeks start on, each
 /// kept on this phone. Screenshots of the main screens are attached to the result.
 final class PreferencesUITests: XCTestCase {
     override func setUp() {
@@ -53,10 +53,6 @@ final class PreferencesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Smaller"].isSelected)
         app.scrollTo(app.buttons["Sunday"]).tap()
         XCTAssertTrue(app.buttons["Sunday"].isSelected)
-        let haptics = app.scrollTo(app.switches["hapticsToggle"])
-        XCTAssertEqual(haptics.value as? String, "1", "Haptics start on")
-        haptics.switches.firstMatch.tap()
-        XCTAssertEqual(app.switches["hapticsToggle"].value as? String, "0")
         attach(app, "Settings, changed")
 
         // The smaller text reaches every tab; dark appearance too.

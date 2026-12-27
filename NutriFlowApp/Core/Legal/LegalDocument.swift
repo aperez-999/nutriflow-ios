@@ -28,7 +28,7 @@ struct LegalDocument: Identifiable, Hashable {
         id: "privacy",
         title: "Privacy Policy",
         summary: "What NutriFlow keeps, why, and who else handles it.",
-        updated: "December 8, 2026",
+        updated: "December 27, 2026",
         sections: [
             Section(title: "What NutriFlow keeps", points: [
                 "Your account: name, email, and a password stored only as a bcrypt hash, or the link to your Google account if you sign in with Google.",
@@ -39,7 +39,7 @@ struct LegalDocument: Identifiable, Hashable {
             Section(title: "How it's used",
                     text: "Only to run NutriFlow for you. Your targets, charts and coach answers come from your own logs. There are no ads, no analytics and no tracking, and your data is never sold or shared for marketing."),
             Section(title: "Apple Health",
-                    text: "If you turn it on, NutriFlow reads sleep, heart rate variability, resting heart rate, active energy, weight and workouts, only the ones you allow. They fill in your check-in and add workouts from your watch. What you import is saved with your logs like anything you enter. Health data is never used for ads or shared with anyone for marketing. You can change access at any time in the Health app."),
+                    text: "If you turn it on, NutriFlow reads sleep, heart rate variability, resting heart rate, active energy, weight and workouts, only the ones you allow. They fill in your check-in and add workouts from your watch. What you import is saved with your logs like anything you enter. Health data is never used for ads or shared with anyone for marketing. Your check-in, with the sleep and heart readings in it, is part of what the coach reads (see Services below). You can change access at any time in the Health app."),
             Section(title: "Camera and photos", points: [
                 "Barcodes are read on the phone.",
                 "A meal photo or a nutrition label photo is made smaller on the phone, sent once for an estimate, and not stored.",
@@ -53,7 +53,7 @@ struct LegalDocument: Identifiable, Hashable {
             ]),
             Section(title: "Services that handle your data", text: "Each gets only what its job needs.", points: [
                 "MongoDB Atlas stores the database, and Vercel runs the server.",
-                "Groq runs the AI. Your question and a short summary of your recent logs go with each coach message, and photos go with each photo estimate.",
+                "Groq runs the AI. Each coach message goes with a short summary of your profile, recent logs and check-ins. That includes sleep, soreness, weight, injuries and how your heart rate compares to usual, some of it from Apple Health if you use it. What you describe and the photos you send for an estimate go there too.",
                 "The USDA food database and Open Food Facts receive the foods you search for and the barcodes you scan, never who you are.",
                 "Google receives your sign-in only if you choose Continue with Google.",
                 "Gmail sends account emails, such as sign-in codes and password resets.",
@@ -71,12 +71,12 @@ struct LegalDocument: Identifiable, Hashable {
         id: "terms",
         title: "Terms of Service",
         summary: "The rules for using NutriFlow, in plain words.",
-        updated: "December 8, 2026",
+        updated: "December 27, 2026",
         sections: [
             Section(title: "Using NutriFlow",
                     text: "NutriFlow is free for personal, non-commercial use. By creating an account or using the app, you agree to these terms. If you don't agree, please don't use it."),
             Section(title: "Not medical advice",
-                    text: "Verdicts, targets, plans, estimates and coach answers are general guidance worked out from what you log. They aren't medical, nutritional or training advice for your situation. Talk to a doctor or a qualified professional before changing your diet or training, especially if you have a health condition, an injury or are pregnant. Stop any exercise that causes pain or dizziness."),
+                    text: "Targets, plans, estimates and coach answers are general guidance worked out from what you log. They aren't medical, nutritional or training advice for your situation. Talk to a doctor or a qualified professional before changing your diet or training, especially if you have a health condition, an injury or are pregnant. Stop any exercise that causes pain or dizziness."),
             Section(title: "Estimates can be wrong",
                     text: "Calories and macros from photos, descriptions, barcodes and workouts are estimates. The AI and the food databases can be wrong, so check anything that looks off before you rely on it."),
             Section(title: "Your account",

@@ -101,7 +101,7 @@ struct CheckInSheet: View {
                 }
             }
         }
-        .haptic(.selection, trigger: draft.soreAreas)
+        .sensoryFeedback(.selection, trigger: draft.soreAreas)
     }
 
     private func setSore(_ areas: Set<BodyArea>) {
@@ -138,7 +138,7 @@ struct CheckInSheet: View {
                     .accessibilityIdentifier("sleepMore")
                 }
             }
-            .haptic(.selection, trigger: draft.sleepHours)
+            .sensoryFeedback(.selection, trigger: draft.sleepHours)
             if let summary = measured?.summary, !editsSleep {
                 HStack(alignment: .firstTextBaseline) {
                     MeasuredNote(summary: summary)

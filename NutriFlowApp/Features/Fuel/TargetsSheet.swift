@@ -10,6 +10,9 @@ struct TargetsSheet: View {
         case custom
     }
 
+    /// Where the suggested targets stop. Lower can still be set, with a note.
+    private static let lowCalories = 1200
+
     private let goals: User.Goals
     @State private var choice: Choice
     @State private var calories: Int
@@ -93,16 +96,28 @@ struct TargetsSheet: View {
                 }
                 .panel()
                 .animation(.nfBase, value: choice)
-
             }
             .errorFeedback(errorMessage)
         } action: {
-            Button(action: save) {
-                if isSaving { ProgressView().tint(.onInk) } else { Text("Save targets") }
+            VStack(spacing: 12) {
+                // By the button, so the keyboard never covers it.
+                if targets.calories < Self.lowCalories {
+                    Text("Under \(Self.lowCalories.formatted()) kcal a day is too low for most adults. Talk to a doctor or dietitian before eating this little.")
+                        .nfFont(.caption)
+                        .foregroundStyle(.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .transition(.nfArrive)
+                        .accessibilityIdentifier("lowCalories")
+                }
+                Button(action: save) {
+                    if isSaving { ProgressView().tint(.onInk) } else { Text("Save targets") }
+                }
+                .buttonStyle(InkButtonStyle())
+                .disabled(isSaving || !isValid)
+                .accessibilityIdentifier("saveTargets")
             }
-            .buttonStyle(InkButtonStyle())
-            .disabled(isSaving || !isValid)
-            .accessibilityIdentifier("saveTargets")
+            .animation(.nfBase, value: targets.calories < Self.lowCalories)
         }
     }
 
@@ -159,7 +174,7 @@ private struct ChoiceRow: View {
         .accessibilityLabel(title)
         .accessibilityHint(detail)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .haptic(.selection, trigger: isSelected) { _, new in new }
+        .sensoryFeedback(.selection, trigger: isSelected) { _, new in new }
     }
 }
 

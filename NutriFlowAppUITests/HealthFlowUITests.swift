@@ -38,6 +38,20 @@ final class HealthFlowUITests: XCTestCase {
         app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'todayWorkout' AND label CONTAINS 'Run'")).firstMatch.waitForExistence(timeout: 15))
 
+        // It opens on the notebook as a name and a time, and an edit keeps its own calories.
+        app.buttons["todayWorkout"].tap()
+        XCTAssertTrue(app.textViews["notebook"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["notebookSummary"].label.contains("about"), app.staticTexts["notebookSummary"].label)
+        attach(app, "Edit a watch run")
+        app.writeNotebook("\n333 kcal")
+        XCTAssertTrue(app.text(containing: ", 333 kcal").waitForExistence(timeout: 5))
+        app.buttons["saveNotebook"].tap()
+        XCTAssertTrue(app.buttons["saveNotebook"].waitForNonExistence(timeout: 10))
+        app.buttons["todayWorkout"].tap()
+        XCTAssertTrue(app.text(containing: ", 333 kcal").waitForExistence(timeout: 5), "Saved with the calories written")
+        app.buttons["saveNotebook"].tap()
+        XCTAssertTrue(app.buttons["saveNotebook"].waitForNonExistence(timeout: 10))
+
         // The check-in: sleep already set, and the heart numbers shown and counted.
         app.buttons["fullCheckIn"].tap()
         let measured = app.descendants(matching: .any)["measuredNote"]

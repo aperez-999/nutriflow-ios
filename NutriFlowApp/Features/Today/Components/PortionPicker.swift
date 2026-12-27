@@ -61,7 +61,7 @@ struct PortionPicker: View {
             quickAmounts
         }
         .animation(.nfFast, value: portion)
-        .haptic(.selection, trigger: portion) { _, _ in !isTyping }
+        .sensoryFeedback(.selection, trigger: portion) { _, _ in !isTyping }
         .onAppear { text = portion.quantity.fieldText }
         .onChange(of: portion) { if !isTyping { text = portion.quantity.fieldText } }
         .onChange(of: text) {

@@ -5,7 +5,7 @@ import SwiftUI
 /// and friends. The account and how the app works on this phone are in Settings, behind the gear.
 struct MeView: View {
     enum Sheet: String, Identifiable {
-        case body, about, targets, training, style, week
+        case body, about, targets, training, style
         var id: String { rawValue }
     }
 
@@ -29,9 +29,11 @@ struct MeView: View {
     @State private var weekCard: Image?
     @State private var errorMessage: String?
 
-    /// The two weeks being tried, or what the screen is.
-    private var patternsDetail: String? {
-        guard let trying = Experiment(stored: experiment) else { return nil }
+    /// The two weeks being tried, else last week's first number.
+    private var patternsDetail: String {
+        guard let trying = Experiment(stored: experiment) else {
+            return weekReview.lines.first.map { "\($0.value), \(weekReview.period)" } ?? weekReview.period
+        }
         if trying.isOver(today: today.today) { return "Two weeks done. See how it went" }
         return "Day \(trying.dayNumber(today: today.today)) of \(Experiment.length): \(trying.kind.title.lowercased())"
     }
@@ -86,13 +88,9 @@ struct MeView: View {
                     }
 
                     SettingsSection(title: "Your logs") {
-                        SettingsRow(title: "Patterns", systemImage: "chart.line.uptrend.xyaxis",
+                        SettingsRow(title: "Week and patterns", systemImage: "chart.line.uptrend.xyaxis",
                                     detail: patternsDetail) { showingPatterns = true }
                             .accessibilityIdentifier("patternsSetting")
-                        RowDivider()
-                        SettingsRow(title: "Last week", systemImage: "calendar",
-                                    detail: weekReview.lines.first.map { "\($0.value), \(weekReview.period)" } ?? weekReview.period) { sheet = .week }
-                            .accessibilityIdentifier("weekReviewSetting")
                         RowDivider()
                         SettingsRow(title: "Saved meals", systemImage: "square.stack",
                                     detail: user.savedMeals.isEmpty ? nil : "\(user.savedMeals.count) saved") { showingSavedMeals = true }
@@ -127,7 +125,7 @@ struct MeView: View {
             .navigationDestination(isPresented: $showingSettings) { SettingsView(user: user) }
             .navigationDestination(isPresented: $showingMemory) { CoachMemoryView() }
             .navigationDestination(isPresented: $showingSavedMeals) { SavedMealsView() }
-            .navigationDestination(isPresented: $showingPatterns) { PatternsView(user: user) }
+            .navigationDestination(isPresented: $showingPatterns) { PatternsView(user: user, weekReview: weekReview) }
             .sheet(item: $sheet) { sheet in
                 switch sheet {
                 case .body:
@@ -150,8 +148,6 @@ struct MeView: View {
                     TargetsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Targets saved") }
                 case .training:
                     GoalsSheet(goals: user.goals) { try await today.updateGoals($0); Toaster.shared.show("Goal saved") }
-                case .week:
-                    WeekReviewSheet(review: weekReview, shareImage: weekCard)
                 }
             }
             .photosPicker(isPresented: $choosingPhoto, selection: $photoItem, matching: .images)
@@ -160,7 +156,7 @@ struct MeView: View {
             }
             .task { invites = try? await session.authorized { try await $0.invites(token: $1) } }
             .task(id: [today.meals.count, today.workouts.count, today.checkIns.count, colorScheme == .dark ? 1 : 0]) {
-                let recap = WeekRecap(meals: today.meals, workouts: today.workouts, checkIns: today.checkIns, goals: user.goals)
+                let recap = WeekRecap(meals: today.meals, workouts: today.workouts, goals: user.goals)
                 weekCard = WeekCard.image(recap, name: user.username, scheme: colorScheme)
             }
         }

@@ -15,6 +15,13 @@ final class AuthFlowUITests: XCTestCase {
         let intro = app.descendants(matching: .any)["launchIntro"]
         XCTAssertTrue(intro.waitForNonExistence(timeout: 8), "The intro ends on its own")
         XCTAssertTrue(app.buttons["Create account"].isHittable)
+
+        // Only the first time.
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.buttons["Create account"].waitForExistence(timeout: 5))
+        XCTAssertFalse(intro.exists, "The intro plays once")
     }
 
     @MainActor func testTappingSkipsTheLaunchIntro() {

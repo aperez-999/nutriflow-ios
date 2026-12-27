@@ -87,7 +87,7 @@ struct TodayView: View {
                     .accessibilityHidden(true)
             }
             .sheet(item: $editingWorkout) { workout in
-                EditWorkoutSheet(workout: workout, kg: store.latestKg ?? user.body.weightKg) { try await store.update(workout, with: $0); Toaster.shared.show("Workout updated") }
+                NotebookSheet(editing: workout)
             }
             .sheet(item: $sheet, onDismiss: {
                 // The plan's sheet hands on to the check-in, a live session or the notebook.
@@ -110,7 +110,7 @@ struct TodayView: View {
 
     // MARK: Sections
 
-    /// A hello, the day and the streak, and today's plan once the check-in says how long there is.
+    /// A hello, the day and the week so far, and today's plan once the check-in says how long there is.
     private func header(_ summary: DaySummary) -> some View {
         let plan = store.dayPlan(summary)
         return VStack(alignment: .leading, spacing: 6) {
@@ -127,9 +127,9 @@ struct TodayView: View {
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
-                // From two days: a one-day streak says nothing yet.
-                if summary.streak >= 2 {
-                    StreakBadge(streak: summary.streak)
+                // From two days: one says nothing yet.
+                if summary.daysLogged >= 2 {
+                    DaysLoggedBadge(days: summary.daysLogged)
                 }
             }
             Text(Date.now.formatted(.dateTime.month(.wide).day()))
@@ -321,7 +321,7 @@ struct TodayView: View {
                     }
                     .accessibilityIdentifier("waterAdd")
                 }
-                .haptic(.selection, trigger: cups)
+                .sensoryFeedback(.selection, trigger: cups)
             } below: {
                 FillBar(fraction: Double(cups) / Double(max(waterGoal, 1)),
                         color: Flow.recover.solid, track: Color.ink.opacity(0.06), height: 4)

@@ -42,7 +42,7 @@ struct NotebookSheet: View {
     /// A saved workout opened as its page.
     init(editing workout: Workout) {
         let us = UnitSystem.current == .us
-        self.init(text: Notebook.text(name: workout.workoutName, exercises: workout.exercises ?? [], us: us), editing: workout)
+        self.init(text: Notebook.text(editing: workout, us: us), editing: workout)
     }
 
     private var us: Bool { UnitSystem.current == .us }
@@ -55,10 +55,13 @@ struct NotebookSheet: View {
     }
 
     private var page: Notebook.Page { Notebook.read(text, us: us, known: known) }
-    private var minutes: Double { max(5, page.duration + extraMinutes) }
+    private func entry(_ page: Notebook.Page) -> NotebookEntry {
+        NotebookEntry(page: page, editing: editing, extraMinutes: extraMinutes, watchCalories: watch?.activeCalories, kg: kg)
+    }
 
     var body: some View {
         let page = page
+        let entry = entry(page)
         SheetScaffold(title: page.title ?? (editing == nil ? "New workout" : "Workout")) {
             VStack(alignment: .leading, spacing: Space.group) {
                 HStack(spacing: 8) {
@@ -78,6 +81,12 @@ struct NotebookSheet: View {
                 }
                 if text.isEmpty && !dictation.isListening { again }
                 if !page.isEmpty { reading(page) }
+                if entry.isQuickLog && page.isEmpty && page.calories == nil {
+                    Text("Calories change with the time. To set them yourself, add a line like “250 kcal”.")
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let note {
                     Text(note)
                         .nfFont(.caption)
@@ -89,14 +98,14 @@ struct NotebookSheet: View {
             .animation(.nfBase, value: dictation.isListening)
             .errorFeedback(errorMessage)
         } action: {
-            footer(page)
+            footer(entry)
         }
         .onDisappear { dictation.stop() }
         .task { if listens { await dictation.start() } }
         .onChange(of: dictation.isListening) { _, listening in
             if !listening, !dictation.heard.isEmpty { read(spoken: dictation.heard) }
         }
-        .task(id: Int(minutes)) { await matchWatch() }
+        .task(id: Int(entry.minutes)) { await matchWatch() }
     }
 
     // MARK: Parts
@@ -205,53 +214,28 @@ struct NotebookSheet: View {
         .accessibilityIdentifier("notebookReading")
     }
 
-    private func footer(_ page: Notebook.Page) -> some View {
+    private func footer(_ entry: NotebookEntry) -> some View {
         VStack(spacing: 10) {
-            if !page.exercises.isEmpty {
+            if entry.canSave {
                 HStack(spacing: 12) {
-                    Text(summary(page))
+                    Text(entry.summary)
                         .nfFont(.caption)
                         .foregroundStyle(.inkMuted)
                         .contentTransition(.numericText())
                         .accessibilityIdentifier("notebookSummary")
                     Spacer(minLength: 8)
-                    Stepper("Minutes", value: $extraMinutes, in: (5 - page.duration)...600, step: 5)
+                    Stepper("Minutes", value: $extraMinutes, in: entry.extraRange, step: 5)
                         .labelsHidden()
-                        .accessibilityLabel("Minutes, \(Int(minutes))")
+                        .accessibilityLabel("Minutes, \(Int(entry.minutes.rounded()))")
                 }
             }
             Button(action: save) {
-                if isSaving || isReading { ProgressView().tint(.onInk) } else { Text(page.unread.isEmpty || coachRead ? "Save workout" : "Read and save") }
+                if isSaving || isReading { ProgressView().tint(.onInk) } else { Text(entry.page.unread.isEmpty || coachRead ? "Save workout" : "Read and save") }
             }
             .buttonStyle(InkButtonStyle())
-            .disabled(page.isEmpty || isSaving || isReading || dictation.isListening)
+            .disabled((entry.page.isEmpty && !entry.canSave) || isSaving || isReading || dictation.isListening)
             .accessibilityIdentifier("saveNotebook")
         }
-    }
-
-    // MARK: Numbers
-
-    /// "45 min, about 260 kcal", or the watch's number.
-    private func summary(_ page: Notebook.Page) -> String {
-        let calories = Int(calories(page).rounded())
-        if watch?.activeCalories != nil { return "\(Int(minutes)) min, \(calories) kcal from your watch" }
-        return "\(Int(minutes)) min, about \(calories) kcal"
-    }
-
-    /// The watch's number when it recorded this session; else timed work by its MET and
-    /// lifting by the time and the sets.
-    private func calories(_ page: Notebook.Page) -> Double {
-        if let watched = watch?.activeCalories { return watched.rounded() }
-        let weight = kg ?? WorkoutCalories.fallbackKg
-        let timed = page.exercises.filter { $0.sets.allSatisfy { $0.reps == nil } }
-        let cardio = timed.reduce(0.0) { total, exercise in
-            let seconds = exercise.sets.compactMap(\.seconds).reduce(0, +)
-            return total + WorkoutCalories.fromMET(Notebook.met(for: exercise.name), minutes: seconds / 60, kg: weight)
-        }
-        let liftedMinutes = minutes - timed.flatMap(\.sets).compactMap(\.seconds).reduce(0, +) / 60
-        let liftedSets = page.setCount - timed.flatMap(\.sets).count
-        let lifting = liftedSets > 0 ? WorkoutCalories.session(minutes: max(liftedMinutes, 5), sets: liftedSets, kg: weight).kcal : 0
-        return (cardio + lifting).rounded()
     }
 
     /// "5 lb more than last time", or "Best yet" when it beats every session before.
@@ -271,7 +255,8 @@ struct NotebookSheet: View {
     private func matchWatch() async {
         guard Calendar.current.isDateInToday(day), !page.isEmpty else { watch = nil; return }
         let end = editing.map { $0.date.addingTimeInterval($0.duration * 60) } ?? .now
-        watch = await today.health?.workout(during: DateInterval(start: end.addingTimeInterval(-minutes * 60), end: end))
+        let start = end.addingTimeInterval(-entry(page).minutes * 60)
+        watch = await today.health?.workout(during: DateInterval(start: start, end: end))
     }
 
     /// What was said, read by the coach and added as lines.
@@ -321,26 +306,21 @@ struct NotebookSheet: View {
     private func save() {
         isWriting = false
         let page = page
+        let entry = entry(page)
         if !page.unread.isEmpty && !coachRead {
             readPage()
             return
         }
-        guard !page.exercises.isEmpty else {
+        guard entry.canSave else {
             errorMessage = "Nothing to save yet. Write a line like “Squat 3x5 @ 225”."
             return
         }
         isSaving = true
         errorMessage = nil
-        let kcal = calories(page)
-        let source: Workout.CalorieSource = watch?.activeCalories != nil ? .watch : .estimate
-        let intensity: Workout.Intensity = page.isCardio ? .medium : (Double(page.setCount) / minutes > 0.4 ? .high : .medium)
-        let name = page.title ?? Self.name(for: page)
-        let change = WorkoutChange(workoutName: name, type: page.isCardio ? .cardio : .strength, duration: minutes,
-                                   caloriesBurned: kcal, intensity: intensity, exercises: page.exercises, calorieSource: source)
-        let start = editing?.date ?? (Calendar.current.isDateInToday(day) ? Date.now.addingTimeInterval(-minutes * 60) : day)
+        let start = editing?.date ?? (Calendar.current.isDateInToday(day) ? Date.now.addingTimeInterval(-entry.minutes * 60) : day)
         Task {
             do {
-                try await today.record(change, date: start, externalId: watch?.externalId, replacing: editing?.id)
+                try await today.record(entry.change(on: day), date: start, externalId: watch?.externalId, replacing: editing?.id)
                 Toaster.shared.show("Workout saved")
                 dismiss()
             } catch {
@@ -351,12 +331,6 @@ struct NotebookSheet: View {
     }
 
     // MARK: Helpers
-
-    /// A name when the page has no title: the one exercise or cardio done, else a plain one.
-    static func name(for page: Notebook.Page) -> String {
-        if page.isCardio || page.exercises.count == 1, let first = page.exercises.first { return first.name }
-        return "Strength session"
-    }
 
     /// The last few sessions written set by set, one per name, newest first.
     static func recentSessions(_ workouts: [Workout]) -> [Workout] {

@@ -6,8 +6,9 @@ import UserNotifications
 enum Reminder: String, CaseIterable, Identifiable {
     /// Every morning until today's check-in is in.
     case checkIn
-    /// In the evening, only on days with nothing logged yet.
-    case streak
+    /// In the evening, only on days with nothing logged yet. Its settings and notifications
+    /// were saved as "streak" first, so that stays its key.
+    case evening = "streak"
     /// Sunday evening: the week to look back on.
     case weekly
 
@@ -16,7 +17,7 @@ enum Reminder: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .checkIn: "Morning check-in"
-        case .streak: "Evening reminder"
+        case .evening: "Evening reminder"
         case .weekly: "Sunday recap"
         }
     }
@@ -24,7 +25,7 @@ enum Reminder: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .checkIn: "Skipped once you’ve checked in."
-        case .streak: "Only on days with nothing logged."
+        case .evening: "Only on days with nothing logged."
         case .weekly: "Your week in numbers."
         }
     }
@@ -37,7 +38,7 @@ enum Reminder: String, CaseIterable, Identifiable {
     var defaultMinutes: Int {
         switch self {
         case .checkIn: 7 * 60 + 30
-        case .streak: 20 * 60
+        case .evening: 20 * 60
         case .weekly: 18 * 60
         }
     }
@@ -55,7 +56,7 @@ struct ReminderPlan: Equatable {
         /// A day and time; for the weekly one, a weekday and time that repeat.
         let when: DateComponents
         let repeats: Bool
-        let title: String
+        /// All there is to it: with no title, the phone shows the app's name above one plain line.
         let body: String
     }
 
@@ -76,18 +77,18 @@ struct ReminderPlan: Equatable {
         for offset in 0..<Self.daysAhead {
             let day = today.adding(days: offset, calendar: calendar)
             let start = day.startDate(calendar: calendar)
-            for reminder in [Reminder.checkIn, .streak] where settings.enabled.contains(reminder) {
+            for reminder in [Reminder.checkIn, .evening] where settings.enabled.contains(reminder) {
                 let minutes = settings.minutes[reminder] ?? reminder.defaultMinutes
                 guard let fire = calendar.date(byAdding: .minute, value: minutes, to: start), fire > now else { continue }
                 if offset == 0 {
                     // Today's is skipped once it has nothing left to ask for.
                     if reminder == .checkIn && checkedInToday { continue }
-                    if reminder == .streak && rhythm.activeDays.contains(today) { continue }
+                    if reminder == .evening && rhythm.activeDays.contains(today) { continue }
                 }
-                let (title, body) = Self.words(for: reminder, on: offset, rhythm: rhythm, today: today, calendar: calendar)
                 items.append(Item(id: "\(reminder.rawValue)-\(day.rawValue)", reminder: reminder,
                                   when: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
-                                  repeats: false, title: title, body: body))
+                                  repeats: false,
+                                  body: reminder == .checkIn ? "How do you feel today?" : "Nothing logged today. One meal or a check-in counts."))
             }
         }
 
@@ -95,22 +96,9 @@ struct ReminderPlan: Equatable {
             let minutes = settings.minutes[.weekly] ?? Reminder.weekly.defaultMinutes
             items.append(Item(id: Reminder.weekly.rawValue, reminder: .weekly,
                               when: DateComponents(hour: minutes / 60, minute: minutes % 60, weekday: 1),
-                              repeats: true, title: "", body: "Your week in numbers is on Profile."))
+                              repeats: true, body: "Your week in numbers is on Profile."))
         }
         self.items = items
-    }
-
-    /// No title, so the phone shows the app's name above one plain line.
-    private static func words(for reminder: Reminder, on offset: Int, rhythm: Rhythm, today: DayKey, calendar: Calendar) -> (String, String) {
-        switch reminder {
-        case .checkIn:
-            return ("", "How do you feel today?")
-        case .streak where offset == 0 && rhythm.atStake(today: today, calendar: calendar) > 0:
-            let days = rhythm.atStake(today: today, calendar: calendar)
-            return ("", "Nothing logged today. Your streak is at \(days) \(days == 1 ? "day" : "days").")
-        default:
-            return ("", "Nothing logged today.")
-        }
     }
 }
 
@@ -126,7 +114,6 @@ enum Reminders {
         await clear(center: center)
         for item in plan.items {
             let content = UNMutableNotificationContent()
-            content.title = item.title
             content.body = item.body
             content.sound = .default
             content.userInfo = ["opens": item.reminder.opens]

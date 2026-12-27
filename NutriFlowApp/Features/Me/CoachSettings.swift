@@ -54,8 +54,8 @@ struct AboutSheet: View {
                 }
                 .onChange(of: about.note) { _, text in about.note = String(text.prefix(300)) }
             }
-            .haptic(.selection, trigger: about.diet)
-            .haptic(.selection, trigger: about.goal)
+            .sensoryFeedback(.selection, trigger: about.diet)
+            .sensoryFeedback(.selection, trigger: about.goal)
             .errorFeedback(errorMessage)
         } action: {
             Button(action: save) {
@@ -213,7 +213,7 @@ struct CoachStyleSheet: View {
                 }
                 .onChange(of: style.note) { _, text in style.note = String(text.prefix(CoachStyle.noteLimit)) }
             }
-            .haptic(.selection, trigger: style)
+            .sensoryFeedback(.selection, trigger: style)
             .errorFeedback(errorMessage)
         } action: {
             Button(action: save) {

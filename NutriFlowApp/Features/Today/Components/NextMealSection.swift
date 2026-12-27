@@ -60,7 +60,7 @@ struct NextMealSection: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
-        .haptic(.selection, trigger: page)
+        .sensoryFeedback(.selection, trigger: page)
     }
 
     private func plate(_ option: NextMeal) -> some View {

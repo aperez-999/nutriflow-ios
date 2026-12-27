@@ -121,63 +121,26 @@ struct Meal: Codable, Identifiable, Equatable {
 
 /// A correction to a logged workout: only what changed is sent.
 struct WorkoutChange: Encodable, Equatable {
+    var date: Date?
     var workoutName: String?
     var type: Workout.Kind?
     var duration: Double?
     var caloriesBurned: Double?
     var intensity: Workout.Intensity?
-    var activity: String?
-    var speedKmh: Double?
-    var inclinePercent: Double?
     var exercises: [Workout.Exercise]?
     var calorieSource: Workout.CalorieSource?
-    /// Set when it no longer goes by speed (a treadmill edited into a bike ride).
-    var clearsSpeed = false
-
-    var isEmpty: Bool { self == WorkoutChange() }
-
-    private enum CodingKeys: String, CodingKey {
-        case workoutName, type, duration, caloriesBurned, intensity, activity, speedKmh, inclinePercent
-        case exercises, calorieSource
-    }
-
-    func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(workoutName, forKey: .workoutName)
-        try container.encodeIfPresent(type, forKey: .type)
-        try container.encodeIfPresent(duration, forKey: .duration)
-        try container.encodeIfPresent(caloriesBurned, forKey: .caloriesBurned)
-        try container.encodeIfPresent(intensity, forKey: .intensity)
-        try container.encodeIfPresent(activity, forKey: .activity)
-        try container.encodeIfPresent(exercises, forKey: .exercises)
-        try container.encodeIfPresent(calorieSource, forKey: .calorieSource)
-        if clearsSpeed {
-            try container.encodeNil(forKey: .speedKmh)
-            try container.encodeNil(forKey: .inclinePercent)
-        } else {
-            try container.encodeIfPresent(speedKmh, forKey: .speedKmh)
-            try container.encodeIfPresent(inclinePercent, forKey: .inclinePercent)
-        }
-    }
 
     /// The workout with this change, as the server will have it.
     func applied(to workout: Workout) -> Workout {
         var workout = workout
+        if let date { workout.date = date }
         if let workoutName { workout.workoutName = workoutName }
         if let type { workout.type = type }
         if let duration { workout.duration = duration }
         if let caloriesBurned { workout.caloriesBurned = caloriesBurned }
         if let intensity { workout.intensity = intensity }
-        if let activity { workout.activity = activity }
         if let exercises { workout.exercises = exercises }
         if let calorieSource { workout.calorieSource = calorieSource }
-        if clearsSpeed {
-            workout.speedKmh = nil
-            workout.inclinePercent = nil
-        } else {
-            if let speedKmh { workout.speedKmh = speedKmh }
-            if let inclinePercent { workout.inclinePercent = inclinePercent }
-        }
         return workout
     }
 }

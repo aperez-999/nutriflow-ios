@@ -40,7 +40,7 @@ struct ChoiceBar<Value: Hashable>: View {
                 }
             }
             .animation(.nfFast, value: selection)
-            .haptic(.selection, trigger: selection)
+            .sensoryFeedback(.selection, trigger: selection)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(label)
         }
