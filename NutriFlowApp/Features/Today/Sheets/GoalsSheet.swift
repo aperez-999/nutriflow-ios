@@ -59,12 +59,39 @@ struct GoalStepper: View {
     let flow: Flow
     let label: String
     let unit: String
-    @Binding var value: Int
-    let range: ClosedRange<Int>
-    let step: Int
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    private let allowsDecimals: Bool
 
     @State private var text = ""
     @FocusState private var isTyping: Bool
+
+    init(flow: Flow, label: String, unit: String, value: Binding<Int>, range: ClosedRange<Int>, step: Int) {
+        self.init(flow: flow, label: label, unit: unit,
+                  value: Binding { Double(value.wrappedValue) } set: { value.wrappedValue = Int($0.rounded()) },
+                  range: Double(range.lowerBound)...Double(range.upperBound), step: Double(step), allowsDecimals: false)
+    }
+
+    /// For a number kept to a tenth, like body weight.
+    init(flow: Flow, label: String, unit: String, decimal: Binding<Double>, range: ClosedRange<Double>, step: Double) {
+        self.init(flow: flow, label: label, unit: unit, value: decimal, range: range, step: step, allowsDecimals: true)
+    }
+
+    private init(flow: Flow, label: String, unit: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double,
+                 allowsDecimals: Bool) {
+        self.flow = flow
+        self.label = label
+        self.unit = unit
+        _value = value
+        self.range = range
+        self.step = step
+        self.allowsDecimals = allowsDecimals
+    }
+
+    private var typed: Double? {
+        allowsDecimals ? text.number.map { ($0 * 10).rounded() / 10 } : Double(text.filter(\.isNumber))
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -84,7 +111,7 @@ struct GoalStepper: View {
                                 .nfFont(.figure)
                                 .foregroundStyle(.ink)
                                 .monospacedDigit()
-                                .keyboardType(.numberPad)
+                                .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
                                 .focused($isTyping)
                                 .accessibilityIdentifier(label)
                         }
@@ -109,14 +136,15 @@ struct GoalStepper: View {
         .animation(.nfFast, value: isTyping)
         .sensoryFeedback(.selection, trigger: value) { _, _ in !isTyping }
         .accessibilityElement(children: .contain)
-        .onAppear { text = String(value) }
-        .onChange(of: value) { if !isTyping { text = String(value) } }
+        .onAppear { text = value.fieldText }
+        .onChange(of: value) { if !isTyping { text = value.fieldText } }
         .onChange(of: text) {
-            // Typing is taken as it goes, kept within the range.
-            if let typed = Int(text.filter(\.isNumber)) { value = min(max(typed, range.lowerBound), range.upperBound) }
+            // Typing is taken as it goes, kept within the range. Showing the number isn't typing,
+            // so opening a sheet never changes what's in it.
+            if isTyping, let typed { value = min(max(typed, range.lowerBound), range.upperBound) }
         }
         .onChange(of: isTyping) { _, typing in
-            if !typing { text = String(value) }
+            if !typing { text = value.fieldText }
         }
     }
 }

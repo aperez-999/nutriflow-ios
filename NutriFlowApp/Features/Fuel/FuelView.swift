@@ -60,7 +60,7 @@ struct FuelView: View {
                         .id(day)
                         .transition(.nfArrive)
                         // Weight last, as in a food diary; a tap opens its timeline.
-                        WeightCard(energy: store.energy, weighIns: store.weighIns,
+                        WeightCard(weighIns: store.weighIns,
                                    plan: WeightPlan(energy: store.energy, goalKg: user.body.goalKg, aboutGoal: user.about.goal,
                                                     currentTarget: user.goals.dailyCalories),
                                    onLogWeight: { loggingWeight = true })

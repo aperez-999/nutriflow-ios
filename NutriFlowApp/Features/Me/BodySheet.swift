@@ -22,13 +22,13 @@ struct BodySheet: View {
         self.onSave = onSave
         self.onUseTargets = onUseTargets
         _heightCm = State(initialValue: Int((user.body.heightCm ?? 170).rounded()))
-        _weightKg = State(initialValue: user.body.weightKg ?? 70)
+        _weightKg = State(initialValue: user.body.weightKg ?? WeightUnit.starting)
         _birthYear = State(initialValue: user.body.birthYear ?? 1995)
         _sex = State(initialValue: user.body.sex)
     }
 
     private var draft: User.Body {
-        User.Body(heightCm: Double(heightCm), weightKg: (weightKg * 10).rounded() / 10, birthYear: birthYear, sex: sex, goalKg: user.body.goalKg)
+        User.Body(heightCm: Double(heightCm), weightKg: WeightUnit.saved(weightKg), birthYear: birthYear, sex: sex, goalKg: user.body.goalKg)
     }
 
     private var suggestion: TargetSuggestion? {
@@ -137,11 +137,11 @@ struct BodyFields: View {
                     GoalStepper(flow: .fuel, label: "Height, feet", unit: "ft", value: feet, range: 3...7, step: 1)
                     GoalStepper(flow: .fuel, label: "Height, inches", unit: "in", value: inches, range: 0...11, step: 1)
                     RowDivider()
-                    GoalStepper(flow: .fuel, label: "Weight", unit: "lb", value: pounds, range: 66...660, step: 1)
+                    GoalStepper(flow: .fuel, label: "Weight", unit: "lb", decimal: pounds, range: 66...660, step: 1)
                 } else {
                     GoalStepper(flow: .fuel, label: "Height", unit: "cm", value: $heightCm, range: 100...250, step: 1)
                     RowDivider()
-                    GoalStepper(flow: .fuel, label: "Weight", unit: "kg", value: kilograms, range: 30...300, step: 1)
+                    GoalStepper(flow: .fuel, label: "Weight", unit: "kg", decimal: $weightKg, range: 30...300, step: 1)
                 }
                 RowDivider()
                 GoalStepper(flow: .fuel, label: "Birth year", unit: "", value: $birthYear, range: 1920...2015, step: 1)
@@ -168,11 +168,7 @@ struct BodyFields: View {
         Binding { inchesValue } set: { heightCm = Int((Double(feet.wrappedValue * 12 + $0) * 2.54).rounded()) }
     }
 
-    private var kilograms: Binding<Int> {
-        Binding { Int(weightKg.rounded()) } set: { weightKg = Double($0) }
-    }
-
-    private var pounds: Binding<Int> {
-        Binding { Int((weightKg * 2.20462).rounded()) } set: { weightKg = Double($0) / 2.20462 }
+    private var pounds: Binding<Double> {
+        Binding { WeightUnit.typed(fromKilograms: weightKg, system: .us) } set: { weightKg = WeightUnit.kilograms(from: $0, system: .us) }
     }
 }

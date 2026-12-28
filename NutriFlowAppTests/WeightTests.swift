@@ -19,11 +19,20 @@ struct WeightTests {
 
     @Test func showsWeightInTheirUnits() {
         #expect(WeightUnit.display(78.14, system: .metric) == "78.1 kg")
-        #expect(WeightUnit.display(78.1, system: .us) == "172 lb")
+        #expect(WeightUnit.display(78.1, system: .us) == "172.2 lb")
         #expect(WeightUnit.weeklyChange(-0.5, system: .metric) == "−0.5 kg a week")
         #expect(WeightUnit.weeklyChange(-0.5, system: .us) == "−1.1 lb a week")
         #expect(WeightUnit.weeklyChange(0.02, system: .metric) == "steady")
         #expect(abs(WeightUnit.kilograms(from: 172, system: .us) - 78.0) < 0.05)
+    }
+
+    @Test func aTypedWeightComesBackAsTyped() {
+        for tenths in 660...6600 {
+            let typed = Double(tenths) / 10
+            #expect(WeightUnit.typed(fromKilograms: WeightUnit.kilograms(from: typed, system: .us), system: .us) == typed)
+        }
+        #expect(WeightUnit.display(WeightUnit.kilograms(from: 154.8, system: .us), system: .us) == "154.8 lb")
+        #expect(WeightUnit.display(WeightUnit.kilograms(from: 70.3, system: .metric), system: .metric) == "70.3 kg")
     }
 
     @Test func savesAWeighInForADay() async throws {

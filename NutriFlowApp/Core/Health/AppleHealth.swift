@@ -107,7 +107,7 @@ final class AppleHealth: HealthReading {
             sleepHours: hours > 0 ? hours : nil,
             hrvChange: HealthMath.change(today: hrvDays.today, baseline: hrvDays.baseline, minimumBaseline: 10, relative: true),
             restingHrChange: HealthMath.change(today: restingDays.today, baseline: restingDays.baseline, minimumBaseline: 5, relative: false),
-            weightKg: weightSamples.max { $0.0 < $1.0 }.map { ($0.1 * 10).rounded() / 10 }
+            weightKg: weightSamples.max { $0.0 < $1.0 }.map { WeightUnit.saved($0.1) }
         )
     }
 

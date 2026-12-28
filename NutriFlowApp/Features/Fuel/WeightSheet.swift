@@ -48,7 +48,7 @@ struct WeightSheet: View {
         errorMessage = nil
         Task {
             do {
-                try await onSave((WeightUnit.kilograms(from: typed, system: units) * 10).rounded() / 10)
+                try await onSave(WeightUnit.kilograms(from: typed, system: units))
                 dismiss()
             } catch {
                 errorMessage = (error as? APIError)?.message ?? APIError.genericMessage

@@ -1,10 +1,9 @@
 import Charts
 import SwiftUI
 
-/// Weight at the foot of the diary: the trend, where it's heading in a line, and a way to log.
+/// Weight at the foot of the diary: the last weigh-in, where it's heading in a line, and a way to log.
 /// A tap opens the timeline.
 struct WeightCard: View {
-    let energy: EnergyBalance?
     let weighIns: [WeighIn]
     let plan: WeightPlan
     let onLogWeight: () -> Void
@@ -18,11 +17,10 @@ struct WeightCard: View {
             NavigationLink(value: FuelRoute.weight) {
                 HStack(alignment: .center, spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
-                        if let trend = energy?.trendKg ?? weighIns.first?.kg {
-                            Text(WeightUnit.display(trend, system: units))
+                        if let latest = weighIns.first?.kg {
+                            Text(WeightUnit.display(latest, system: units))
                                 .nfFont(.headline)
                                 .foregroundStyle(.ink)
-                                .accessibilityLabel("Weight trend \(WeightUnit.display(trend, system: units))")
                         } else {
                             Text("No weigh-ins yet")
                                 .nfFont(.headline)
@@ -97,6 +95,8 @@ struct WeightTimelineView: View {
 
     @AppStorage(UnitSystem.storageKey) private var system = UnitSystem.current.rawValue
     @State private var range = Range.month
+    /// Where a finger is on the chart.
+    @State private var touched: Date?
     @State private var loggingWeight = false
     /// A past weigh-in being fixed.
     @State private var editing: WeighIn?
@@ -110,6 +110,12 @@ struct WeightTimelineView: View {
         let days = switch range { case .month: 30; case .quarter: 90; case .all: 3650 }
         let first = DayKey(.now).adding(days: -days)
         return store.weighIns.filter { $0.dayKey >= first }.sorted { $0.dayKey < $1.dayKey }
+    }
+
+    /// The weigh-in nearest the finger.
+    private var picked: WeighIn? {
+        guard let touched else { return nil }
+        return shown.min { abs($0.dayKey.startDate().timeIntervalSince(touched)) < abs($1.dayKey.startDate().timeIntervalSince(touched)) }
     }
 
     private var plan: WeightPlan {
@@ -231,6 +237,21 @@ struct WeightTimelineView: View {
                         .foregroundStyle(Flow.fuel.solid)
                         .symbolSize(20)
                 }
+                if let picked {
+                    RuleMark(x: .value("Day", picked.dayKey.startDate()))
+                        .foregroundStyle(Color.border)
+                        .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                            VStack(spacing: 2) {
+                                Text(WeightUnit.display(picked.kg, system: units)).nfFont(.label).foregroundStyle(.ink)
+                                Text(picked.dayKey.startDate().formatted(.dateTime.month(.abbreviated).day()))
+                                    .nfFont(.caption)
+                                    .foregroundStyle(.inkMuted)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(.surfaceMuted, in: .rect(cornerRadius: Radius.control, style: .continuous))
+                        }
+                }
                 if let goal = user.body.goalKg {
                     RuleMark(y: .value("Goal", value(goal)))
                         .foregroundStyle(Flow.train.solid)
@@ -242,8 +263,11 @@ struct WeightTimelineView: View {
             }
             .chartYScale(domain: .automatic(includesZero: false))
             .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) }
+            .chartXSelection(value: $touched)
+            .sensoryFeedback(.selection, trigger: picked) { _, new in new != nil }
             .frame(height: 200)
             .accessibilityLabel("Weight over \(range.rawValue)")
+            .accessibilityIdentifier("weightChart")
         } else {
             Text(shown.isEmpty ? "No weigh-ins in this time yet." : "One more weigh-in and the line starts.")
                 .nfFont(.body)
@@ -256,7 +280,7 @@ struct WeightTimelineView: View {
         let first = shown.first?.kg
         let last = shown.last?.kg
         var changeText = "–"
-        if let first, let last { changeText = change(last - first) }
+        if let first, let last { changeText = change(from: first, to: last) }
         return HStack(spacing: 0) {
             stat("Start", first.map { WeightUnit.display($0, system: units) } ?? "–")
             stat("Now", last.map { WeightUnit.display($0, system: units) } ?? "–")
@@ -299,8 +323,9 @@ struct WeightTimelineView: View {
         .panel()
     }
 
-    private func change(_ kg: Double) -> String {
-        let shownValue = units == .us ? kg * WeightUnit.poundsPerKilogram : kg
+    /// Between the two weights as they're shown, so the sum always adds up.
+    private func change(from first: Double, to last: Double) -> String {
+        let shownValue = WeightUnit.typed(fromKilograms: last, system: units) - WeightUnit.typed(fromKilograms: first, system: units)
         let sign = shownValue > 0.05 ? "+" : shownValue < -0.05 ? "−" : ""
         return "\(sign)\(abs(shownValue).fieldText) \(units == .us ? "lb" : "kg")"
     }
@@ -351,7 +376,7 @@ struct WeightTimelineView: View {
         if goalText.trimmingCharacters(in: .whitespaces).isEmpty {
             body.goalKg = nil
         } else if let typed = goalText.number, (25...350).contains(WeightUnit.kilograms(from: typed, system: units)) {
-            body.goalKg = (WeightUnit.kilograms(from: typed, system: units) * 10).rounded() / 10
+            body.goalKg = WeightUnit.kilograms(from: typed, system: units)
         } else {
             errorMessage = "That goal doesn’t look right. Check it, or leave it empty."
             return

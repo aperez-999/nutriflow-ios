@@ -42,12 +42,19 @@ struct EnergyBalance: Decodable, Equatable {
     var isReady: Bool { status == "ready" }
 }
 
-/// Kilograms and pounds, as the user reads them.
+/// Kilograms and pounds, as the user reads them: to a tenth, the way a scale does.
 enum WeightUnit {
     static let poundsPerKilogram = 2.20462
 
+    /// Where a body weight starts before there is one: a whole number in either unit.
+    static var starting: Double { UnitSystem.current == .us ? kilograms(from: 154, system: .us) : 70 }
+
+    /// As it's saved. A hundredth of a kilogram, because a tenth is 0.2 lb and 154.7 would come
+    /// back as 154.8.
+    static func saved(_ kg: Double) -> Double { (kg * 100).rounded() / 100 }
+
     static func display(_ kg: Double, system: UnitSystem = .current) -> String {
-        system == .us ? "\((kg * poundsPerKilogram).rounded().fieldText) lb" : "\(kg.fieldText) kg"
+        system == .us ? "\((kg * poundsPerKilogram).fieldText) lb" : "\(kg.fieldText) kg"
     }
 
     /// "−0.5 kg a week" or "−1.1 lb a week"; "steady" near zero.
@@ -60,10 +67,10 @@ enum WeightUnit {
 
     /// What was typed, as kilograms.
     static func kilograms(from typed: Double, system: UnitSystem = .current) -> Double {
-        system == .us ? typed / poundsPerKilogram : typed
+        saved(system == .us ? typed / poundsPerKilogram : typed)
     }
 
     static func typed(fromKilograms kg: Double, system: UnitSystem = .current) -> Double {
-        system == .us ? (kg * poundsPerKilogram).rounded() : (kg * 10).rounded() / 10
+        ((system == .us ? kg * poundsPerKilogram : kg) * 10).rounded() / 10
     }
 }

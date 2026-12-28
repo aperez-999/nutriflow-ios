@@ -78,7 +78,7 @@ struct WeekReview: Equatable {
         let weights = week.weighIns.sorted { $0.dayKey < $1.dayKey }
         if weights.count >= 2, let first = weights.first, let last = weights.last {
             let unit = us ? "lb" : "kg"
-            let shown = { (kg: Double) in (us ? kg * 2.20462 : kg) }
+            let shown = { (kg: Double) in WeightUnit.typed(fromKilograms: kg, system: us ? .us : .metric) }
             let delta = shown(last.kg) - shown(first.kg)
             lines.append(Line(label: "Weight", value: "\(shown(first.kg).fieldText) to \(shown(last.kg).fieldText) \(unit)",
                               change: abs(delta) < 0.1 ? "No change" : "\(abs(delta).fieldText) \(unit) \(delta < 0 ? "down" : "up")"))

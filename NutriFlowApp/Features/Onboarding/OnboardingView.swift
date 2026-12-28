@@ -51,7 +51,7 @@ struct OnboardingView: View {
         self.onFinish = onFinish
         _goal = State(initialValue: user.about.goal)
         _heightCm = State(initialValue: Int((user.body.heightCm ?? 170).rounded()))
-        _weightKg = State(initialValue: user.body.weightKg ?? 70)
+        _weightKg = State(initialValue: user.body.weightKg ?? WeightUnit.starting)
         _birthYear = State(initialValue: user.body.birthYear ?? 1995)
         _sex = State(initialValue: user.body.sex)
         _bodyChanged = State(initialValue: !user.body.isEmpty)
@@ -62,7 +62,7 @@ struct OnboardingView: View {
     }
 
     private var bodyDraft: User.Body {
-        User.Body(heightCm: Double(heightCm), weightKg: (weightKg * 10).rounded() / 10, birthYear: birthYear, sex: sex, goalKg: user.body.goalKg)
+        User.Body(heightCm: Double(heightCm), weightKg: WeightUnit.saved(weightKg), birthYear: birthYear, sex: sex, goalKg: user.body.goalKg)
     }
 
     /// Targets from the body, the goal and the sessions a week; nil until the body is given.

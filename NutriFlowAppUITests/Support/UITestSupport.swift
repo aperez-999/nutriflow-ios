@@ -46,9 +46,14 @@ extension XCUIApplication {
         field.tap()
         // New-password fields bring up iOS's "Use Strong Password?" sheet, as they do for
         // users; choose our own, the way someone typing one would.
-        if staticTexts["Use Strong Password?"].waitForExistence(timeout: 1) {
+        // On a busy Mac it can come late or miss the first tap, so close it until it's gone.
+        let offer = staticTexts["Use Strong Password?"]
+        var wait: TimeInterval = field.elementType == .secureTextField ? 3 : 1
+        for _ in 0..<3 where offer.waitForExistence(timeout: wait) {
             buttons["Close"].firstMatch.tap()
+            _ = offer.waitForNonExistence(timeout: 5)
             field.tap()
+            wait = 1
         }
         field.typeText(text)
     }
@@ -138,7 +143,10 @@ extension XCUIApplication {
     /// Scrolls down until `element` can be tapped, a few swipes at most.
     @MainActor @discardableResult func scrollTo(_ element: XCUIElement) -> XCUIElement {
         XCTAssertTrue(element.waitForExistence(timeout: 5))
-        for _ in 0..<6 where !element.isHittable { swipeUp() }
+        for _ in 0..<6 where !element.isHittable {
+            // The offer to save a new password can come late, over whatever is on screen.
+            if buttons["Not Now"].exists { dismissSavePassword() } else { swipeUp() }
+        }
         return element
     }
 

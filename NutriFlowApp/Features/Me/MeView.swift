@@ -203,14 +203,14 @@ struct MeView: View {
 
     // MARK: Details
 
-    /// "178 cm, 76 kg" (or feet and pounds); nothing until both are in.
+    /// "178 cm, 76.4 kg" (or feet and pounds); nothing until both are in.
     static func bodyDetail(_ body: User.Body) -> String? {
         guard let height = body.heightCm, let weight = body.weightKg else { return nil }
         if UnitSystem.current == .us {
             let inches = Int((height / 2.54).rounded())
-            return "\(inches / 12) ft \(inches % 12) in, \(Int((weight * 2.20462).rounded())) lb"
+            return "\(inches / 12) ft \(inches % 12) in, \(WeightUnit.display(weight, system: .us))"
         }
-        return "\(Int(height.rounded())) cm, \(Int(weight.rounded())) kg"
+        return "\(Int(height.rounded())) cm, \(WeightUnit.display(weight, system: .metric))"
     }
 
     /// "Build muscle, vegetarian", or nothing when empty.

@@ -75,7 +75,11 @@ final class WelcomeUITests: XCTestCase {
         app.tabBars.buttons["Fuel"].tap()
         XCTAssertTrue(app.text(containing: "Tap a day").waitForExistence(timeout: 10))
         attach(app, "Tour, Fuel")
-        for _ in 0..<3 { app.buttons["tourNext"].tap() }
+        app.buttons["tourNext"].tap()
+        XCTAssertTrue(app.text(containing: "What’s eaten").waitForExistence(timeout: 3))
+        app.buttons["tourNext"].tap()
+        XCTAssertTrue(app.text(containing: "Each meal’s foods").waitForExistence(timeout: 3))
+        app.buttons["tourNext"].tap()
         XCTAssertTrue(tour.waitForNonExistence(timeout: 3))
         app.tabBars.buttons["Train"].tap()
         XCTAssertTrue(app.text(containing: "Write or say a workout").waitForExistence(timeout: 10))

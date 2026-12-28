@@ -188,6 +188,11 @@ final class TodayStore {
         weighIns.removeAll { $0.dayKey == saved.dayKey }
         weighIns.append(saved)
         weighIns.sort { $0.dayKey > $1.dayKey }
+        // Profile's weight follows the latest weigh-in, so the two never disagree.
+        if weighIns.first == saved, var body = session.session?.user.body, body.weightKg != saved.kg {
+            body.weightKg = saved.kg
+            try? await session.updateBody(body)
+        }
         energy = (try? await session.authorized { try await $0.energyBalance(token: $1) }) ?? energy
     }
 
