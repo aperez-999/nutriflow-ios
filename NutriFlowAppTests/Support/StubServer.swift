@@ -11,6 +11,8 @@ nonisolated final class StubServer: @unchecked Sendable {
     let host = "\(UUID().uuidString).test"
     private let respond: @Sendable (URLRequest) -> (Int, Data)
     private var received: URLRequest?
+    /// How long an answer takes to arrive; the server has already done its part by then.
+    var delay: @Sendable (URLRequest) -> TimeInterval = { _ in 0 }
 
     init(_ respond: @escaping @Sendable (URLRequest) -> (Int, Data)) {
         self.respond = respond
@@ -38,6 +40,10 @@ nonisolated final class StubServer: @unchecked Sendable {
     func lastBodyObject() throws -> [String: Any] {
         let object = try JSONSerialization.jsonObject(with: try #require(lastRequest?.httpBody))
         return try #require(object as? [String: Any])
+    }
+
+    fileprivate static func delay(of request: URLRequest) -> TimeInterval {
+        lock.withLock { servers[request.url?.host ?? ""] }?.delay(request) ?? 0
     }
 
     fileprivate static func handle(_ request: URLRequest) -> (Int, Data) {
@@ -69,9 +75,22 @@ nonisolated final class StubURLProtocol: URLProtocol {
         }
 
         let (status, data) = StubServer.handle(request)
-        // A status of 0 stands for no connection at all.
-        if status == 0 {
-            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+        let delay = StubServer.delay(of: request)
+        guard delay > 0 else { return answer(status, data) }
+        let answering = Answering(self)
+        DispatchQueue.global().asyncAfter(deadline: .now() + delay) { answering.stub.answer(status, data) }
+    }
+
+    private struct Answering: @unchecked Sendable {
+        let stub: StubURLProtocol
+        init(_ stub: StubURLProtocol) { self.stub = stub }
+    }
+
+    private func answer(_ status: Int, _ data: Data) {
+        // No connection at all, one that dropped before the answer, and one that never came.
+        let failures: [Int: URLError.Code] = [0: .notConnectedToInternet, -1: .networkConnectionLost, -2: .timedOut]
+        if let code = failures[status] {
+            client?.urlProtocol(self, didFailWithError: URLError(code))
             return
         }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!

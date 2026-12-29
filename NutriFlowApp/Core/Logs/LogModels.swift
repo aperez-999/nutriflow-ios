@@ -70,9 +70,12 @@ struct Meal: Codable, Identifiable, Equatable {
     /// When it was logged. `date` is the day it's for (stored at noon), so this is what puts a
     /// day's foods in the order they went in. Nil until the server has it.
     var createdAt: Date?
+    /// The id this phone gave it when it was logged; the server keeps one entry per id.
+    var externalId: String?
 
     enum CodingKeys: String, CodingKey {
         case id = "_id", date, mealType, foodName, calories, protein, carbs, fats, notes, fiber, sugar, sodium, grams, unit, portion, createdAt
+        case externalId
     }
 
     /// How much it was, under its name in the diary: "130 g", "1 bottle · 340 ml",
@@ -145,6 +148,15 @@ struct WorkoutChange: Encodable, Equatable {
     }
 }
 
+extension WorkoutChange {
+    /// Everything a correction can carry, as `workout` has it.
+    init(to workout: Workout) {
+        self.init(date: workout.date, workoutName: workout.workoutName, type: workout.type, duration: workout.duration,
+                  caloriesBurned: workout.caloriesBurned, intensity: workout.intensity, exercises: workout.exercises,
+                  calorieSource: workout.calorieSource)
+    }
+}
+
 /// A correction to a logged meal: only what changed is sent.
 struct MealChange: Encodable, Equatable {
     var mealType: Meal.Kind?
@@ -178,6 +190,15 @@ struct MealChange: Encodable, Equatable {
     }
 }
 
+extension MealChange {
+    /// Everything a correction can carry, as `meal` has it.
+    init(to meal: Meal) {
+        self.init(mealType: meal.mealType, foodName: meal.foodName, calories: meal.calories, protein: meal.protein,
+                  carbs: meal.carbs, fats: meal.fats, fiber: meal.fiber, sugar: meal.sugar, sodium: meal.sodium,
+                  grams: meal.grams, unit: meal.unit, portion: meal.portion)
+    }
+}
+
 /// What the app sends to log a meal.
 struct NewMeal: Codable, Equatable {
     var date: Date
@@ -197,6 +218,8 @@ struct NewMeal: Codable, Equatable {
     var grams: Double?
     var unit: String?
     var portion: LoggedPortion?
+    /// Set as it's logged, so sending it again never logs it twice.
+    var externalId: String?
 
     /// The amount as picked, and its weight when the food's size is known.
     mutating func setAmount(_ portion: Portion, of portions: FoodPortions) {
@@ -238,7 +261,7 @@ struct Workout: Codable, Identifiable, Equatable {
     var duration: Double
     var caloriesBurned: Double
     var intensity: Intensity?
-    /// Set when the workout came from Apple Health.
+    /// Where it was recorded: Apple Health's id, or the one this phone gave it.
     var externalId: String?
     /// What it was, when picked from a list: a lifting day ("Push") or a machine ("Treadmill").
     var activity: String?
@@ -307,7 +330,7 @@ struct NewWorkout: Codable, Equatable {
     var duration: Double
     var caloriesBurned: Double
     var intensity: Workout.Intensity
-    /// Where it was recorded, so importing it again doesn't log it twice.
+    /// Where it was recorded, so importing or sending it again doesn't log it twice.
     var externalId: String?
     var activity: String?
     var speedKmh: Double?

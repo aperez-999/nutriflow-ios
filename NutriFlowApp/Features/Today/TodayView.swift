@@ -25,6 +25,7 @@ struct TodayView: View {
     @AppStorage(Suggestions.storageKey) private var suggestionsOn = true
     /// An Up next plate, open to check and log.
     @State private var plate: NextMeal?
+    @State private var isLoggingSaved = false
     @State private var errorMessage: String?
     @AppStorage(TodayCalories.storageKey) private var caloriesShown = TodayCalories.eaten
     /// How you feel was just tapped: the check-in card stays to ask the time.
@@ -250,9 +251,12 @@ struct TodayView: View {
 
     /// A saved meal straight into the diary, as the meal for this time of day.
     private func logSaved(_ saved: SavedMeal) {
+        guard !isLoggingSaved else { return }
+        isLoggingSaved = true
         errorMessage = nil
         let kind = Meal.Kind.forHour(Calendar.current.component(.hour, from: .now))
         Task {
+            defer { isLoggingSaved = false }
             do {
                 try await store.log(NewMeal(saved: saved, as: kind, on: DayKey(.now)))
                 Toaster.shared.show("\(saved.name) logged")
@@ -352,8 +356,8 @@ struct TodayView: View {
         let left = Double(target) - summary.calories
         return SettingsSection(title: "Today so far") {
             if store.pendingCount > 0 {
-                Label(store.pendingCount == 1 ? "1 waiting to send. It goes when you’re back online."
-                      : "\(store.pendingCount) waiting to send. They go when you’re back online.",
+                Label(store.pendingCount == 1 ? "1 waiting to send. It goes once you’re connected."
+                      : "\(store.pendingCount) waiting to send. They go once you’re connected.",
                       systemImage: "icloud.and.arrow.up")
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)

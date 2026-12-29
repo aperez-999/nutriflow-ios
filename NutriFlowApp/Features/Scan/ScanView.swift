@@ -369,6 +369,7 @@ struct ScanView: View {
     }
 
     private func save(_ food: BarcodeFood, nutrition: Nutrition) {
+        guard !isSaving else { return }
         var food = food
         if food.isFromLabel {
             food.name = labelName.trimmingCharacters(in: .whitespaces)

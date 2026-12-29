@@ -61,14 +61,15 @@ final class FuelEditingUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "450 kcal").waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["foodAmount"].waitForExistence(timeout: 5), "The diary shows how much it was")
 
-        // Move it to breakfast from its menu.
+        // Move it to another meal from its menu. In the morning it was logged as breakfast already.
+        let other = app.descendants(matching: .any)["mealTotals-Breakfast"].exists ? "Lunch" : "Breakfast"
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chicken wrap'")).firstMatch.press(forDuration: 1)
         app.buttons["Move to"].tap()
-        // The menu's Breakfast, not the diary's header of the same name.
-        let choice = app.collectionViews.buttons["Breakfast"]
+        // The menu's meal, not the diary's header of the same name.
+        let choice = app.collectionViews.buttons[other]
         XCTAssertTrue(choice.waitForExistence(timeout: 5))
         choice.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["mealTotals-Breakfast"].waitForExistence(timeout: 10), "Breakfast has it now")
+        XCTAssertTrue(app.descendants(matching: .any)["mealTotals-\(other)"].waitForExistence(timeout: 10), "\(other) has it now")
 
         // Select both and delete them together.
         app.scrollToTop()

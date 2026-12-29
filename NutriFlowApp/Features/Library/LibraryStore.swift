@@ -69,11 +69,13 @@ final class LibraryStore {
     }
 
     /// Logs one session or meal of a plan for today, then marks it done on the plan.
-    /// A meal's numbers come from the food search, or a typical meal of its kind.
+    /// A meal's numbers come from the food search, or a typical meal of its kind. Each item is
+    /// logged once, even if marking the plan fails and it's tapped again.
     func log(itemAt index: Int, of plan: SavedPlan, into today: TodayStore) async throws {
         guard plan.items.indices.contains(index), !plan.items[index].isCompleted else { return }
         let item = plan.items[index]
         let noon = DayKey(.now).storedDate()
+        let once = "\(plan.id)-\(index)"
 
         let recordId: String
         switch plan.kind {
@@ -81,7 +83,7 @@ final class LibraryStore {
             let workout = NewWorkout(date: noon, type: item.workoutKind, workoutName: item.title,
                                      duration: Double(item.minutes), caloriesBurned: item.caloriesBurned,
                                      intensity: item.intensity)
-            recordId = try await today.log(workout).id
+            recordId = try await today.log(workout, once: once).id
         case .meal:
             var nutrition = item.fallbackNutrition
             let food = try? await session.api.searchFoods(item.foodName).items.first
@@ -91,7 +93,7 @@ final class LibraryStore {
                                carbs: nutrition.carbs.rounded(), fats: nutrition.fats.rounded())
             meal.setExtras(from: nutrition)
             if let food { meal.setAmount(food.portions.defaultPortion(), of: food.portions) }
-            recordId = try await today.log(meal).id
+            recordId = try await today.log(meal, once: once).id
         }
 
         var updated = plan

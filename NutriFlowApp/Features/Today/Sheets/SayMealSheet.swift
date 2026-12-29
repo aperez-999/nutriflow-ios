@@ -192,6 +192,7 @@ struct SayMealSheet: View {
     /// One at a time, each taken off the list once it's in, so trying again after a failure
     /// never logs a food twice.
     private func logAll() {
+        guard !isLogging else { return }
         isLogging = true
         errorMessage = nil
         Task {

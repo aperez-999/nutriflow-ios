@@ -26,6 +26,8 @@ final class TodayStore {
 
     private let session: SessionStore
     private let cache: DiskCache?
+    /// Where the outbox is kept.
+    private let unsent: DiskCache?
     private let clock: () -> Date
     private var loadedAt: Date?
     /// The pending save of today's water, so quick taps send one request.
@@ -34,9 +36,10 @@ final class TodayStore {
     private var isSending = false
 
     /// With a cache, opens on the last logs loaded, so Today shows at once.
-    init(session: SessionStore, cache: DiskCache? = nil, health: HealthReading? = nil, clock: @escaping () -> Date = { .now }) {
+    init(session: SessionStore, cache: DiskCache? = nil, unsent: DiskCache? = nil, health: HealthReading? = nil, clock: @escaping () -> Date = { .now }) {
         self.session = session
         self.cache = cache
+        self.unsent = unsent ?? cache
         self.health = health
         self.clock = clock
         if let cache, let meals = cache.load([Meal].self, "meals"), let workouts = cache.load([Workout].self, "workouts") {
@@ -47,7 +50,7 @@ final class TodayStore {
             phase = .loaded
         }
         waterBeforeCheckIn = cache?.load(WaterBeforeCheckIn.self, "waterBeforeCheckIn")
-        outbox = cache?.load(Outbox.self, "outbox") ?? Outbox()
+        outbox = self.unsent?.load(Outbox.self, "outbox") ?? cache?.load(Outbox.self, "outbox") ?? Outbox()
     }
 
     /// Reloads when the logs are a few minutes old or the day has changed since.
@@ -57,6 +60,10 @@ final class TodayStore {
             return
         }
     }
+
+    /// Counts the changes the server has taken from this phone, so a reload that was already on
+    /// its way when one went in knows it may be out of date.
+    @ObservationIgnored private var changesSaved = 0
 
     /// Bumped whenever the logs change, so what's worked out from them is redone only then.
     @ObservationIgnored private var revision = 0
@@ -143,14 +150,15 @@ final class TodayStore {
         if phase != .loaded { phase = .loading }
         await sendPending()
         do {
-            async let meals = session.authorized { try await $0.meals(token: $1) }
-            async let workouts = session.authorized { try await $0.workouts(token: $1) }
-            async let checkIns = session.authorized { try await $0.checkIns(limit: 30, token: $1) }
-            let loaded = try await (meals, workouts, checkIns)
-            // Anything still waiting to be sent stays on screen.
-            self.meals = loaded.0 + outbox.items.compactMap(\.shownMeal)
-            self.workouts = loaded.1 + outbox.items.compactMap(\.shownWorkout)
-            var days = loaded.2
+            var loaded = try await fetchLogs()
+            // Something was saved or deleted meanwhile: read again, or it would come undone here.
+            while loaded.changesSaved != changesSaved { loaded = try await fetchLogs() }
+            // Anything still waiting to be sent stays on screen, in place of the server's copy if
+            // it did arrive and only the answer was lost.
+            let waiting = Set(outbox.items.map(\.externalId))
+            self.meals = loaded.meals.filter { $0.externalId.map(waiting.contains) != true } + outbox.items.compactMap(\.shownMeal)
+            self.workouts = loaded.workouts.filter { $0.externalId.map(waiting.contains) != true } + outbox.items.compactMap(\.shownWorkout)
+            var days = loaded.checkIns
             for case .checkIn(let queued) in outbox.items {
                 days.removeAll { $0.dayKey == queued.dayKey }
                 days.append(queued)
@@ -165,6 +173,21 @@ final class TodayStore {
                 phase = .failed((error as? APIError)?.message ?? APIError.genericMessage)
             }
         }
+    }
+
+    private struct Logs {
+        let changesSaved: Int
+        let meals: [Meal]
+        let workouts: [Workout]
+        let checkIns: [CheckIn]
+    }
+
+    private func fetchLogs() async throws -> Logs {
+        let changesSaved = changesSaved
+        async let meals = session.authorized { try await $0.meals(token: $1) }
+        async let workouts = session.authorized { try await $0.workouts(token: $1) }
+        async let checkIns = session.authorized { try await $0.checkIns(limit: 30, token: $1) }
+        return try await Logs(changesSaved: changesSaved, meals: meals, workouts: workouts, checkIns: checkIns)
     }
 
     // MARK: Weight
@@ -224,9 +247,7 @@ final class TodayStore {
                 return
             }
             // The server answers with the one it already has if another device imported it first.
-            if !workouts.contains(where: { $0.id == saved.id }) {
-                workouts.append(saved)
-            }
+            place(saved)
         }
         if let anchor = found.anchor {
             cache?.save(anchor, "healthAnchor")
@@ -238,10 +259,9 @@ final class TodayStore {
     func save(_ checkIn: CheckIn) async throws {
         let saved: CheckIn
         do {
-            saved = try await session.authorized { try await $0.saveCheckIn(checkIn, token: $1) }
-        } catch APIError.offline {
-            outbox.items.removeAll { if case .checkIn(let queued) = $0 { queued.dayKey == checkIn.dayKey } else { false } }
-            outbox.items.append(.checkIn(checkIn))
+            saved = try await send(checkIn)
+        } catch let error as APIError where error.isTemporary {
+            wait(toSend: .checkIn(checkIn))
             Toaster.shared.noteQueued()
             saved = checkIn
         }
@@ -249,6 +269,14 @@ final class TodayStore {
         checkIns.removeAll { $0.dayKey == saved.dayKey }
         checkIns.insert(saved, at: 0)
         checkIns.sort { $0.dayKey > $1.dayKey }
+    }
+
+    /// Sent, so an older one for the same day no longer waits to go over it.
+    private func send(_ checkIn: CheckIn) async throws -> CheckIn {
+        let saved = try await session.authorized { try await $0.saveCheckIn(checkIn, token: $1) }
+        outbox.items.removeAll { $0.id == Outbox.Item.checkIn(checkIn).id }
+        changesSaved += 1
+        return saved
     }
 
     /// The one-tap check-in: how they feel, and nothing more asked. Sleep comes from Apple Health
@@ -301,52 +329,111 @@ final class TodayStore {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let self else { return }
             do {
-                _ = try await self.session.authorized { try await $0.saveCheckIn(checkIn, token: $1) }
+                _ = try await self.send(checkIn)
+                // A reload meanwhile may have brought back the cups from before.
+                if !Task.isCancelled, let now = self.checkIns.firstIndex(where: { $0.dayKey == checkIn.dayKey }) {
+                    self.checkIns[now].waterCups = checkIn.waterCups
+                }
             } catch {
+                // Another tap took over: that one saves, and the cups on screen are its.
+                guard !Task.isCancelled else { return }
+                if (error as? APIError)?.isTemporary == true { return self.wait(toSend: .checkIn(checkIn)) }
                 if let now = self.checkIns.firstIndex(where: { $0.dayKey == before.dayKey }) { self.checkIns[now].waterCups = before.waterCups }
             }
         }
     }
 
+    /// Logs a food once: it goes with an id of its own, so when the answer is lost and it's sent
+    /// again, the server finds the one it has. `once` names something that is only ever logged
+    /// one time, such as a plan's meal.
     @discardableResult
-    func log(_ meal: NewMeal) async throws -> Meal {
+    func log(_ meal: NewMeal, once name: String? = nil) async throws -> Meal {
+        let item = Outbox.Item.meal(id: Outbox.newID(name), meal)
+        if let waiting = outbox.items.first(where: { $0.id == item.id })?.shownMeal { return waiting }
         do {
-            let saved = try await session.authorized { try await $0.logMeal(meal, token: $1) }
-            meals.append(saved)
+            let saved = try await send(item.sentMeal!)
+            place(saved)
             return saved
-        } catch APIError.offline {
-            // No signal: it shows now and is sent when there's a connection.
-            let pending = Outbox.Item.meal(id: Outbox.newID(), meal)
-            outbox.items.append(pending)
+        } catch let error as APIError where error.isTemporary {
+            // No signal or no answer: it shows now and is sent when there's a connection.
+            wait(toSend: item)
             Toaster.shared.noteQueued()
-            let shown = pending.shownMeal!
+            let shown = item.shownMeal!
             meals.append(shown)
             return shown
         }
     }
 
     @discardableResult
-    func log(_ workout: NewWorkout) async throws -> Workout {
+    func log(_ workout: NewWorkout, once name: String? = nil) async throws -> Workout {
+        let item = Outbox.Item.workout(id: Outbox.newID(name), workout)
+        if let waiting = outbox.items.first(where: { $0.id == item.id })?.shownWorkout { return waiting }
         do {
-            let saved = try await session.authorized { try await $0.logWorkout(workout, token: $1) }
-            workouts.append(saved)
+            let saved = try await send(item.sentWorkout!)
+            place(saved)
             return saved
-        } catch APIError.offline {
-            let pending = Outbox.Item.workout(id: Outbox.newID(), workout)
-            outbox.items.append(pending)
+        } catch let error as APIError where error.isTemporary {
+            wait(toSend: item)
             Toaster.shared.noteQueued()
-            let shown = pending.shownWorkout!
+            let shown = item.shownWorkout!
             workouts.append(shown)
             return shown
         }
     }
 
+    private func send(_ meal: NewMeal) async throws -> Meal {
+        try await session.authorized { try await $0.logMeal(meal, token: $1) }
+    }
+
+    private func send(_ workout: NewWorkout) async throws -> Workout {
+        try await session.authorized { try await $0.logWorkout(workout, token: $1) }
+    }
+
+    /// Puts what the server saved on screen once: over its stand-in, or over itself when a
+    /// reload brought it first.
+    private func place(_ saved: Meal, over id: String? = nil) {
+        changesSaved += 1
+        meals = Self.placing(saved, over: id, in: meals)
+    }
+
+    private func place(_ saved: Workout, over id: String? = nil) {
+        changesSaved += 1
+        workouts = Self.placing(saved, over: id, in: workouts)
+    }
+
+    private static func placing<Log: Identifiable<String>>(_ saved: Log, over id: String?, in logs: [Log]) -> [Log] {
+        let index = logs.firstIndex { $0.id == saved.id || $0.id == id } ?? logs.count
+        var logs = logs.filter { $0.id != saved.id && $0.id != id }
+        logs.insert(saved, at: min(index, logs.count))
+        return logs
+    }
+
+    /// Where a food is now. A screen opened on a stand-in still finds it once it was sent.
+    private func index(of meal: Meal) -> Int? {
+        meals.firstIndex { $0.id == meal.id } ?? meals.firstIndex { $0.externalId == meal.id }
+    }
+
+    private func index(of workout: Workout) -> Int? {
+        workouts.firstIndex { $0.id == workout.id } ?? workouts.firstIndex { $0.externalId == workout.id }
+    }
+
     // MARK: Offline
 
     /// What was logged without a connection, waiting to be sent, oldest first.
-    private(set) var outbox = Outbox() { didSet { cache?.save(outbox, "outbox") } }
+    private(set) var outbox = Outbox() { didSet { unsent?.save(outbox, "outbox") } }
 
     var pendingCount: Int { outbox.items.count }
+
+    /// Kept until it can go; of a day's check-ins, only the latest. When the phone is back online
+    /// or the app is opened it's sent, and once shortly, for a connection that only dropped a moment.
+    private func wait(toSend item: Outbox.Item) {
+        outbox.items.removeAll { $0.id == item.id }
+        outbox.items.append(item)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            await self?.sendPending()
+        }
+    }
 
     /// Sends what was logged offline, in order, stopping at the first that still can't go.
     /// Each one sent takes the place of its stand-in on screen.
@@ -357,26 +444,45 @@ final class TodayStore {
         while let item = outbox.items.first {
             do {
                 switch item {
-                case .meal(let id, let meal):
-                    let saved = try await session.authorized { try await $0.logMeal(meal, token: $1) }
-                    if let index = meals.firstIndex(where: { $0.id == id }) { meals[index] = saved } else { meals.append(saved) }
-                case .workout(let id, let workout):
-                    let saved = try await session.authorized { try await $0.logWorkout(workout, token: $1) }
-                    if let index = workouts.firstIndex(where: { $0.id == id }) { workouts[index] = saved } else { workouts.append(saved) }
+                case .meal(let id, _):
+                    let saved = try await send(item.sentMeal!)
+                    // It may have been changed or deleted here since, and the server answers with
+                    // the first one it got.
+                    let now = outbox.items.first { $0.id == id }
+                    outbox.items.removeAll { $0.id == id }
+                    place(saved, over: id)
+                    if let shown = now?.shownMeal {
+                        let change = MealChange(to: shown)
+                        if change.applied(to: saved) != saved { try? await update(saved, with: change) }
+                    } else {
+                        try? await delete(saved)
+                    }
+                case .workout(let id, _):
+                    let saved = try await send(item.sentWorkout!)
+                    let now = outbox.items.first { $0.id == id }
+                    outbox.items.removeAll { $0.id == id }
+                    place(saved, over: id)
+                    if let shown = now?.shownWorkout {
+                        let change = WorkoutChange(to: shown)
+                        if change.applied(to: saved) != saved { try? await update(saved, with: change) }
+                    } else {
+                        try? await delete(saved)
+                    }
                 case .checkIn(let checkIn):
                     let saved = try await session.authorized { try await $0.saveCheckIn(checkIn, token: $1) }
+                    changesSaved += 1
+                    // A newer one for the day, made meanwhile, stays and goes next.
+                    guard outbox.items.contains(item) else { continue }
+                    outbox.items.removeAll { $0 == item }
                     checkIns.removeAll { $0.dayKey == saved.dayKey }
                     checkIns.append(saved)
                     checkIns.sort { $0.dayKey > $1.dayKey }
                 }
-                outbox.items.removeFirst()
-            } catch APIError.offline {
-                return
-            } catch APIError.unreachable {
+            } catch let error as APIError where !error.isRefusal {
                 return
             } catch {
                 // Refused for good (it no longer fits): drop it rather than block the rest.
-                outbox.items.removeFirst()
+                outbox.items.removeAll { $0.id == item.id }
                 if case .meal(let id, _) = item { meals.removeAll { $0.id == id } }
                 if case .workout(let id, _) = item { workouts.removeAll { $0.id == id } }
             }
@@ -385,18 +491,27 @@ final class TodayStore {
 
     /// Removed at once, and put back if the server refuses.
     func delete(_ meal: Meal) async throws {
-        guard let index = meals.firstIndex(of: meal) else { return }
-        meals.remove(at: index)
+        guard let index = index(of: meal) else { return }
+        let meal = meals.remove(at: index)
         if Outbox.isPending(meal.id) {
             outbox.items.removeAll { $0.id == meal.id }
             return
         }
         do {
-            try await session.authorized { try await $0.deleteMeal(id: meal.id, token: $1) }
+            try await deleting { try await $0.deleteMeal(id: meal.id, token: $1) }
+            meals.removeAll { $0.id == meal.id }
         } catch {
-            meals.insert(meal, at: min(index, meals.count))
+            if !meals.contains(where: { $0.id == meal.id }) { meals.insert(meal, at: min(index, meals.count)) }
             throw error
         }
+    }
+
+    /// Runs a delete; something already gone (deleted on the website) counts as deleted.
+    private func deleting(_ call: (APIClient, String) async throws -> Void) async throws {
+        do {
+            try await session.authorized(call)
+        } catch APIError.server(status: 404, _) {}
+        changesSaved += 1
     }
 
     /// Today's plan, once the check-in has made one: the same on Today and in Coach. Takes the
@@ -451,19 +566,20 @@ final class TodayStore {
 
     /// Changed at once, and put back if the server refuses.
     func update(_ meal: Meal, with change: MealChange) async throws {
-        guard let index = meals.firstIndex(where: { $0.id == meal.id }) else { return }
-        let before = meals[index]
+        guard let index = index(of: meal) else { return }
+        let before = meals[index], id = before.id
         meals[index] = change.applied(to: before)
         // Not sent yet: the change goes into what will be sent.
-        if Outbox.isPending(meal.id) {
-            outbox.update(meal.id, to: meals[index])
+        if Outbox.isPending(id) {
+            outbox.update(id, to: meals[index])
             return
         }
         do {
-            let saved = try await session.authorized { try await $0.updateMeal(id: meal.id, change: change, token: $1) }
-            if let now = meals.firstIndex(where: { $0.id == meal.id }) { meals[now] = saved }
+            let saved = try await session.authorized { try await $0.updateMeal(id: id, change: change, token: $1) }
+            changesSaved += 1
+            if let now = meals.firstIndex(where: { $0.id == id }) { meals[now] = saved }
         } catch {
-            if let now = meals.firstIndex(where: { $0.id == meal.id }) { meals[now] = before }
+            if let now = meals.firstIndex(where: { $0.id == id }) { meals[now] = before }
             throw error
         }
     }
@@ -472,14 +588,17 @@ final class TodayStore {
     /// refuses go back.
     func move(_ moving: [Meal], to kind: Meal.Kind) async throws {
         let change = MealChange(mealType: kind)
-        let before = moving.filter { $0.mealType != kind }
+        let before = moving.compactMap { index(of: $0).map { meals[$0] } }.filter { $0.mealType != kind }
         for meal in before {
-            if let index = meals.firstIndex(where: { $0.id == meal.id }) { meals[index] = change.applied(to: meal) }
+            guard let index = index(of: meal) else { continue }
+            meals[index] = change.applied(to: meal)
+            if Outbox.isPending(meal.id) { outbox.update(meal.id, to: meals[index]) }
         }
         var failure: (any Error)?
-        for meal in before {
+        for meal in before where !Outbox.isPending(meal.id) {
             do {
                 let saved = try await session.authorized { try await $0.updateMeal(id: meal.id, change: change, token: $1) }
+                changesSaved += 1
                 if let index = meals.firstIndex(where: { $0.id == meal.id }) { meals[index] = saved }
             } catch {
                 if let index = meals.firstIndex(where: { $0.id == meal.id }) { meals[index] = meal }
@@ -499,33 +618,35 @@ final class TodayStore {
     }
 
     func delete(_ workout: Workout) async throws {
-        guard let index = workouts.firstIndex(of: workout) else { return }
-        workouts.remove(at: index)
+        guard let index = index(of: workout) else { return }
+        let workout = workouts.remove(at: index)
         if Outbox.isPending(workout.id) {
             outbox.items.removeAll { $0.id == workout.id }
             return
         }
         do {
-            try await session.authorized { try await $0.deleteWorkout(id: workout.id, token: $1) }
+            try await deleting { try await $0.deleteWorkout(id: workout.id, token: $1) }
+            workouts.removeAll { $0.id == workout.id }
         } catch {
-            workouts.insert(workout, at: min(index, workouts.count))
+            if !workouts.contains(where: { $0.id == workout.id }) { workouts.insert(workout, at: min(index, workouts.count)) }
             throw error
         }
     }
 
     func update(_ workout: Workout, with change: WorkoutChange) async throws {
-        guard let index = workouts.firstIndex(where: { $0.id == workout.id }) else { return }
-        let before = workouts[index]
+        guard let index = index(of: workout) else { return }
+        let before = workouts[index], id = before.id
         workouts[index] = change.applied(to: before)
-        if Outbox.isPending(workout.id) {
-            outbox.update(workout.id, to: workouts[index])
+        if Outbox.isPending(id) {
+            outbox.update(id, to: workouts[index])
             return
         }
         do {
-            let saved = try await session.authorized { try await $0.updateWorkout(id: workout.id, change: change, token: $1) }
-            if let now = workouts.firstIndex(where: { $0.id == workout.id }) { workouts[now] = saved }
+            let saved = try await session.authorized { try await $0.updateWorkout(id: id, change: change, token: $1) }
+            changesSaved += 1
+            if let now = workouts.firstIndex(where: { $0.id == id }) { workouts[now] = saved }
         } catch {
-            if let now = workouts.firstIndex(where: { $0.id == workout.id }) { workouts[now] = before }
+            if let now = workouts.firstIndex(where: { $0.id == id }) { workouts[now] = before }
             throw error
         }
     }
@@ -569,26 +690,44 @@ struct Outbox: Codable, Equatable {
             }
         }
 
+        /// The id the server keeps it under: Apple Health's for a workout from there.
+        var externalId: String {
+            if case .workout(let id, let workout) = self { workout.externalId ?? id } else { id }
+        }
+
+        /// What goes to the server, with its id.
+        var sentMeal: NewMeal? {
+            guard case .meal(_, var meal) = self else { return nil }
+            meal.externalId = externalId
+            return meal
+        }
+
+        var sentWorkout: NewWorkout? {
+            guard case .workout(_, var workout) = self else { return nil }
+            workout.externalId = externalId
+            return workout
+        }
+
         /// How a waiting meal shows in the diary until it's sent.
         var shownMeal: Meal? {
             guard case .meal(let id, let meal) = self else { return nil }
             return Meal(id: id, date: meal.date, mealType: meal.mealType, foodName: meal.foodName, calories: meal.calories,
                         protein: meal.protein, carbs: meal.carbs, fats: meal.fats, fiber: meal.fiber, sugar: meal.sugar,
-                        sodium: meal.sodium, grams: meal.grams, unit: meal.unit, portion: meal.portion)
+                        sodium: meal.sodium, grams: meal.grams, unit: meal.unit, portion: meal.portion, externalId: externalId)
         }
 
         var shownWorkout: Workout? {
             guard case .workout(let id, let workout) = self else { return nil }
             return Workout(id: id, date: workout.date, type: workout.type, workoutName: workout.workoutName,
                            duration: workout.duration, caloriesBurned: workout.caloriesBurned, intensity: workout.intensity,
-                           activity: workout.activity, speedKmh: workout.speedKmh, inclinePercent: workout.inclinePercent,
+                           externalId: externalId, activity: workout.activity, speedKmh: workout.speedKmh, inclinePercent: workout.inclinePercent,
                            exercises: workout.exercises, calorieSource: workout.calorieSource)
         }
     }
 
     var items: [Item] = []
 
-    static func newID() -> String { "pending-\(UUID().uuidString)" }
+    static func newID(_ name: String? = nil) -> String { "pending-\(name ?? UUID().uuidString)" }
     static func isPending(_ id: String) -> Bool { id.hasPrefix("pending-") }
 
     /// A waiting meal changed before it was sent.

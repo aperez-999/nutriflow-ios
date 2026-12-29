@@ -25,7 +25,7 @@ final class Toaster {
     func show(_ message: String, systemImage: String = "checkmark.circle.fill") {
         var message = message, systemImage = systemImage
         if let queuedAt, Date.now.timeIntervalSince(queuedAt) < 3 {
-            message = "Saved. It'll send when you're online"
+            message = "Saved on this phone. It’ll send once you’re connected"
             systemImage = "icloud.slash"
         }
         queuedAt = nil

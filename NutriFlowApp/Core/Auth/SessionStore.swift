@@ -194,12 +194,14 @@ final class SessionStore {
     }
 
     func signOut() {
+        if let id = session?.user.id { DiskCache.unsent(id).clear() }
         clearAccountData()
         sessionEnded = false
     }
 
     private static let endedMessage = "Your session ended. Log in again to continue."
 
+    /// The session ran out. What's waiting to be sent stays for the next log in.
     private func endSession() {
         clearAccountData()
         sessionEnded = true

@@ -19,6 +19,8 @@ struct FuelView: View {
     @AppStorage(FuelNutrient.storageKey) private var nutrients = FuelNutrient.standardValue
     @AppStorage(Suggestions.storageKey) private var suggestionsOn = true
     @State private var errorMessage: String?
+    /// Foods are being logged again: another tap before they're in would log them twice.
+    @State private var isCopying = false
 
     var body: some View {
         let today = store.today
@@ -140,6 +142,7 @@ struct FuelView: View {
                           logAgainToday: fuel.day != today ? { logAgain($0, on: today) } : nil,
                           sameAsDayBefore: group.meals.isEmpty && !before.isEmpty ? { copy(before, to: fuel.day) } : nil,
                           dayBeforeCalories: before.reduce(0) { $0 + $1.calories },
+                          isCopying: isCopying,
                           onAdd: { foodEntry = .form(group.kind, on: fuel.day) },
                           onSaveAsMeal: { saveAsMeal(group.meals, name: "My \(group.kind.rawValue.lowercased())") },
                           onEdit: { editing = $0 },
@@ -155,8 +158,11 @@ struct FuelView: View {
     // MARK: Actions
 
     private func logAgain(_ meal: Meal, on day: DayKey) {
+        guard !isCopying else { return }
+        isCopying = true
         errorMessage = nil
         Task {
+            defer { isCopying = false }
             do {
                 try await store.log(NewMeal(again: meal, as: meal.mealType, on: day))
                 Toaster.shared.show("Logged again")
@@ -168,8 +174,11 @@ struct FuelView: View {
 
     /// A whole meal from the day before, logged again on this day ("same breakfast as yesterday").
     private func copy(_ meals: [Meal], to day: DayKey) {
+        guard !isCopying else { return }
+        isCopying = true
         errorMessage = nil
         Task {
+            defer { isCopying = false }
             do {
                 for meal in meals {
                     try await store.log(NewMeal(again: meal, as: meal.mealType, on: day))
@@ -350,6 +359,7 @@ private struct MealGroup: View {
     /// When this meal is empty and the day before had it: log the same again.
     var sameAsDayBefore: (() -> Void)?
     var dayBeforeCalories: Double = 0
+    var isCopying = false
     /// Starred foods, kept at hand when logging.
     @AppStorage(FavoriteFoods.storageKey) private var favorites = ""
     let onAdd: () -> Void
@@ -526,6 +536,8 @@ private struct MealGroup: View {
                 .frame(minHeight: 44)
         }
         .buttonStyle(PressableStyle())
+        .disabled(isCopying)
+        .opacity(isCopying ? 0.5 : 1)
         .accessibilityIdentifier("sameAs-\(kind.rawValue)")
     }
 }

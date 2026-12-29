@@ -231,7 +231,7 @@ struct WorkoutSessionSheet: View {
     }
 
     private func save() {
-        guard let review else { return }
+        guard let review, !isSaving else { return }
         isSaving = true
         errorMessage = nil
         let name = draft.name.trimmingCharacters(in: .whitespaces)

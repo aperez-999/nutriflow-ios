@@ -24,6 +24,22 @@ enum APIError: Error, Equatable {
         }
     }
 
+    /// Nothing wrong with what was sent: no connection, no answer, or a server having a bad
+    /// moment. Worth sending again later, with the same id, since it may have been saved.
+    var isTemporary: Bool {
+        switch self {
+        case .offline, .unreachable: true
+        case .server(let status, _): status == 408 || status == 429 || status >= 500
+        case .unauthorized, .invalidResponse: false
+        }
+    }
+
+    /// The server read it and said no, so sending it again won't help.
+    var isRefusal: Bool {
+        if case .unauthorized = self { return false }
+        return !isTemporary
+    }
+
     /// Reads the backend's error body: `{ message }`, or express-validator's `{ errors: [{ msg }] }`.
     init(status: Int, body: Data) {
         let decoded = try? JSONDecoder().decode(ErrorBody.self, from: body)

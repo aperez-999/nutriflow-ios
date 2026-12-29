@@ -40,7 +40,7 @@ private struct SignedInView: View {
         self.user = user
         let cache = DiskCache.forAccount(user.id)
         let library = LibraryStore(session: session, cache: cache)
-        _today = State(initialValue: TodayStore(session: session, cache: cache, health: AppleHealth.isAvailable ? AppleHealth.shared : nil))
+        _today = State(initialValue: TodayStore(session: session, cache: cache, unsent: .unsent(user.id), health: AppleHealth.isAvailable ? AppleHealth.shared : nil))
         _library = State(initialValue: library)
         _coach = State(initialValue: CoachStore(session: session, library: library, cache: cache))
         _welcoming = State(initialValue: Onboarding.needsWelcome(user.id))

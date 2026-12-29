@@ -304,6 +304,7 @@ struct NotebookSheet: View {
     }
 
     private func save() {
+        guard !isSaving else { return }
         isWriting = false
         let page = page
         let entry = entry(page)

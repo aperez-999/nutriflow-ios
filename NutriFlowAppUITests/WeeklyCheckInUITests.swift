@@ -117,8 +117,14 @@ final class WeeklyCheckInUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10))
         app.scrollToTop()
         app.buttons["jumpToToday"].tap()
-        app.scrollTo(app.buttons["sameAs-Breakfast"]).tap()
+        app.scrollTo(app.buttons["sameAs-Breakfast"]).doubleTap()
         XCTAssertTrue(app.staticTexts["Overnight oats"].waitForExistence(timeout: 10), "Logged today too")
+        app.scrollToTop()
+        let screen = app.windows.firstMatch
+        screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            .press(forDuration: 0.1, thenDragTo: screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        app.scrollTo(app.staticTexts["Overnight oats"])
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Overnight oats").count, 1, "An impatient second tap logs nothing more")
         XCTAssertFalse(app.buttons["sameAs-Breakfast"].exists, "Breakfast is no longer empty")
     }
 }

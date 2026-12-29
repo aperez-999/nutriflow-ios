@@ -13,6 +13,12 @@ struct DiskCache {
         return DiskCache(directory: caches.appending(path: "NutriFlow/\(id)", directoryHint: .isDirectory))
     }
 
+    /// What was logged without a connection and isn't on the server yet. It's the only copy, so
+    /// it's kept where iOS never clears it, and stays when a session runs out.
+    static func unsent(_ id: String) -> DiskCache {
+        DiskCache(directory: URL.applicationSupportDirectory.appending(path: "NutriFlow/\(id)", directoryHint: .isDirectory))
+    }
+
     /// Writes happen here, in order and off the main thread, so saving never holds up the screen.
     private static let writer = DispatchQueue(label: "NutriFlow.DiskCache", qos: .utility)
 
