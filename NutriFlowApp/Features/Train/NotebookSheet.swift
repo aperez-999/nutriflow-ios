@@ -34,7 +34,7 @@ struct NotebookSheet: View {
 
     init(text: String = "", editing: Workout? = nil, listens: Bool = false) {
         self.listens = listens
-        _text = State(initialValue: text)
+        _text = State(initialValue: editing == nil && text.isEmpty ? Self.unsaved() : text)
         _day = State(initialValue: editing?.date ?? .now)
         self.editing = editing
     }
@@ -67,6 +67,7 @@ struct NotebookSheet: View {
                 HStack(spacing: 8) {
                     DayChip(day: $day)
                     Spacer(minLength: 0)
+                    if editing == nil, Calendar.current.isDateInToday(day), RestClock.shared.current == nil { restButton(page) }
                     microphone
                 }
                 if let message = errorMessage ?? dictation.errorMessage { ErrorNote(message: message) }
@@ -101,6 +102,7 @@ struct NotebookSheet: View {
             footer(entry)
         }
         .onDisappear { dictation.stop() }
+        .onChange(of: text) { _, text in if editing == nil { Self.keep(text) } }
         .task { if listens { await dictation.start() } }
         .onChange(of: dictation.isListening) { _, listening in
             if !listening, !dictation.heard.isEmpty { read(spoken: dictation.heard) }
@@ -136,6 +138,25 @@ struct NotebookSheet: View {
             }
             .accessibilityLabel("Workout notes")
             .accessibilityIdentifier("notebook")
+    }
+
+    /// Between sets while writing as you go: rests for the last lift on the page.
+    private func restButton(_ page: Notebook.Page) -> some View {
+        Button {
+            isWriting = false
+            let last = page.lines.last { $0.exercise != nil }?.exercise
+            RestClock.shared.start(.after(last?.name, reps: last?.sets.last?.reps, day: page.title, library: library.exercises?.exercises ?? []),
+                                   exercise: last?.name)
+        } label: {
+            Label("Rest", systemImage: "timer")
+                .nfFont(.label)
+                .foregroundStyle(Flow.train.text)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(Flow.train.subtle, in: .capsule)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("startRest")
     }
 
     /// Say it instead of writing it.
@@ -216,6 +237,7 @@ struct NotebookSheet: View {
 
     private func footer(_ entry: NotebookEntry) -> some View {
         VStack(spacing: 10) {
+            if editing == nil { RestBar() }
             if entry.canSave {
                 HStack(spacing: 12) {
                     Text(entry.summary)
@@ -322,6 +344,10 @@ struct NotebookSheet: View {
         Task {
             do {
                 try await today.record(entry.change(on: day), date: start, externalId: watch?.externalId, replacing: editing?.id)
+                if editing == nil {
+                    Self.keep("")
+                    RestClock.shared.stop()
+                }
                 Toaster.shared.show("Workout saved")
                 dismiss()
             } catch {
@@ -332,6 +358,18 @@ struct NotebookSheet: View {
     }
 
     // MARK: Helpers
+
+    static let unsavedKey = "notebook.unsaved"
+
+    /// A page being written is kept for the day, so resting in another app never loses it.
+    static func keep(_ text: String, day: DayKey = DayKey(.now), defaults: UserDefaults = .standard) {
+        defaults.set(text.isEmpty ? nil : [day.rawValue, text], forKey: unsavedKey)
+    }
+
+    static func unsaved(day: DayKey = DayKey(.now), defaults: UserDefaults = .standard) -> String {
+        guard let kept = defaults.stringArray(forKey: unsavedKey), kept.count == 2, kept[0] == day.rawValue else { return "" }
+        return kept[1]
+    }
 
     /// The last few sessions written set by set, one per name, newest first.
     static func recentSessions(_ workouts: [Workout]) -> [Workout] {

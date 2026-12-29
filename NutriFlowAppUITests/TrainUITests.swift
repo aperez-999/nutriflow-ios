@@ -34,8 +34,24 @@ final class TrainUITests: XCTestCase {
         reps.typeText("8")
         app.buttons["Done"].firstMatch.tap()
         app.buttons["done-\(exercise)-1"].tap()
-        XCTAssertTrue(app.buttons["restTimer"].waitForExistence(timeout: 3), "the rest starts")
+        app.allowNotifications()
+        let rest = app.descendants(matching: .any)["restTimer"].firstMatch
+        XCTAssertTrue(rest.waitForExistence(timeout: 5), "the rest starts")
+        XCTAssertTrue(rest.label.contains("lift"), rest.label)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "The next set is in view")
         attach(app, "Live session")
+
+        // Cut to 15 seconds, it reaches you in another app, and the workout is still there.
+        for _ in 0..<12 { app.buttons["rest-minus"].tap() }
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let alert = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Next is \(exercise), set 2'")).firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 30), "The end of the rest is a notification")
+        attach(springboard, "Rest is over")
+        app.activate()
+        XCTAssertTrue(app.text(containing: "Rest’s over").waitForExistence(timeout: 5))
+        app.buttons["skipRest"].tap()
+        XCTAssertTrue(rest.waitForNonExistence(timeout: 3))
 
         app.buttons["finishWorkout"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["workoutCalories"].waitForExistence(timeout: 10))
@@ -74,8 +90,22 @@ final class TrainUITests: XCTestCase {
         XCTAssertTrue(app.text(containing: "bw x 12, 10").exists, "Each line is read as it's typed")
         XCTAssertTrue(app.text(containing: "min, about").exists)
         attach(app, "Notebook")
+
+        // Resting from the page, which is still there after closing it.
+        app.buttons["startRest"].tap()
+        app.allowNotifications()
+        let rest = app.descendants(matching: .any)["restTimer"].firstMatch
+        XCTAssertTrue(rest.waitForExistence(timeout: 5))
+        attach(app, "Notebook, resting")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["writeWorkout"].waitForExistence(timeout: 5))
+        XCTAssertTrue(rest.exists, "It counts down on Train too")
+        attach(app, "Train, resting")
+        app.buttons["writeWorkout"].tap()
+        XCTAssertTrue((app.textViews["notebook"].value as? String ?? "").contains("Dips"), "The page is kept")
         app.buttons["saveNotebook"].tap()
         XCTAssertTrue(app.buttons["saveNotebook"].waitForNonExistence(timeout: 10))
+        XCTAssertFalse(rest.exists, "Saved, so no more rest")
 
         let saved = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push' AND label CONTAINS 'Dips'")).firstMatch
         XCTAssertTrue(app.scrollTo(saved).exists, "Saved as a notebook page")

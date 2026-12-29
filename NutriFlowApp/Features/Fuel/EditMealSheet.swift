@@ -236,7 +236,7 @@ struct EditMealSheet: View {
     private func useLoggedWeight() {
         guard let typed = loggedWeightText.number, typed > 0 else { return }
         // The amount is in: the keyboard goes, so Save is in reach.
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        UIApplication.shared.closeKeyboard()
         guard let size = loggedWeightUnit.size else {
             // Servings of what was logged: the numbers follow.
             withAnimation(.nfExpand) {

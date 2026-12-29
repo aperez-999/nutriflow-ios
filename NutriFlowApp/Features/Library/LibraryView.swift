@@ -47,6 +47,8 @@ struct LibraryView: View {
                         Button("Try again") { Task { await store.load() } }
                             .buttonStyle(InkButtonStyle())
                     default:
+                        // An open sheet has its own countdown.
+                        if notebook == nil && logging == nil { RestBar() }
                         NotebookBar(unfinished: unfinished?.isLive == true ? unfinished : nil,
                                     onWrite: { notebook = Page() },
                                     onSay: { notebook = Page(listens: true) },

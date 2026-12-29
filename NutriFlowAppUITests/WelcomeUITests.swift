@@ -50,8 +50,7 @@ final class WelcomeUITests: XCTestCase {
 
         // Reminders: the phone asks once.
         app.buttons["turnOnReminders"].tap()
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        app.allowNotifications()
         XCTAssertTrue(app.buttons["Reminders are on"].waitForExistence(timeout: 5))
         app.buttons["welcomeNext"].tap()
 

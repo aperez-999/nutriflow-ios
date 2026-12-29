@@ -85,6 +85,15 @@ struct SessionDraft: Codable, Equatable {
 
     var setCount: Int { exercises.reduce(0) { $0 + doneSets(of: $1).count } }
 
+    /// The set to do next, "Bench Press, set 3": the exercise's next, or the first left after it.
+    func nextSet(after id: UUID) -> String? {
+        guard let index = exercises.firstIndex(where: { $0.id == id }) else { return nil }
+        for exercise in exercises[index...] + exercises[..<index] {
+            if let set = exercise.sets.firstIndex(where: { !$0.isDone }) { return "\(exercise.name), set \(set + 1)" }
+        }
+        return nil
+    }
+
     /// As saved: kilograms, and only the sets that were done.
     func saved(us: Bool = UnitSystem.current == .us) -> [Workout.Exercise] {
         exercises.compactMap { exercise in

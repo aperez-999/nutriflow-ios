@@ -195,6 +195,10 @@ final class SessionStore {
 
     func signOut() {
         if let id = session?.user.id { DiskCache.unsent(id).clear() }
+        // A workout or page in progress isn't the next account's.
+        SessionDraft.clear(defaults)
+        NotebookSheet.keep("", defaults: defaults)
+        RestClock.shared.stop()
         clearAccountData()
         sessionEnded = false
     }

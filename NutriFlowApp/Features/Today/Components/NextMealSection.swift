@@ -49,7 +49,7 @@ struct NextMealSection: View {
                 ForEach(options.indices, id: \.self) { index in
                     plate(options[index])
                         .containerRelativeFrame(.horizontal)
-                        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                        .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
                             content.opacity(reduceMotion || phase.isIdentity ? 1 : 0.35)
                         }
                         .id(index)

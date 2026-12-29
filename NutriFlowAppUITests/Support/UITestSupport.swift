@@ -40,6 +40,12 @@ extension XCUIApplication {
         }
     }
 
+    /// The phone asks once about notifications; a test says yes.
+    @MainActor func allowNotifications() {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+    }
+
     @MainActor func type(_ text: String, into field: XCUIElement) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         reveal(field)

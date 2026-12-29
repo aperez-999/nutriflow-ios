@@ -9,7 +9,9 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     var opens: String?
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+        // The end of a rest already shows where the countdown is.
+        if notification.request.identifier == RestClock.notificationID, RestClock.shared.isOnScreen { return [.sound] }
+        return [.banner, .sound]
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {

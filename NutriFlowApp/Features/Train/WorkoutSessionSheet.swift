@@ -12,14 +12,10 @@ struct WorkoutSessionSheet: View {
 
     @State private var draft: SessionDraft
     @State private var isPicking = false
-    @State private var restEnds: Date?
     @State private var review: Review?
     @State private var isSaving = false
     @State private var errorMessage: String?
     @FocusState private var focus: Field?
-
-    /// Rest between sets, in seconds.
-    static let rest: TimeInterval = 90
 
     private enum Field: Hashable { case name }
 
@@ -58,7 +54,7 @@ struct WorkoutSessionSheet: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { focus = nil }
+                    Button("Done") { UIApplication.shared.closeKeyboard() }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -85,7 +81,7 @@ struct WorkoutSessionSheet: View {
                 }
                 ForEach($draft.exercises) { $exercise in
                     ExerciseCard(exercise: $exercise, isLive: draft.isLive, us: us,
-                                 onDone: { restEnds = .now.addingTimeInterval(Self.rest) },
+                                 onDone: { rest(after: $0, of: exercise.id) }, onUndone: { RestClock.shared.stop() },
                                  onRemove: { remove(exercise) })
                 }
                 Button {
@@ -103,10 +99,7 @@ struct WorkoutSessionSheet: View {
         .scrollDismissesKeyboard(.interactively)
         .pinnedBottomBar {
             VStack(spacing: 10) {
-                if draft.isLive, let restEnds {
-                    RestTimer(ends: restEnds) { self.restEnds = nil }
-                        .transition(.nfArrive)
-                }
+                if draft.isLive { RestBar() }
                 Button(draft.isLive ? "Finish" : "Review") { finish() }
                     .buttonStyle(InkButtonStyle())
                     .disabled(draft.saved(us: us).isEmpty)
@@ -115,7 +108,6 @@ struct WorkoutSessionSheet: View {
             .padding(.horizontal, Space.page)
             .padding(.top, 12)
             .padding(.bottom, 8)
-            .animation(.nfBase, value: restEnds)
         }
     }
 
@@ -212,13 +204,23 @@ struct WorkoutSessionSheet: View {
 
     private func discard() {
         SessionDraft.clear()
+        RestClock.shared.stop()
         dismiss()
+    }
+
+    /// Rests after a set just ticked off, for as long as the lift and its reps ask for.
+    private func rest(after set: SessionDraft.Set, of id: UUID) {
+        guard let exercise = draft.exercises.first(where: { $0.id == id }) else { return }
+        // The keyboard would cover the next set.
+        UIApplication.shared.closeKeyboard()
+        RestClock.shared.start(.after(exercise.name, reps: set.reps, day: draft.name, library: catalog),
+                               exercise: exercise.name, next: draft.nextSet(after: id))
     }
 
     /// Works out the calories: a watch's when one recorded the session, else an estimate.
     private func finish() {
-        focus = nil
-        restEnds = nil
+        UIApplication.shared.closeKeyboard()
+        if draft.isLive { RestClock.shared.stop() }
         let minutes = draft.duration()
         let interval = DateInterval(start: draft.start, duration: minutes * 60)
         Task {
@@ -279,7 +281,8 @@ private struct ExerciseCard: View {
     @Binding var exercise: SessionDraft.Exercise
     let isLive: Bool
     let us: Bool
-    let onDone: () -> Void
+    let onDone: (SessionDraft.Set) -> Void
+    let onUndone: () -> Void
     let onRemove: () -> Void
 
     var body: some View {
@@ -307,7 +310,7 @@ private struct ExerciseCard: View {
             VStack(spacing: 8) {
                 ForEach(Array($exercise.sets.enumerated()), id: \.element.id) { index, $set in
                     SetRow(number: index + 1, set: $set, isTimed: exercise.isTimed, isLive: isLive, us: us,
-                           exerciseName: exercise.name, onDone: onDone)
+                           exerciseName: exercise.name, onDone: onDone, onUndone: onUndone)
                 }
             }
 
@@ -351,7 +354,8 @@ private struct SetRow: View {
     let isLive: Bool
     let us: Bool
     let exerciseName: String
-    let onDone: () -> Void
+    let onDone: (SessionDraft.Set) -> Void
+    let onUndone: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -374,7 +378,7 @@ private struct SetRow: View {
             if isLive {
                 Button {
                     set.isDone.toggle()
-                    if set.isDone { onDone() }
+                    if set.isDone { onDone(set) } else { onUndone() }
                 } label: {
                     Image(systemName: set.isDone ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 26))
@@ -414,37 +418,6 @@ private struct SetNumberField: View {
         .padding(.horizontal, 10)
         .frame(minHeight: 44)
         .background(Color.surfaceMuted, in: .rect(cornerRadius: Radius.control))
-    }
-}
-
-/// The rest between sets, counting down; tap to skip it.
-private struct RestTimer: View {
-    let ends: Date
-    let onEnd: () -> Void
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let left = max(0, Int(ends.timeIntervalSince(context.date).rounded()))
-            Button(action: onEnd) {
-                HStack {
-                    Text(left > 0 ? "Rest \(left / 60):\(String(format: "%02d", left % 60))" : "Rest’s over")
-                        .nfFont(.label)
-                        .foregroundStyle(.ink)
-                        .monospacedDigit()
-                        .contentTransition(.numericText(countsDown: true))
-                    Spacer()
-                    Text(left > 0 ? "Skip" : "OK")
-                        .nfFont(.label)
-                        .foregroundStyle(Flow.train.text)
-                }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(Flow.train.subtle, in: .rect(cornerRadius: Radius.control))
-            }
-            .buttonStyle(.plain)
-            .sensoryFeedback(.warning, trigger: left == 0) { _, over in over }
-            .accessibilityIdentifier("restTimer")
-        }
     }
 }
 
