@@ -1,0 +1,77 @@
+# Builds the app and its tests, runs the unit tests, and checks that the readiness formula still
+# matches the website's. The screen tests need a backend, so they run locally (see the README).
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and unit tests
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Choose a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name == "iPhone 17")][-1].udid // empty')
+          test -n "$id" || { echo "No iPhone 17 simulator"; xcrun simctl list devices available; exit 1; }
+          echo "DESTINATION=id=$id" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -project NutriFlowApp.xcodeproj -scheme NutriFlowApp \
+            -destination "$DESTINATION" -derivedDataPath build \
+            DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- -quiet
+
+      - name: Unit tests
+        run: |
+          xcodebuild test-without-building -project NutriFlowApp.xcodeproj -scheme NutriFlowApp \
+            -destination "$DESTINATION" -derivedDataPath build \
+            -only-testing:NutriFlowAppTests -resultBundlePath Tests.xcresult
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results
+          path: Tests.xcresult
+          if-no-files-found: ignore
+
+  formula:
+    name: Readiness formula matches the website
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: app
+
+      - uses: actions/checkout@v7
+        with:
+          repository: aperez-999/nutriflow
+          path: nutriflow
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Score the scenarios again and compare
+        working-directory: app
+        env:
+          TZ: America/New_York
+        run: |
+          node scripts/readiness-fixtures.mjs
+          git diff --exit-code

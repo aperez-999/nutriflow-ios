@@ -120,6 +120,9 @@ TEST_RUNNER_NUTRIFLOW_API_URL=http://localhost:3001 \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
+GitHub Actions builds the app, runs the unit tests and compares the readiness formula with the
+website's on every push and pull request.
+
 The screen tests cover the main flows from sign-up to a finished workout. One of them walks the
 main screens at the largest text size and runs Apple's accessibility audit on each.
 
