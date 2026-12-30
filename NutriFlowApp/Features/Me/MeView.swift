@@ -194,7 +194,7 @@ struct MeView: View {
                 Text(headerDetail)
                     .nfFont(.caption)
                     .foregroundStyle(.inkMuted)
-                    .lineLimit(1)
+                    .compactLineLimit(1)
                     .accessibilityIdentifier("profileDetail")
             }
         }

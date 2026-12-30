@@ -299,12 +299,17 @@ private struct ExerciseCard: View {
                     }
                 }
                 Spacer()
-                Menu("More for \(exercise.name)", systemImage: "ellipsis") {
+                Menu {
                     Button("Remove", systemImage: "trash", role: .destructive, action: onRemove)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(.inkMuted)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
                 }
-                .labelStyle(.iconOnly)
-                .foregroundStyle(.inkMuted)
-                .frame(width: 44, height: 32)
+                .padding(.vertical, -6)
+                .accessibilityLabel("More for \(exercise.name)")
             }
 
             VStack(spacing: 8) {
@@ -391,6 +396,8 @@ private struct SetRow: View {
                 .accessibilityIdentifier("done-\(exerciseName)-\(number)")
             }
         }
+        // A weight, reps and a tick on one line.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .opacity(isLive && set.isDone ? 0.6 : 1)
         .sensoryFeedback(.success, trigger: set.isDone) { _, done in done }
     }
@@ -412,6 +419,8 @@ private struct SetNumberField: View {
                 .accessibilityLabel(label)
             Text(unit)
                 .foregroundStyle(.inkMuted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .accessibilityHidden(true)
         }
         .nfFont(.body)

@@ -49,6 +49,7 @@ struct QuickCheckIn: View {
             Text(title)
                 .nfFont(.headline)
                 .foregroundStyle(.ink)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 ForEach(choices) { choice in
                     let key = id(choice)

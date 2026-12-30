@@ -57,6 +57,7 @@ struct SettingsRow: View {
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.inkMuted)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 }
             }
             .padding(.vertical, 14)

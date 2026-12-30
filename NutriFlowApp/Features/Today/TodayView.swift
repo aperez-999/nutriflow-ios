@@ -118,7 +118,7 @@ struct TodayView: View {
             Text(Greeting.text(hour: Calendar.current.component(.hour, from: .now), name: user.username))
                 .nfFont(.headline)
                 .foregroundStyle(.inkMuted)
-                .lineLimit(1)
+                .compactLineLimit(1)
                 .accessibilityIdentifier("greeting")
             HStack(alignment: .firstTextBaseline) {
                 Text(Date.now.formatted(.dateTime.weekday(.wide)))
@@ -365,7 +365,7 @@ struct TodayView: View {
                     .transition(.opacity)
                     .accessibilityIdentifier("pendingNote")
             }
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow(alignment: .firstTextBaseline, spacing: 8) {
                 Text(left >= 0 ? "\(Int(left.rounded()).formatted()) kcal left" : "\(Int((-left).rounded()).formatted()) kcal over")
                     .nfFont(.headline)
                     .foregroundStyle(left >= 0 ? Color.ink : Flow.fuel.text)
@@ -407,15 +407,17 @@ struct TodayView: View {
                     .font(.title3)
                     .foregroundStyle(done ? flow.text : Color.inkMuted.opacity(0.5))
                     .contentTransition(.symbolEffect(.replace))
-                Text(title)
-                    .nfFont(.body)
-                    .foregroundStyle(.ink)
-                Spacer(minLength: 8)
-                Text(detail)
-                    .nfFont(done ? .label : .caption)
-                    .foregroundStyle(done ? Color.ink : Color.inkMuted)
-                    .lineLimit(1)
-                    .monospacedDigit()
+                AdaptiveRow {
+                    Text(title)
+                        .nfFont(.body)
+                        .foregroundStyle(.ink)
+                    Spacer(minLength: 8)
+                    Text(detail)
+                        .nfFont(done ? .label : .caption)
+                        .foregroundStyle(done ? Color.ink : Color.inkMuted)
+                        .compactLineLimit(1)
+                        .monospacedDigit()
+                }
             }
             .frame(minHeight: 48)
             .contentShape(.rect)

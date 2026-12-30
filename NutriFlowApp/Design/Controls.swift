@@ -158,7 +158,7 @@ struct MenuChip<Value: Hashable>: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(title(selection))
+                Text(title(selection)).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
             }
             .nfFont(.label)

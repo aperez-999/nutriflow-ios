@@ -64,7 +64,7 @@ struct NotebookSheet: View {
         let entry = entry(page)
         SheetScaffold(title: page.title ?? (editing == nil ? "New workout" : "Workout")) {
             VStack(alignment: .leading, spacing: Space.group) {
-                HStack(spacing: 8) {
+                AdaptiveRow(spacing: 8) {
                     DayChip(day: $day)
                     Spacer(minLength: 0)
                     if editing == nil, Calendar.current.isDateInToday(day), RestClock.shared.current == nil { restButton(page) }
@@ -390,7 +390,7 @@ private struct ReadLine: View {
     let mark: String?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        AdaptiveRow(alignment: .firstTextBaseline, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name)
                     .nfFont(.headline)

@@ -9,7 +9,7 @@ struct TrainingTodayCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            AdaptiveRow {
                 Text(Date.now.formatted(.dateTime.weekday(.wide)))
                     .nfFont(.caption)
                     .foregroundStyle(Flow.train.text)

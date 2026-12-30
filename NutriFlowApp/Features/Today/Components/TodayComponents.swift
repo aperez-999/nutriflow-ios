@@ -16,33 +16,38 @@ struct FlowRow<Trailing: View, Below: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+            AdaptiveRow {
                 Button(action: action) {
                     HStack(spacing: 12) {
                         FlowIcon(flow: flow)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(flow.name)
-                                .nfFont(.headline)
-                                .foregroundStyle(.ink)
-                            Text(detail)
-                                .nfFont(.caption)
-                                .foregroundStyle(.inkMuted)
-                                .lineLimit(value == nil ? 2 : 1)
-                                .minimumScaleFactor(0.85)
-                                .contentTransition(.opacity)
+                        AdaptiveRow {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(flow.name)
+                                    .nfFont(.headline)
+                                    .foregroundStyle(.ink)
+                                Text(detail)
+                                    .nfFont(.caption)
+                                    .foregroundStyle(.inkMuted)
+                                    .compactLineLimit(value == nil ? 2 : 1)
+                                    .minimumScaleFactor(0.85)
+                                    .contentTransition(.opacity)
+                            }
+                            Spacer(minLength: 8)
+                            if let value {
+                                Text(value)
+                                    .nfFont(.label)
+                                    .foregroundStyle(.ink)
+                                    .monospacedDigit()
+                                    .compactLineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                    .contentTransition(.numericText())
+                            }
                         }
-                        Spacer(minLength: 8)
-                        if let value {
-                            Text(value)
-                                .nfFont(.label)
-                                .foregroundStyle(.ink)
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .contentTransition(.numericText())
+                        if value != nil {
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(.inkMuted)
+                                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         }
                     }
                     .contentShape(.rect)
@@ -79,6 +84,8 @@ struct WeekDots: View {
             }
             Spacer(minLength: 0)
         }
+        // Letters in fixed circles.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Trained on \(days.filter(trained.contains).count) of \(days.count) days this week")
         .accessibilityIdentifier("weekDots")

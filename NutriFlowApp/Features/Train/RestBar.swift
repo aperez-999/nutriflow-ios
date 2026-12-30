@@ -25,7 +25,7 @@ struct RestBar: View {
     }
 
     private func bar(_ rest: RestClock.Rest, left: Int) -> some View {
-        HStack(spacing: 4) {
+        AdaptiveRow(spacing: 4) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(left > 0 ? "Rest \(Self.clockText(left))" : "Rest’s over")
                     .nfFont(.headline)
@@ -36,20 +36,24 @@ struct RestBar: View {
                     .foregroundStyle(.inkMuted)
                     .lineLimit(2)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("restTimer")
-            Spacer(minLength: 4)
-            if left > 0 {
-                step("minus", "15 seconds less", by: -RestClock.step)
-                step("plus", "15 seconds more", by: RestClock.step)
+            HStack(spacing: 4) {
+                if left > 0 {
+                    step("minus", "15 seconds less", by: -RestClock.step)
+                    step("plus", "15 seconds more", by: RestClock.step)
+                }
+                Button(left > 0 ? "Skip" : "OK") { clock.stop() }
+                    .nfFont(.label)
+                    .foregroundStyle(Flow.train.text)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel(left > 0 ? "Skip the rest" : "OK")
+                    .accessibilityIdentifier("skipRest")
             }
-            Button(left > 0 ? "Skip" : "OK") { clock.stop() }
-                .nfFont(.label)
-                .foregroundStyle(Flow.train.text)
-                .frame(minWidth: 44, minHeight: 44)
-                .accessibilityLabel(left > 0 ? "Skip the rest" : "OK")
-                .accessibilityIdentifier("skipRest")
         }
+        // Pinned over the page, so it can't take all of it.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Flow.train.subtle, in: .rect(cornerRadius: Radius.control))

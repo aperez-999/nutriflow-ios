@@ -130,7 +130,7 @@ struct LogMealSheet: View {
                       detail: nil) {
             VStack(alignment: .leading, spacing: 24) {
                 if purpose == .log {
-                    HStack(spacing: 8) {
+                    AdaptiveRow(spacing: 8) {
                         MenuChip(label: "Meal", options: Meal.Kind.allCases, selection: $mealType, title: \.rawValue)
                             .accessibilityIdentifier("mealKind")
                         DayChip(day: $day, allowsFuture: true)
@@ -281,6 +281,8 @@ struct LogMealSheet: View {
             if !isSearching && (!usualFoods.isEmpty || !recentFoods.isEmpty || purpose == .log) {
                 VStack(alignment: .leading, spacing: 12) {
                     HistoryTabs(options: historyOptions, selection: Binding(get: { history }, set: { storedHistory = $0 }))
+                        // Four words on one line.
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
                         .accessibilityIdentifier("foodHistory")
                     Group {
                         if history == .saved {
@@ -338,7 +340,7 @@ struct LogMealSheet: View {
     /// The other ways in, under the search: a photo, say it (or describe), or type the numbers.
     /// The scanner sits in the search field.
     private var ways: some View {
-        HStack(spacing: 8) {
+        AdaptiveRow(spacing: 8) {
             WayTile(title: "Photo", systemImage: "camera") { estimating = .photo }
                 .accessibilityIdentifier("mealPhoto")
             // Logging: one sentence, every food in it logged on its own. Adding one food to a

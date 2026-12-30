@@ -298,6 +298,8 @@ private struct DayStrip: View {
                     dayCell(day)
                 }
             }
+            // Seven across, whatever the text size.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .animation(.nfBase, value: selected)
         .sheet(isPresented: $showsCalendar) {
@@ -385,20 +387,22 @@ private struct MealGroup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(kind.rawValue)
-                        .nfFont(.headline)
-                        .foregroundStyle(meals.isEmpty ? .inkMuted : .ink)
-                        .accessibilityAddTraits(.isHeader)
-                    if !meals.isEmpty { totals }
-                }
-                Spacer(minLength: 4)
-                if !meals.isEmpty {
-                    Text("\(Int(total.calories.rounded()).formatted()) kcal")
-                        .nfFont(.headline)
-                        .foregroundStyle(.ink)
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: total.calories))
+                AdaptiveRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(kind.rawValue)
+                            .nfFont(.headline)
+                            .foregroundStyle(meals.isEmpty ? .inkMuted : .ink)
+                            .accessibilityAddTraits(.isHeader)
+                        if !meals.isEmpty { totals }
+                    }
+                    Spacer(minLength: 4)
+                    if !meals.isEmpty {
+                        Text("\(Int(total.calories.rounded()).formatted()) kcal")
+                            .nfFont(.headline)
+                            .foregroundStyle(.ink)
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: total.calories))
+                    }
                 }
                 if !meals.isEmpty && selection == nil {
                     Menu {
@@ -465,7 +469,7 @@ private struct MealGroup: View {
             .joined(separator: ", "))
             .nfFont(.caption)
             .foregroundStyle(.inkMuted)
-            .lineLimit(1)
+            .compactLineLimit(1)
             .minimumScaleFactor(0.8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(nutrients.map { "\($0.title) \(Int($0.eaten(total).rounded())) \($0.unit == "g" ? "grams" : "milligrams")" }.joined(separator: ", "))
@@ -557,23 +561,25 @@ private struct FoodLine<Leading: View>: View {
                 leading.frame(width: 24)
             }
             // The food, and under it how much: "130 g", "1 bottle · 340 ml".
-            VStack(alignment: .leading, spacing: 2) {
-                Text(meal.foodName)
-                    .nfFont(.body)
+            AdaptiveRow {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(meal.foodName)
+                        .nfFont(.body)
+                        .foregroundStyle(.ink)
+                        .lineLimit(2)
+                    Text(meal.amountText)
+                        .nfFont(.caption)
+                        .foregroundStyle(.inkMuted)
+                        .compactLineLimit(1)
+                        .accessibilityIdentifier("foodAmount")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text("\(Int(meal.calories.rounded())) kcal")
+                    .nfFont(.label)
                     .foregroundStyle(.ink)
-                    .lineLimit(2)
-                Text(meal.amountText)
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-                    .lineLimit(1)
-                    .accessibilityIdentifier("foodAmount")
+                    .monospacedDigit()
+                    .fixedSize()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(Int(meal.calories.rounded())) kcal")
-                .nfFont(.label)
-                .foregroundStyle(.ink)
-                .monospacedDigit()
-                .fixedSize()
         }
         .frame(minHeight: 48)
         .contentShape(.rect)
@@ -606,7 +612,7 @@ private struct DiarySummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.group) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow(alignment: .firstTextBaseline) {
                 Text("Calories")
                     .nfFont(.headline)
                     .foregroundStyle(.ink)
@@ -623,12 +629,14 @@ private struct DiarySummary: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 .frame(height: 124)
+                // The pages have one height.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 dots
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("food \(Int(eaten.calories.rounded())), remaining \(remaining)")
 
-            HStack(spacing: 12) {
+            AdaptiveRow {
                 ForEach(nutrients) { nutrient(nutrient: $0) }
             }
 
@@ -672,13 +680,13 @@ private struct DiarySummary: View {
 
     /// Which page is showing; tap a dot to go to it.
     private var dots: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             ForEach(Self.pages.indices, id: \.self) { index in
                 Button { withAnimation(.nfBase) { page = index } } label: {
                     Capsule()
                         .fill(page == index ? Color.ink : Color.ink.opacity(0.2))
                         .frame(width: page == index ? 16 : 6, height: 6)
-                        .padding(.vertical, 6)
+                        .frame(width: 32, height: 32)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -687,6 +695,8 @@ private struct DiarySummary: View {
                 .accessibilityIdentifier("summaryPage-\(index)")
             }
         }
+        // Room for a finger without moving anything.
+        .padding(.vertical, -7)
         .frame(maxWidth: .infinity)
         .animation(.nfBase, value: page)
     }

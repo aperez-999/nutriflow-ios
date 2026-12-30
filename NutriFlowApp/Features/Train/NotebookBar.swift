@@ -55,6 +55,7 @@ struct NotebookBar: View {
                 Button("Say it", systemImage: "mic", action: onSay)
                     .labelStyle(.iconOnly)
                     .font(.body.weight(.medium))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(Flow.train.text)
                     .frame(width: 52, height: 52)
                     .accessibilityLabel("Say a workout")
