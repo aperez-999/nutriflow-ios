@@ -2,8 +2,7 @@ import SwiftUI
 
 /// Train: write or say a workout (or track one live), the week at a glance, the muscles worked,
 /// the notebook of past sessions, and plans and exercises one tap further.
-struct LibraryView: View {
-
+struct TrainView: View {
     static let askTraining = "Plan my training week"
     static let askMeals = "Plan my meals for the week"
 

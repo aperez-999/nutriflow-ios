@@ -1,6 +1,6 @@
 import XCTest
 
-/// The small things of a day: water by the bottle, workouts read as a split in Library, a plan
+/// The small things of a day: water by the bottle, workouts read as a split in Train, a plan
 /// asked for from Library, themes, and two-step sign-in's setting.
 final class DailyDetailsUITests: XCTestCase {
     override func setUp() {

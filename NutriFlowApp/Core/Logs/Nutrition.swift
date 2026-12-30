@@ -138,7 +138,7 @@ enum UnitSystem: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The choice in Me, or the phone's region until there is one.
+    /// The choice in Settings, or the phone's region until there is one.
     static var current: UnitSystem {
         UserDefaults.standard.string(forKey: storageKey).flatMap(UnitSystem.init(rawValue:))
             ?? (Locale.current.measurementSystem == .us ? .us : .metric)

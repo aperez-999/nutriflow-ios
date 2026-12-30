@@ -20,7 +20,7 @@ final class HealthFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["todayWorkout"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons["todayWorkout"].value as? String, "Not yet", "Health is off until the user turns it on")
 
-        // Turn it on in Me. Apple asks the first time on this Simulator.
+        // Turn it on in Settings. Apple asks the first time on this Simulator.
         app.tabBars.buttons["Profile"].tap()
         app.buttons["settings"].tap()
         app.scrollTo(app.switches["healthToggle"]).switches.firstMatch.tap()

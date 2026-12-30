@@ -59,9 +59,9 @@ struct TextSizeTests {
         #expect(TextSize.smaller.scale < TextSize.standard.scale)
         #expect(TextSize.standard.scale == 1)
         #expect(TextSize.larger.scale > TextSize.standard.scale)
-        // Body text moves about two points; the hero moves with it.
+        // Body text moves about two points, and headings move with it.
         #expect(NFFont.body.size * TextSize.smaller.scale < 15.5)
-        #expect(NFFont.hero.size * TextSize.smaller.scale < 57)
+        #expect(NFFont.display.size * TextSize.smaller.scale < 41)
     }
 }
 
@@ -131,7 +131,7 @@ struct ProfileModelTests {
         #expect(user.body.sex == .male)
         #expect(user.avatarUpdatedAt != nil)
 
-        let invites = try JSONDecoder().decode(Invites.self, from: Data(#"{"code":"H7AC6ZS2","joined":2}"#.utf8))
-        #expect(invites.link.absoluteString == "https://nutriflowdev.vercel.app/register?invite=H7AC6ZS2")
+        let invites = try JSONDecoder().decode(Invites.self, from: Data(#"{"code":"ABCD2345","joined":2}"#.utf8))
+        #expect(invites.link.absoluteString == "https://nutriflowdev.vercel.app/register?invite=ABCD2345")
     }
 }

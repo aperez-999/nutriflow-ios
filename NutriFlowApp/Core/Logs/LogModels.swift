@@ -3,7 +3,7 @@ import Foundation
 /// A logged meal (the backend calls it a diet entry).
 struct Meal: Codable, Identifiable, Equatable {
     /// One of the day's meals. The usual four, unless the account renamed them or added more
-    /// (up to six, in Me → Meals); the list is kept on this phone from the account.
+    /// (up to six, in Settings → Meals); the list is kept on this phone from the account.
     struct Kind: Hashable, Codable, Identifiable {
         let rawValue: String
 
@@ -78,8 +78,8 @@ struct Meal: Codable, Identifiable, Equatable {
         case externalId
     }
 
-    /// How much it was, under its name in the diary: "130 g", "1 bottle · 340 ml",
-    /// "1.5 cups, cooked · 237 g", "2 servings". A food logged before amounts were kept, or
+    /// How much it was, under its name in the diary: "130 g", "1 bottle (340 ml)",
+    /// "1.5 cups, cooked (237 g)", "2 servings". A food logged before amounts were kept, or
     /// added without one, is one serving of what was logged.
     var amountText: String {
         let weight = weightText
@@ -111,14 +111,6 @@ struct Meal: Codable, Identifiable, Equatable {
     var nutrition: Nutrition {
         Nutrition(calories: calories, protein: protein, carbs: carbs, fats: fats,
                   fiber: fiber ?? 0, sugar: sugar ?? 0, sodium: sodium ?? 0)
-    }
-
-    /// "22 g protein · 40 g carbs · 9 g fat", leaving out what is zero.
-    var macroLine: String {
-        let parts = [(protein, "protein"), (carbs, "carbs"), (fats, "fat")]
-            .filter { $0.0.rounded() > 0 }
-            .map { "\($0.0.rounded().fieldText)\u{00A0}g \($0.1)" }
-        return parts.isEmpty ? "No macros logged" : parts.joined(separator: ", ")
     }
 }
 
@@ -297,7 +289,7 @@ struct Workout: Codable, Identifiable, Equatable {
 
     var isFromHealth: Bool { externalId?.hasPrefix("apple-health:") == true }
 
-    /// "5.5 km/h · 12%" for a walk or run by speed, else "Hard".
+    /// "5.5 km/h, 12%" for a walk or run by speed, else "Hard".
     func pace(us: Bool = UnitSystem.current == .us) -> String? {
         guard let speedKmh, speedKmh > 0 else { return intensity?.effort }
         let speed = us ? "\((((speedKmh / 1.609344) * 10).rounded() / 10).fieldText) mph" : "\(speedKmh.fieldText) km/h"
@@ -305,7 +297,7 @@ struct Workout: Codable, Identifiable, Equatable {
         return "\(speed), \(inclinePercent.fieldText)%"
     }
 
-    /// "45 min · Hard", or "30 min · 5.5 km/h · 12%".
+    /// "45 min, Hard", or "30 min, 5.5 km/h, 12%".
     func detail(us: Bool = UnitSystem.current == .us) -> String {
         (["\(Int(duration.rounded())) min"] + [pace(us: us)].compactMap { $0 }).joined(separator: ", ")
     }

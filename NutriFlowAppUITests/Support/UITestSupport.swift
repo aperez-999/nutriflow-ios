@@ -85,7 +85,7 @@ extension XCUIApplication {
         field.typeText(text)
     }
 
-    /// Signs out from Settings, behind the gear in Me.
+    /// Signs out from Settings, behind the gear in Profile.
     @MainActor func signOut() {
         tabBars.buttons["Profile"].tap()
         buttons["settings"].tap()

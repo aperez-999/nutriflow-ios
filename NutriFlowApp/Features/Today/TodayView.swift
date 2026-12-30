@@ -416,7 +416,6 @@ struct TodayView: View {
                         .nfFont(done ? .label : .caption)
                         .foregroundStyle(done ? Color.ink : Color.inkMuted)
                         .compactLineLimit(1)
-                        .monospacedDigit()
                 }
             }
             .frame(minHeight: 48)
@@ -569,7 +568,7 @@ struct TodayView: View {
 
     // MARK: Helpers
 
-    /// "Slept 7 h · energy OK · sore legs", from the check-in.
+    /// "Slept 7 h, energy OK, sore legs", from the check-in.
     private func recoverFacts(_ checkIn: CheckIn) -> String {
         let sore = checkIn.soreAreas.map { $0.isEmpty ? "nothing sore" : "sore " + $0.map(\.rawValue).joined(separator: ", ") }
         return ["Slept \(checkIn.sleepHours.fieldText) h", "energy \(EnergyChoice(rating: checkIn.energy).spoken)", sore]

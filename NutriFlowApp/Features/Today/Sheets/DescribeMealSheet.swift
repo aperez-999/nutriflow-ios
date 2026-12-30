@@ -119,7 +119,6 @@ struct DescribeMealSheet: View {
                             Spacer()
                             Text("\(Int(total.calories.rounded())) kcal, \(total.protein.fieldText) g protein")
                                 .nfFont(.label)
-                                .monospacedDigit()
                         }
                         .foregroundStyle(.ink)
                         .padding(.top, 12)

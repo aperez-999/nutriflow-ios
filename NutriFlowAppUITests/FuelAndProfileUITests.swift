@@ -1,7 +1,7 @@
 import XCTest
 
-/// Fuel's days and exact targets, and the Me tab, against a test backend.
-final class FuelAndMeUITests: XCTestCase {
+/// Fuel's days and exact targets, and the Profile tab, against a test backend.
+final class FuelAndProfileUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }

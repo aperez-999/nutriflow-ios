@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Profile: what is about you. Your photo and rhythm, your body and goals, your coach, your logs,
 /// and friends. The account and how the app works on this phone are in Settings, behind the gear.
-struct MeView: View {
+struct ProfileView: View {
     enum Sheet: String, Identifiable {
         case body, about, targets, training, style
         var id: String { rawValue }
@@ -219,7 +219,7 @@ struct MeView: View {
         return summary.isEmpty ? (about.isEmpty ? nil : "Saved") : summary
     }
 
-    /// "Build muscle · Since Mar 2026": what they train for and how long they've been here.
+    /// "Build muscle, Since Mar 2026": what they train for and how long they've been here.
     private var headerDetail: String {
         let since = user.memberSince.map { "Since \($0.formatted(.dateTime.month(.abbreviated).year()))" }
         let parts = [user.about.goal, since].compactMap { $0 }

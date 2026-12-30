@@ -183,7 +183,6 @@ struct WeightTimelineView: View {
                             Text(WeightUnit.display(weighIn.kg, system: units))
                                 .nfFont(.label)
                                 .foregroundStyle(.ink)
-                                .monospacedDigit()
                         }
                         .frame(minHeight: 48)
                         .contentShape(.rect)

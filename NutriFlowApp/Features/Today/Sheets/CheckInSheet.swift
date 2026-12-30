@@ -127,7 +127,6 @@ struct CheckInSheet: View {
                 Text("\(draft.sleepHours.fieldText) h")
                     .nfFont(.headline)
                     .foregroundStyle(Flow.recover.text)
-                    .monospacedDigit()
                     .frame(minWidth: 44)
                     .contentTransition(.numericText(value: draft.sleepHours))
                     .accessibilityIdentifier("sleepHours")

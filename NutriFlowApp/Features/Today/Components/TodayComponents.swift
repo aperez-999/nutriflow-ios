@@ -37,7 +37,6 @@ struct FlowRow<Trailing: View, Below: View>: View {
                                 Text(value)
                                     .nfFont(.label)
                                     .foregroundStyle(.ink)
-                                    .monospacedDigit()
                                     .compactLineLimit(1)
                                     .minimumScaleFactor(0.8)
                                     .contentTransition(.numericText())
@@ -89,65 +88,6 @@ struct WeekDots: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Trained on \(days.filter(trained.contains).count) of \(days.count) days this week")
         .accessibilityIdentifier("weekDots")
-    }
-}
-
-/// A logged meal or workout in today's list.
-struct LogRow: View {
-    struct Action {
-        let title: String
-        let systemImage: String
-        let run: () -> Void
-    }
-
-    let flow: Flow
-    let title: String
-    let detail: String
-    let figure: String
-    /// Another thing to do with the entry, such as logging it again today.
-    var extra: Action?
-    let onDelete: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Circle()
-                .fill(flow.solid)
-                .frame(width: 8, height: 8)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .nfFont(.headline)
-                    .foregroundStyle(.ink)
-                    .lineLimit(2)
-                Text(detail)
-                    .nfFont(.caption)
-                    .foregroundStyle(.inkMuted)
-            }
-            Spacer(minLength: 8)
-            Text(figure)
-                .nfFont(.label)
-                .foregroundStyle(.ink)
-            Menu {
-                actions
-            } label: {
-                Image(systemName: "ellipsis")
-                    .foregroundStyle(.inkMuted)
-                    .frame(width: 32, height: 44)
-                    .contentShape(.rect)
-            }
-            .accessibilityLabel("More for \(title)")
-        }
-        .padding(.vertical, 6)
-        .contentShape(.rect)
-        .contextMenu { actions }
-    }
-
-    @ViewBuilder
-    private var actions: some View {
-        if let extra {
-            Button(extra.title, systemImage: extra.systemImage, action: extra.run)
-        }
-        Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
     }
 }
 

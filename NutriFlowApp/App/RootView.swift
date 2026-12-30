@@ -23,7 +23,7 @@ struct RootView: View {
 /// Every store opens on this phone's cached copy and refreshes in the background, all at once,
 /// so the app opens on your day and switching tabs never waits.
 private struct SignedInView: View {
-    enum Tab: Hashable { case today, fuel, coach, library, me }
+    enum Tab: Hashable { case today, fuel, coach, train, profile }
 
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
@@ -67,15 +67,15 @@ private struct SignedInView: View {
             CoachView(user: user)
                 .tabItem { Label("Coach", systemImage: "bubble.left.and.text.bubble.right") }
                 .tag(Tab.coach)
-            LibraryView { ask in
+            TrainView { ask in
                 coach.pendingAsk = ask
                 tab = .coach
             }
                 .tabItem { Label("Train", systemImage: "dumbbell") }
-                .tag(Tab.library)
-            MeView(user: user)
+                .tag(Tab.train)
+            ProfileView(user: user)
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
-                .tag(Tab.me)
+                .tag(Tab.profile)
         }
         .environment(today)
         .environment(library)
@@ -85,7 +85,7 @@ private struct SignedInView: View {
                 tab = switch destination {
                 case .today: .today
                 case .fuel: .fuel
-                case .train: .library
+                case .train: .train
                 }
             }
         })
@@ -120,7 +120,7 @@ private struct SignedInView: View {
         .task(id: reminderInputs) { await today.planReminders() }
         .onChange(of: notifications.opens, initial: true) { _, opens in
             guard let opens else { return }
-            tab = opens == "me" ? .me : .today
+            tab = opens == "me" ? .profile : .today
             notifications.opens = nil
         }
         .onChange(of: scenePhase) { _, phase in
@@ -157,7 +157,7 @@ private struct SignedInView: View {
     }
 }
 
-/// Where another tab can send you (Library's "See in Fuel").
+/// Where another tab can send you (a plan's "See in Fuel").
 enum AppDestination { case today, fuel, train }
 
 struct OpenDestinationAction {

@@ -4,12 +4,13 @@ import SwiftUI
 /// NutriFlow's two typefaces, the same as the website (DESIGN.md): Big Shoulders for display
 /// text and every big number, Schibsted Grotesk for everything else. Every size scales with
 /// Dynamic Type and with Settings → Text size (`textScale`), so set them with `nfFont`.
+/// `monospacedDigit` is for Big Shoulders and whole numbers: in Schibsted it widens commas and
+/// periods too.
 struct NFFont: Hashable {
     let name: String
     let size: CGFloat
     let relativeTo: Font.TextStyle
 
-    static let hero = NFFont(name: bigShoulders, size: 64, relativeTo: .largeTitle)
     static let display = NFFont(name: bigShoulders, size: 46, relativeTo: .largeTitle)
     static let title = NFFont(name: bigShoulders, size: 36, relativeTo: .title)
     static let figure = NFFont(name: bigShoulders, size: 40, relativeTo: .title)

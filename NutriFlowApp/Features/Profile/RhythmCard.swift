@@ -79,7 +79,6 @@ struct RhythmCard: View {
             Text(value)
                 .nfFont(.headline)
                 .foregroundStyle(.ink)
-                .monospacedDigit()
             Text(label)
                 .nfFont(.caption)
                 .foregroundStyle(.inkMuted)

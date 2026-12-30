@@ -56,7 +56,7 @@ struct SavedMeal: Codable, Equatable, Identifiable {
         }
     }
 
-    /// "3 foods · 540 kcal"
+    /// "3 foods, 540 kcal"
     var summary: String {
         if let cookedGrams {
             return "Batch, \(Int(cookedGrams.rounded()).formatted()) g cooked, \(Int(total.calories.rounded()).formatted()) kcal"

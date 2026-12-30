@@ -35,8 +35,7 @@ struct WeekReviewCard: View {
                             Text(line.value)
                                 .nfFont(.body)
                                 .foregroundStyle(.ink)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                                .multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
                         }
                     }

@@ -146,17 +146,6 @@ struct MealEstimate: Decodable, Equatable {
     var allowance: Allowance?
 }
 
-/// An exercise from the API Ninjas search, with an estimate of calories per minute.
-struct ExerciseResult: Decodable, Identifiable, Equatable {
-    let name: String
-    let type: Workout.Kind
-    let target: String?
-    let caloriesPerMinute: Double
-    let intensity: Workout.Intensity
-
-    var id: String { name }
-}
-
 /// Search answers: results, plus a note when the server fell back to suggestions.
 struct SearchResults<Item: Decodable>: Decodable {
     let items: [Item]
@@ -165,11 +154,6 @@ struct SearchResults<Item: Decodable>: Decodable {
 
 private struct FoodSearchBody: Decodable {
     let foods: [FoodResult]
-    let message: String?
-}
-
-private struct ExerciseSearchBody: Decodable {
-    let workouts: [ExerciseResult]
     let message: String?
 }
 
@@ -222,10 +206,5 @@ extension APIClient {
     /// A described workout read by the AI; its calories are worked out from your weight.
     func estimateWorkout(_ description: String, token: String) async throws -> WorkoutEstimate {
         try await send("POST", "api/workouts/estimate", body: ["description": description], token: token)
-    }
-
-    func searchExercises(_ query: String) async throws -> SearchResults<ExerciseResult> {
-        let body: ExerciseSearchBody = try await send("GET", "api/exercise/search", query: [URLQueryItem(name: "query", value: query)])
-        return SearchResults(items: body.workouts, message: body.message)
     }
 }

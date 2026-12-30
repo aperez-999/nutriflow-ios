@@ -44,7 +44,7 @@ struct HealthWorkout: Equatable {
 /// Apple Health on this phone. Reads only; NutriFlow writes nothing to Health.
 final class AppleHealth: HealthReading {
     static let shared = AppleHealth()
-    /// The user turned Apple Health on in Me. Kept on this phone, like Health itself.
+    /// The user turned Apple Health on in Settings. Kept on this phone, like Health itself.
     static let connectedKey = "health.connected"
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }

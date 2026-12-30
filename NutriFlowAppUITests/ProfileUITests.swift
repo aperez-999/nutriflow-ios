@@ -2,7 +2,7 @@ import XCTest
 
 /// Me: your rhythm, your body and the targets it suggests, inviting a friend, and Settings
 /// behind the gear.
-final class MeUITests: XCTestCase {
+final class ProfileUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }

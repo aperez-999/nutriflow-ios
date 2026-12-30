@@ -212,7 +212,6 @@ enum Notebook {
     private static let secondUnits: Set<String> = ["s", "sec", "secs", "second", "seconds"]
     private static let minuteUnits: Set<String> = ["m", "min", "mins", "minute", "minutes"]
     private static let hourUnits: Set<String> = ["h", "hr", "hrs", "hour", "hours"]
-    private static let distanceUnits: Set<String> = ["km", "k", "mi", "mile", "miles", "m."]
 
     /// The sets in the part of a line after the name.
     private static func sets(_ tokens: [String], us: Bool) -> [Workout.Exercise.Set] {

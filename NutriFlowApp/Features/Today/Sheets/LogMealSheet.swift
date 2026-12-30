@@ -717,7 +717,6 @@ struct CompactNumberField: View {
             TextField(label, text: $text, prompt: .placeholder("0"))
                 .nfFont(.headline)
                 .foregroundStyle(.ink)
-                .monospacedDigit()
                 .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
                 .focused($isFocused)
                 .padding(.horizontal, 10)

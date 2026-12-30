@@ -226,7 +226,7 @@ struct CoachView: View {
 }
 
 /// "Your coach will remember: Lactose intolerant." Every note is listed (and can be deleted)
-/// in Me, under Your coach.
+/// in Profile, under Your coach.
 private struct RememberedNote: View {
     let text: String
 

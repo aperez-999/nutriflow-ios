@@ -104,9 +104,6 @@ final class TodayStore {
         return value
     }
 
-    /// Whether anything was logged before today, so "what next" has something to pick from.
-    var hasHistory: Bool { meals.contains { DayKey($0.date) < today } }
-
     @ObservationIgnored private var dayCache: (revision: Int, byDay: [DayKey: [Meal]])?
 
     /// Meals by the day they're on, kept until the logs change.

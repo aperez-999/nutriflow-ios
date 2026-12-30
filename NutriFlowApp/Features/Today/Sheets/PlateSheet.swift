@@ -68,7 +68,6 @@ struct PlateSheet: View {
                         Spacer()
                         Text("\(Int(total.calories.rounded()).formatted()) kcal, \(Int(total.protein.rounded())) g protein")
                             .nfFont(.label)
-                            .monospacedDigit()
                             .contentTransition(.numericText(value: total.calories))
                     }
                     .foregroundStyle(.ink)

@@ -143,7 +143,7 @@ extension View {
         }
     }
 
-    /// The canvas with the theme's wash behind a main screen.
+    /// The theme's background, or the canvas, behind a main screen.
     func themedBackground() -> some View {
         background { ThemedCanvas() }
     }

@@ -84,7 +84,6 @@ struct NextMealSection: View {
             Text("\(calories) kcal, \(protein) g protein")
                 .nfFont(.caption)
                 .foregroundStyle(.ink)
-                .monospacedDigit()
             }
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)

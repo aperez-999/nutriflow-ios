@@ -231,20 +231,11 @@ struct SearchDecodingTests {
         #expect(results.items.first?.nutrition.protein == 18)
         #expect(results.message == "Showing fallback suggestions.")
     }
-
-    @Test func readsExercises() async throws {
-        let json = #"{"workouts":[{"id":"barbell-squat-0","name":"Barbell Squat","type":"Strength","equipment":"barbell","target":"quadriceps","caloriesPerMinute":8,"intensity":"High","instructions":[]}],"totalResults":1}"#
-        let results = try await StubServer(status: 200, json: json).client.searchExercises("squat")
-
-        #expect(results.items.first?.type == .strength)
-        #expect(results.items.first?.caloriesPerMinute == 8)
-        #expect(results.message == nil)
-    }
 }
 
 struct GreetingTests {
     @Test func saysTheTimeOfDayAndTheFirstName() {
-        #expect(Greeting.text(hour: 7, name: "alex perez") == "Good morning, Alex")
+        #expect(Greeting.text(hour: 7, name: "sam lee") == "Good morning, Sam")
         #expect(Greeting.text(hour: 12, name: "Sam") == "Good afternoon, Sam")
         #expect(Greeting.text(hour: 17, name: "Sam") == "Good evening, Sam")
         #expect(Greeting.text(hour: 2, name: "Sam") == "Good evening, Sam", "Late at night is still evening")

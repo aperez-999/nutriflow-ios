@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Fuel: any day's eating against its targets, as a food diary. Today's
-/// targets follow the verdict, and Fuel always says what to eat next. Past days can be
-/// reviewed and added to; future days planned.
+/// Fuel: any day's eating against its targets, as a food diary, with what the next meal still
+/// has room for. Past days can be reviewed and added to, and future days planned.
 struct FuelView: View {
     @Environment(TodayStore.self) private var store
     let user: User
@@ -400,7 +399,6 @@ private struct MealGroup: View {
                         Text("\(Int(total.calories.rounded()).formatted()) kcal")
                             .nfFont(.headline)
                             .foregroundStyle(.ink)
-                            .monospacedDigit()
                             .contentTransition(.numericText(value: total.calories))
                     }
                 }
@@ -463,17 +461,16 @@ private struct MealGroup: View {
         } isTargeted: { isTargeted = $0 }
     }
 
-    /// The meal's totals for the nutrients picked on Fuel, as one line: "45 g protein, 60 g carbs".
+    /// The meal's totals for the nutrients picked on Fuel, under its name: "45 g protein, 60 g carbs".
     private var totals: some View {
         Text(nutrients.map { "\(Int($0.eaten(total).rounded()))\u{00A0}\($0.unit) \($0.title.lowercased())" }
             .joined(separator: ", "))
             .nfFont(.caption)
             .foregroundStyle(.inkMuted)
-            .compactLineLimit(1)
-            .minimumScaleFactor(0.8)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(nutrients.map { "\($0.title) \(Int($0.eaten(total).rounded())) \($0.unit == "g" ? "grams" : "milligrams")" }.joined(separator: ", "))
-        .accessibilityIdentifier("mealTotals-\(kind.rawValue)")
+            .compactLineLimit(2)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(nutrients.map { "\($0.title) \(Int($0.eaten(total).rounded())) \($0.unit == "g" ? "grams" : "milligrams")" }.joined(separator: ", "))
+            .accessibilityIdentifier("mealTotals-\(kind.rawValue)")
     }
 
     @ViewBuilder
@@ -560,7 +557,7 @@ private struct FoodLine<Leading: View>: View {
             if Leading.self != EmptyView.self {
                 leading.frame(width: 24)
             }
-            // The food, and under it how much: "130 g", "1 bottle · 340 ml".
+            // The food, and under it how much: "130 g", "1 bottle (340 ml)".
             AdaptiveRow {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(meal.foodName)
@@ -760,7 +757,6 @@ private struct DiarySummary: View {
             Text("\(Int(value.rounded()).formatted()) / \(target.formatted()) \(nutrient.unit)")
                 .nfFont(.label)
                 .foregroundStyle(over ? Color.danger : Color.ink)
-                .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             FillBar(fraction: target > 0 ? value / Double(target) : 0, color: over ? Color.danger : Flow.fuel.solid,
@@ -793,7 +789,6 @@ private struct SummaryRing: View {
                     Text(value)
                         .nfFont(.headline)
                         .foregroundStyle(.ink)
-                        .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Text("kcal").nfFont(.caption).foregroundStyle(.inkMuted)
